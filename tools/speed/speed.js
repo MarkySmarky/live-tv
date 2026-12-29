@@ -148,6 +148,11 @@
       ctx.tuner.setMuted = setMuted;
       touring = false;
     }
+    // Only when asked for: along Home with a picture playing at each press, for a Home that has one.
+    function live(n) {
+      function playing(left) { return ctx.tuner.state.type === 'playing' || !left ? wait(1000) : wait(250).then(function () { return playing(left - 1); }); }
+      return n ? playing(40).then(function () { return presses(RIGHT, 1); }).then(function () { return live(n - 1); }) : Promise.resolve();
+    }
     var parts = {
       home: function () {
         return presses(RIGHT, 8).then(function () { return presses(DOWN, 2); }).then(function () { return presses(UP, 2); });
@@ -175,6 +180,7 @@
     };
     ctx.goSection('home');
     var p = wait(1000).then(function () { screens = {}; order = []; channels = []; });
+    if (only === 'live') p = p.then(function () { return live(8); });
     Object.keys(parts).forEach(function (name) { if (!only || only === name) p = p.then(parts[name]); });
     return p.then(function () { return wait(QUIET); })
       .then(function () { var r = report(); restore(); draw(); return r; }, function (e) { restore(); throw e; });
