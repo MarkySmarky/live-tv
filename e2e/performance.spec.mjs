@@ -11,6 +11,7 @@ const RUNS = 5;                 // each timing is the median of these
 // Raise one only for a slowdown you accept, and say why in the pull request.
 const LIMITS = {
   'launch to a usable Home (ms)': 1500,
+  'later launch to Home (ms)': 900,
   'open Countries (ms)': 240,
   'open Categories (ms)': 100,
   'open a long list (ms)': 90,
@@ -89,6 +90,16 @@ test.beforeEach(async ({ page }) => {
 test('launch', async ({ page }) => {
   check('launch to a usable Home (ms)', await medianOf(() => launch(page)));
   check('page elements on Home', await elements(page));
+});
+
+// Later launches show Home from the start copy, whatever the size of the list: this one never comes.
+test('a later launch', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('livetv.v1')) localStorage.setItem('livetv.v1', JSON.stringify({ favorites: Array.from({ length: 23 }, (_, i) => 'perf' + i * 6), recent: ['perf1', 'perf2'] })); });
+  await page.route('**/data/catalog.json', (r) => r.fulfill({ json: { ...bigCatalog(), v: 3 } }));
+  await launch(page);
+  await page.route('**/data/catalog.json', () => {});
+  check('later launch to Home (ms)', await medianOf(() => launch(page)));
+  await expect(page.locator('.home .row.favorites .tile')).toHaveCount(23);
 });
 
 test('opening screens', async ({ page }) => {

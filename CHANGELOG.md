@@ -7,6 +7,8 @@ updating needs something from you, **minor** for something new, **patch** for fi
 ## Unreleased
 
 **On the TV**
+- Faster: Home shows before the full channel list is read, the opening screen holds still, the side menu opens at once, and
+  moving around Home draws much less.
 - Faster: the opening screen holds still and is gone the moment Home is ready, the side menu opens at once, and moving around Home
   draws much less.
 - Search finds a channel by its other names too, when the channel list has them.

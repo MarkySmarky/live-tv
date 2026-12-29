@@ -1,5 +1,5 @@
 // The channel list comes straight from iptv-org, built on the TV in a background worker.
-import { test, expect } from './fixtures.mjs';
+import { test, expect, catalog } from './fixtures.mjs';
 
 // A tiny iptv-org API: one fresh channel.
 const RAW = {
@@ -155,4 +155,81 @@ test('the opening screen is gone the moment Home is there', async ({ page }) => 
   await page.goto('/');
   await page.waitForFunction(() => document.querySelector('.home'));
   expect(await page.evaluate(() => getComputedStyle(document.getElementById('splash')).display)).toBe('none');
+});
+
+// ----- the start copy: Home shows before the full list is read -----
+// A second launch whose list is held back until release().
+async function relaunch(page, { favorites = ['kan.il', 'f24.fr'], recent = ['tv.br'], between } = {}) {
+  await page.addInitScript((d) => { if (!localStorage.getItem('livetv.v1')) localStorage.setItem('livetv.v1', JSON.stringify(d)); }, { favorites, recent });
+  await page.goto('/');
+  await expect(page.locator('.home .tile.focused')).toBeVisible();
+  let release;
+  const held = new Promise((r) => { release = r; });
+  await page.route('**/data/catalog.json', async (r) => { await held; await r.fulfill({ json: { ...catalog, v: 3 } }); });
+  if (between) await between();
+  await page.reload();
+  return { release };
+}
+const listIsIn = (page) => page.waitForFunction(() => App.ctx.catalog.data.channels.length > 4);
+
+test('the next launch shows Home before the channel list is read, and keeps it when the list comes', async ({ page }) => {
+  await page.route('**/data/catalog.json', (r) => r.fulfill({ json: { ...catalog, v: 3 } }));
+  const list = await relaunch(page);
+  await expect(page.locator('.home .row.favorites .tile')).toHaveCount(2);
+  await expect(page.locator('#splash')).toBeHidden();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('.home .row.favorites .tile.focused')).toHaveCount(1);          // the focus moves already
+  await page.evaluate(() => { document.querySelector('.home .tile.focused').mark = true; });
+  list.release();
+  await listIsIn(page);
+  expect(await page.evaluate(() => document.querySelector('.home .tile.focused').mark)).toBe(true);   // nothing drawn again
+});
+
+test('a button that needs the full list waits for it, in order, and then works on all of it', async ({ page }) => {
+  await page.route('**/data/catalog.json', (r) => r.fulfill({ json: { ...catalog, v: 3 } }));
+  const list = await relaunch(page);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('PageUp');                                    // from Kan 11 to the next channel of its country
+  await expect(page.locator('.player')).toHaveCount(0);
+  list.release();
+  await expect(page.locator('.player')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => App.ctx.tuner.channel.id)).toBe('i24.il');
+});
+
+test('a click waits for the full list too', async ({ page }) => {
+  await page.route('**/data/catalog.json', (r) => r.fulfill({ json: { ...catalog, v: 3 } }));
+  const list = await relaunch(page);
+  await page.locator('.home .tile', { hasText: 'All countries' }).click();
+  await expect(page.locator('.countries-screen')).toHaveCount(0);
+  list.release();
+  await expect(page.locator('.countries-screen h1')).toHaveText('Countries');
+});
+
+test('a start copy that missed a favorite is put right when the list comes', async ({ page }) => {
+  await page.route('**/data/catalog.json', (r) => r.fulfill({ json: { ...catalog, v: 3 } }));
+  const list = await relaunch(page, { between: () => page.addInitScript(() => {
+    const d = JSON.parse(localStorage.getItem('livetv.v1')); d.favorites = ['kan.il', 'f24.fr', 'erste.de']; localStorage.setItem('livetv.v1', JSON.stringify(d));
+  }) });
+  await expect(page.locator('.home .row.favorites .tile')).toHaveCount(2);
+  list.release();
+  await expect(page.locator('.home .row.favorites .tile')).toHaveCount(3);
+});
+
+test('without the full list, the favorites on Home still play', async ({ page }) => {
+  await page.route('**/data/catalog.json', (r) => r.fulfill({ json: { ...catalog, v: 3 } }));
+  await relaunch(page, { between: () => page.route('**/data/catalog.json', (r) => r.fulfill({ status: 404, body: '' })) });
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => page.evaluate(() => App.ctx.tuner.state.type), { timeout: 10000 }).toBe('playing');
+});
+
+test('an app set to start on the last channel, or on a theme with another Home, waits for the list', async ({ page }) => {
+  await page.route('**/data/catalog.json', (r) => r.fulfill({ json: { ...catalog, v: 3 } }));
+  const list = await relaunch(page, { between: () => page.evaluate(() => App.ctx.store.setChoice('startOn', 'favorites')) });
+  await expect(page.locator('#splash')).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(page.locator('.home')).toHaveCount(0);
+  list.release();
+  await expect(page.locator('.screen.list')).toBeVisible();
 });

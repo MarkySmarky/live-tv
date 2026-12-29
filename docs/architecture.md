@@ -22,6 +22,10 @@ screen never freezes. It is kept in the TV's IndexedDB and put on screen when th
 (or at the next launch), because reading it takes the TV about half a second. The package carries a starting copy made on the installer's computer, never
 committed to the repo. Video always comes straight from the stations' servers.
 
+From the second launch on, Home doesn't wait for that list. The app keeps a *start copy* in localStorage: the countries, the
+categories, and only the favorite and recent channels. Home is drawn from it at once, and the full list is read behind it in
+pieces, so the arrows work meanwhile. A button that needs the full list (OK, a colour) waits for it, a second at most on a 2020 TV.
+
 Radio stations are a second, separate list (`radio-build.js`, `radio-source.js`). The TV asks Radio Browser for one country at a
 time, up to 0.6 MB, only when Radio needs it, and keeps the last five countries in the same storage under their own keys. An old
 list shows at once and is refreshed for the next time. Favorite and recent stations are also kept as copies in the store, so they
