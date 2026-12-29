@@ -97,6 +97,7 @@ export const test = base.extend({
     await page.route('https://iptv-org.github.io/**', (r) => r.abort());
     await page.route(/radio-browser\.info/, (r) => r.abort());
     await page.route('https://flagcdn.com/**', (r) => r.abort());
+    await page.route(/open-meteo\.com|geojs\.io/, (r) => r.abort());
     await use(page);
   },
 });
@@ -106,6 +107,24 @@ export { expect };
 // Press a remote key by webOS keyCode-equivalent keyboard key.
 export async function press(page, ...keys) {
   for (const k of keys) await page.keyboard.press(k);
+}
+
+// ----- weather -----
+// The forecast, a place for the TV's address and places by name. Returns what was asked. say: other answers.
+export async function weatherServer(page, say = {}) {
+  const asked = [], cors = { 'Access-Control-Allow-Origin': '*' };
+  const days = ['2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27'];
+  await page.route(/open-meteo\.com|geojs\.io/, (r) => {
+    const url = r.request().url();
+    asked.push(url);
+    const json = url.includes('geojs') ? { city: 'Haifa', country_code: 'IL', latitude: '32.8184', longitude: '34.9885', ...say.place }
+      : url.includes('geocoding') ? { results: [{ name: 'Paris', country_code: 'FR', country: 'France', admin1: 'Île-de-France', latitude: 48.85341, longitude: 2.3488 },
+        { name: 'Paris', country_code: 'US', country: 'United States', admin1: 'Texas', latitude: 33.66094, longitude: -95.55551 }] }
+        : { current: { temperature_2m: 17.6, weather_code: 61, is_day: 1, ...say.current },
+          daily: { time: days, weather_code: [61, 0, 2, 71, 95], temperature_2m_max: [18.2, 20, 21, 9, 15], temperature_2m_min: [11.4, 10, 12, -1.6, 9] } };
+    return r.fulfill({ json, headers: cors });
+  });
+  return asked;
 }
 
 // ----- radio -----

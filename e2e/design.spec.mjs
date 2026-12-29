@@ -3,7 +3,7 @@
 //  - a text can't be read on what is really behind it, or the focus can't be seen.
 // Added a screen or a style? Add a state to STATES that shows it. The measuring is in design-probe.mjs.
 import sharp from 'sharp';
-import { test, expect, press, catalog, station } from './fixtures.mjs';
+import { test, expect, press, catalog, station, weatherServer } from './fixtures.mjs';
 import { probe } from './design-probe.mjs';
 
 const NOW = new Date('2026-12-23T18:21:00Z');
@@ -78,11 +78,14 @@ const STATES = [
   { name: 'Home, a favorite in Recent', start: { ...hiding('favorites'), recent: ['kan.il', 'i24.il'] } },
   { name: 'Home, no logo and no flag', start: { ...USED, recent: ['gone.il', 'tv.br'], pins: [{ type: 'country', id: 'DE' }] }, ready: '.failed .art:not(.has-logo)' },
   { name: 'Home', start: USED },
+  { name: 'Home, weather by the clock', ready: '#weather .wplace' },
   { name: 'Home, in Recent', go: keys('ArrowDown') },
   { name: 'Home, in Browse', go: keys('ArrowDown') },
   { name: 'Home, editing rows', go: keys('b'), ready: '.row.editing' },
   { name: 'The Screen, playing', start: { ...USED, settings: { ...USED.settings, theme: 'signal' } }, stream: { type: 'playing' }, ready: '.stage .focused' },
-  { name: 'The Screen, on a link', go: keys('ArrowDown'), ready: '.stage-links .focused' },
+  { name: 'The Screen, weather', ready: '#weather.on-stage' },
+  { name: 'Home, weather widget', start: { ...USED, settings: { ...USED.settings, weather: 'widget' } }, ready: '#weather.panel .wday' },
+  { name: 'The Screen, on a link', start: { ...USED, settings: { ...USED.settings, theme: 'signal' } }, stream: { type: 'playing' }, go: keys('ArrowDown'), ready: '.stage-links .focused' },
   { name: 'Menu, on the open section', start: USED, go: keys('ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft'), ready: '.menu.open' },
   { name: 'Menu, on another section', go: keys('ArrowDown') },
 
@@ -113,6 +116,8 @@ const STATES = [
   { name: 'Settings', go: section('settings'), ready: '.setting.focused' },
   { name: 'Settings, end', go: keys(...Array(30).fill('ArrowDown')) },
   { name: 'Settings, 12-hour clock', go: keys(...Array(5).fill('ArrowUp'), 'Enter'), ready: '#clock small' },
+  { name: 'Weather, choosing a place', go: (page) => page.evaluate(() => App.ctx.openPlace()), ready: '.screen .setting.focused' },
+  { name: 'Weather, no such town', go: async (page) => { await page.route(/geocoding/, (r) => r.fulfill({ json: {}, headers: { 'Access-Control-Allow-Origin': '*' } })); await press(page, 'ArrowUp'); await page.keyboard.type('zzz'); }, ready: '.settings .empty:not(:empty)' },
   { name: 'Legal', go: (page) => page.evaluate(() => App.ctx.openLegal()), ready: '.legal p' },
   { name: 'Theme', go: (page) => page.evaluate(() => App.ctx.openThemes()), ready: '.themes-screen .badge' },
   { name: 'Theme, on another one', go: keys('ArrowRight') },
@@ -186,6 +191,7 @@ class Gate {
     let channels = 'comes', radioIs = 'comes';
     await page.clock.setFixedTime(NOW);
     await page.addInitScript(probe);
+    await weatherServer(page);
     await page.route('**/data/catalog.json', (r) => channels === 'hangs' ? null : channels === 'fails' ? r.abort() : r.fulfill({ json: LIST }));
     await page.route(/radio-browser\.info/, (r) => {
       const url = r.request().url(), headers = { 'Access-Control-Allow-Origin': '*' };

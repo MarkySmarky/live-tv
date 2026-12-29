@@ -9,6 +9,7 @@ updating needs something from you, **minor** for something new, **patch** for fi
 **On the TV**
 - Faster: Home shows before the full channel list is read, the opening screen holds still, the side menu opens at once, and
   moving around Home draws much less.
+- The weather on Home: by the clock, or a widget with the next days. Settings chooses which, the town, and Celsius or Fahrenheit.
 - Search finds a channel by its other names too, when the channel list has them.
 - Search finds shows on now or in the next hours, on the Israeli channels that have a TV guide.
 - Home and Radio: the title and the button hints start on the same line as the cards, as the clock ends where they end.
@@ -22,6 +23,7 @@ updating needs something from you, **minor** for something new, **patch** for fi
 - `npm run tv -- install <brand> --tv <ip> --speed` shows on the TV how fast the app is there: [how](tools/speed/README.md).
 - `npm run tv -- speed lg --tv <ip>` measures the app on an LG by itself and compares two versions. The
   [tv-speed skill](.claude/skills/tv-speed/SKILL.md) tells an agent how to make the app faster with it.
+- The package a TV gets has no comment lines, so there is less to read at every start. The size limit went down with it.
 - The speed checks also cover moving around Home and changing channels in full screen.
 
 ## 1.0.0

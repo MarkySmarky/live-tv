@@ -13,6 +13,9 @@
     recent: 'Channels you watched lately',
     browse: 'Countries and categories',
     light: 'The soft glow behind Home',
+    weather: 'A line under the clock, or a widget with the next days',
+    place: 'Where the forecast is for',
+    degrees: 'Automatic uses what is usual in that country',
     resetHome: 'Shows every row again, in the original order',
     country: 'Its channels come first',
     offAir: 'Show or hide channels that failed recently',
@@ -89,6 +92,14 @@
       theme.noLight ? { id: 'light', group: 'Home', name: 'Background light', value: function () { return 'Off in ' + theme.name; },
         ok: function () { UI.toast('The ' + theme.name + ' theme has no background light'); } }
         : this.choiceItem('Home', 'light', 'Background light', { sun: 'Follows the sun', evening: 'Always evening', plain: 'Plain' }, ctx.tick),
+      this.choiceItem('Home', 'weather', 'Weather', { top: 'By the clock', widget: theme.stage ? 'Widget (by the clock in ' + theme.name + ')' : 'Widget', off: 'Off' }),
+      { id: 'place', group: 'Home', name: 'Weather for',
+        value: function () {
+          var p = ctx.weather.place();
+          return store.place() ? p.n : 'Where this TV is' + (p && p.n ? ' (' + p.n + ')' : '');
+        },
+        ok: function () { ctx.openPlace(); } },
+      this.choiceItem('Home', 'degrees', 'Temperature in', { auto: 'Automatic', c: 'Celsius', f: 'Fahrenheit' }),
       { id: 'resetHome', group: 'Home', name: 'Reset home rows', value: none,
         ok: function () { store.resetHome(); UI.toast('Home rows reset'); } },
 
