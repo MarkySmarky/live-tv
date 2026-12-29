@@ -22,7 +22,7 @@
     if (menu && t) menu.setSection(t.section || null, !t.fullscreen && !t.stage, !!t.look && ctx.store.choice('sideMenu') === 'hidden');
     if (bar && t) bar.show(t.section === 'home' || t.bigClock ? t : null);
     showWeather();
-    if (t) document.getElementById('clock').className = t.fullscreen && !t.clock ? 'off' : t.stage ? 'stage-clock' : t.section === 'home' || t.bigClock ? 'big' + (t.look ? t.look() : '') : t.panel ? 'cards' : '';
+    if (t) document.getElementById('top').className = t.fullscreen && !t.clock ? 'off' : t.stage ? 'stage-clock' : t.section === 'home' || t.bigClock ? 'big' + (t.look ? t.look() : '') : t.panel ? 'cards' : '';
   }
 
   function showWeather() { if (weather) weather.show(top() && top().section === 'home' ? top() : null, bar.shown()); }

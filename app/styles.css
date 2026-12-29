@@ -377,13 +377,13 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 /* ---------- side menu ---------- */
 .menu {
   position: absolute; left: 0; top: 0; width: 130px; height: 1080px; z-index: 8;
-  background: var(--strip); padding: 110px 0 0 25px; overflow: hidden;
+  background: var(--strip); padding: 69px 0 0 25px; overflow: hidden;
 }
 /* It opens in one step: a TV drew a growing one again for every frame.
    Open, it is lit like the icon: charcoal, with the last sun in the bottom corner. Solid, so Home doesn't show through. */
 .menu.open { width: 420px; box-shadow: inset -1px 0 0 var(--menu-line);
   background: var(--menu-bg); }
-.menu-brand { display: flex; align-items: center; margin: 0 0 50px 8px; }
+.menu-brand { display: flex; align-items: center; height: 72px; margin: 0 0 91px 8px; }  /* level with every screen's title */
 .menu-logo { position: relative; width: 64px; height: 64px; flex-shrink: 0; }
 .menu-logo .app-icon { width: 64px; height: 64px; border-radius: 16px; }
 .menu-words { margin-left: 24px; opacity: 0; white-space: nowrap; }
@@ -654,29 +654,34 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .screen.home { padding-left: 160px; }  /* where the cards start */
 .home .header h1 { font-size: 48px; line-height: 1; font-weight: 700; }
 .hero-date { font-size: 26px; color: var(--soft); margin-top: 12px; }
-/* The same box as .header, so the time sits level with every screen's title; it ends where Home's cards end. */
-#clock { position: absolute; right: 30px; top: 50px; line-height: 110px; z-index: 1; font-size: 44px; font-weight: 700;
-  white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--clock); }
+/* The weather and the time. The same box as .header, so they sit level with every screen's title; it ends where Home's cards end.
+   In a row, not each at a place of its own: a TV's font has other widths, and the gaps must stay the same. */
+#top { position: absolute; right: 30px; top: 50px; height: 110px; z-index: 1; display: flex; align-items: center; white-space: nowrap; }
+#top.off, #weather.off { display: none; }
+#clock { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--clock); }
 #clock small { font-size: 0.4em; color: var(--t5); }
-#clock.big { top: 60px; font-size: 48px; line-height: 56px; }  /* the date is under it */
-#clock.off { display: none; }
-#clock.cards ~ #hints, #clock.big ~ #hints { padding-left: 160px; }  /* the hints start where the cards do */
+/* 2px up: letters stand low in their lines, and it is the letters that must be level with the title and the menu's icon. */
+#top.big { top: 48px; }
+/* An LG's digits differ in width: the margin keeps the date the widest, so the weather doesn't shift with the minutes. */
+.big > div > #clock { font-size: 48px; line-height: 56px; margin-right: -6px; }
+.big #clock small { margin-right: 6px; }
+#top.cards ~ #hints, #top.big ~ #hints { padding-left: 160px; }  /* the hints start where the cards do */
 
-/* The weather (weather.js), left of the clock: the same two lines, on the same heights, and a thin line between. */
-#date { display: none; position: absolute; right: 30px; top: 116px; z-index: 1; font-size: 26px; line-height: 32px; white-space: nowrap; color: var(--soft); }
-#clock.big ~ #date { display: block; }
-#weather { position: absolute; right: 222px; top: 60px; height: 88px; padding-right: 44px; z-index: 1; display: flex; align-items: center; white-space: nowrap; color: var(--clock); }
-#weather::after { content: ''; position: absolute; right: 0; top: 8px; width: 2px; height: 72px; background: rgba(var(--ink), 0.18); }
-#weather.off { display: none; }
+/* The date under the time, and the weather (weather.js) left of it: the same two lines, with a thin line in the middle. */
+#date { display: none; font-size: 26px; line-height: 32px; color: var(--soft); }
+.big > div > #date { display: block; }
+#weather { position: relative; height: 88px; margin-right: 44px; padding-right: 46px; display: flex; align-items: center; color: var(--clock); }
+#weather::after { content: ''; position: absolute; right: 0; top: 12px; width: 2px; height: 69px; background: rgba(var(--ink), 0.18); }
 #weather > .icon { width: 52px; height: 52px; margin-right: 16px; }
+.big #weather > .icon { margin-top: 3px; }
 #weather b { display: block; font-size: 48px; font-weight: 700; line-height: 56px; }
 .wplace { max-width: 220px; font-size: 26px; line-height: 32px; overflow: hidden; text-overflow: ellipsis; color: var(--soft); }
-.by-radio .wplace { max-width: 124px; }
+.by-radio .wplace { max-width: 110px; }
 .wday { margin-left: 48px; }
 .whigh { display: flex; align-items: center; height: 56px; font-size: 28px; color: var(--soft); }
 .whigh .icon { width: 36px; height: 36px; margin-right: 12px; }
 #weather .whigh b { margin-right: 10px; font-size: 32px; color: var(--clock); }
-#weather.on-stage { right: 1230px; top: 56px; height: 72px; padding: 0; }
+#weather.on-stage { margin: 0; padding: 0; }
 #weather.on-stage::after { display: none; }
 .on-stage .wnow { display: flex; align-items: center; }
 #weather.on-stage > .icon { width: 40px; height: 40px; margin-right: 12px; }
@@ -765,7 +770,8 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 
 /* ---------- The Screen: Signal's Home (screens/stage.js) ---------- */
 .stage-logo { position: absolute; left: 90px; top: 56px; width: 72px; height: 72px; border-radius: 16px; }
-#clock.stage-clock { left: 186px; right: auto; top: 56px; font-size: 48px; line-height: 72px; }
+#top.stage-clock { left: 186px; right: 1230px; top: 56px; height: 72px; flex-direction: row-reverse; justify-content: space-between; }
+.stage-clock #clock { font-size: 48px; }
 .stage-info { position: absolute; left: 90px; top: 180px; width: 600px; height: 460px; display: flex; flex-direction: column; justify-content: center; }
 .stage-info .title { font-size: 104px; font-weight: 800; letter-spacing: -4px; line-height: 1.02; max-height: 330px; overflow: hidden; overflow-wrap: break-word; }
 .stage-info.long .title { font-size: 60px; letter-spacing: -2px; line-height: 1.1; }
@@ -794,7 +800,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .stage .stage-links .track .tile { width: auto; height: 64px; align-items: center; padding: 0 28px; margin-right: 10px; border-radius: 40px; font-size: 28px; font-weight: 600; color: var(--text); background: none; }
 .stage .stage-links .tile.focused { transform: none; box-shadow: none; background: var(--focus); color: var(--on-focus); }
 .stage .stage-channels .badge.off { left: 8px; right: 8px; bottom: 8px; text-align: center; font-size: 16px; }
-#clock.stage-clock ~ #hints { padding-left: 90px; }
+#top.stage-clock ~ #hints { padding-left: 90px; }
 
 /* ---------- Home as a TV: the picture everywhere (screens/full.js) ---------- */
 .full { color: var(--text); }
@@ -832,15 +838,14 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .full .row.channels .tile.card .name, .full .row.channels .tile.card .where { display: none; }  /* the big name says it */
 .full .tile.card .badge.off { top: 106px; }
 .full .browse .track { margin-left: -23px; }
-#clock.full ~ #radiobar { left: 90px; }
-#clock.beside ~ #radiobar { left: 160px; }
+#top.full ~ #radiobar { left: 90px; }
+#top.beside ~ #radiobar { left: 160px; }
 .menu-open .full .rows, .menu-open .full .full-info { visibility: hidden; }
 .menu.away:not(.open) { width: 30px; opacity: 0; }
 .menu.away:not(.open) .mi { pointer-events: none; }
 /* The time and the weather end where the hints end. */
-#clock.full, #clock.full ~ #date { right: 90px; }
-#clock.full ~ #weather { right: 282px; }
-#clock.full ~ #hints { padding: 0 90px; justify-content: flex-end; background: none; border: 0; }
+#top.full { right: 90px; }
+#top.full ~ #hints { padding: 0 90px; justify-content: flex-end; background: none; border: 0; }
 .full ~ #hints .hint:last-child { margin: 0; }
 
 /* Settings: Animations off (what says "working" still turns), Button hints off. */
