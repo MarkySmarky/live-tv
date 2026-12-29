@@ -87,7 +87,7 @@ const STATES = [
   { name: 'Home, editing rows', go: keys('b'), ready: '.row.editing' },
   { name: 'Full picture, playing', start: USED, stream: { type: 'playing' }, ready: '.full .pstate.playing' },
   { name: 'Full picture, on what is on now', go: keys('ArrowUp'), ready: '.full-info .onnow' },
-  { name: 'Full picture, in Browse', go: keys('ArrowDown', 'ArrowDown') },
+  { name: 'Full picture, in Browse', go: async (page) => { await press(page, 'ArrowDown', 'ArrowDown'); await page.waitForTimeout(250); }, ready: '.full .pstate.playing' },   // the picture follows when the focus rests
   { name: 'Full picture, editing rows', go: keys('b'), ready: '.full .row.editing' },
   { name: 'Full picture, still', start: set({ homePicture: 'still', sideMenu: 'shown' }), ready: '.full.calm .pstate.idle' },
   { name: 'Full picture, connecting', start: USED, stream: { type: 'tuning' }, go: again, ready: '.full .pstate.tuning' },
@@ -126,7 +126,7 @@ const STATES = [
 
   { name: 'Settings', go: section('settings'), ready: '.setting.focused' },
   { name: 'Settings, end', go: keys(...Array(30).fill('ArrowDown')) },
-  { name: 'Settings, 12-hour clock', go: keys(...Array(5).fill('ArrowUp'), 'Enter'), ready: '#clock small' },
+  { name: 'Settings, 12-hour clock', go: (page) => page.evaluate(() => { [...document.querySelectorAll('.setting')].find((l) => /Time format/.test(l.textContent)).click(); }), ready: '#clock small' },
   { name: 'Weather, choosing a place', go: (page) => page.evaluate(() => App.ctx.openPlace()), ready: '.screen .setting.focused' },
   { name: 'Weather, no such town', go: async (page) => { await page.route(/geocoding/, (r) => r.fulfill({ json: {}, headers: { 'Access-Control-Allow-Origin': '*' } })); await press(page, 'ArrowUp'); await page.keyboard.type('zzz'); }, ready: '.settings .empty:not(:empty)' },
   { name: 'Legal', go: (page) => page.evaluate(() => App.ctx.openLegal()), ready: '.legal p' },

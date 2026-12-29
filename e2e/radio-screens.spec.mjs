@@ -84,8 +84,8 @@ test('played and favorite stations come first, the focus stays, and Recent on Ho
   await expect(names(page, 'Your stations')).toHaveText(['Bet', 'Gimel']);
   await expect(row(page, 'Israel').locator('.focused')).toContainText('Gimel');
   await press(page, 'Escape');
-  await expect(names(page, 'Recent')).toHaveText(['i24 News']);
-  await expect(names(page, 'Favorites')).toHaveText(['Bet']);
+  await expect(row(page, 'Recent').locator('.tile .initials')).toHaveText(['i24 News']);
+  await expect(row(page, 'Favorites').locator('.tile .initials')).toHaveText(['Bet']);
 });
 
 const needle = now;

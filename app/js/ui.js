@@ -204,12 +204,12 @@
   function loadbar() { var b = el('div', 'loadbar'); b.appendChild(el('i')); return b; }
 
   // Channel tile: logo plate + name (+ country line) + favorite/offline badges.
-  // opts: {showCountry: bool, country: Country, card: bool (Home: a wide logo card)}
+  // opts: {showCountry: bool, country: Country, card: bool (Home: a wide logo card), bare: bool (nothing but the logo)}
   function channelTile(ch, store, opts) {
     var t = el('div', 'tile channel' + (opts && opts.card ? ' card' : ''));
     var art = plate(ch, 'art', opts && opts.card);
     t.appendChild(art);
-    t.appendChild(el('div', 'name', ch.n));
+    if (!opts || !opts.bare) t.appendChild(el('div', 'name', ch.n));
     if (opts && opts.showCountry && opts.country) t.appendChild(where(opts.country, opts.mark && ch.r));
     if (store.isFav(ch.id)) t.appendChild(favBadge('favorites'));
     if (store.isFailed(ch.id)) {

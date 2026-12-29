@@ -14,8 +14,8 @@
     preview: ['sound', 'silent', 'off'], barSeconds: [6, 3, 10], chUp: ['next', 'previous'],
     startOn: ['home', 'last', 'favorites'], light: ['sun', 'evening', 'plain'], offAir: ['show', 'hide'],
     history: ['on', 'off'], motion: ['on', 'off'], hints: ['on', 'off'],
-    homeLayout: ['full', 'rows'], homePicture: ['auto', 'live', 'still'], homeSound: ['off', 'on'], homeShow: ['on', 'off'], sideMenu: ['hidden', 'shown'],
-    weather: ['top', 'widget', 'off'], degrees: ['auto', 'c', 'f'],
+    homeLayout: ['full', 'rows'], homePicture: ['auto', 'live', 'still'], homeSound: ['off', 'on'], homeShow: ['on', 'off'], homeName: ['medium', 'small', 'large'], homeRadio: ['on', 'off'], sideMenu: ['hidden', 'shown'],
+    clock: ['date', 'time', 'off'], weather: ['top', 'widget', 'off'], degrees: ['auto', 'c', 'f'],
     theme: ['sunset', 'signal', 'ocean', 'aurora', 'velvet', 'black', 'daylight']  // the same ids as theme.js (tested)
   };
 

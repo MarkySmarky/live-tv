@@ -971,7 +971,7 @@ async function choose(page, name, value) {
 
 test('Settings: grouped, and the focused line is always in view', async ({ page }) => {
   await openSettings(page);
-  await expect(page.locator('.settings-list h2')).toHaveText(['Watching', 'Start', 'Home', 'Lists', 'History', 'Display', 'About']);
+  await expect(page.locator('.settings-list h2')).toHaveText(['Watching', 'Start', 'Home', 'Clock and weather', 'Lists', 'History', 'Display', 'About']);
   const inView = (sel) => page.locator('.settings-list').evaluate((box, s) => {
     const b = box.getBoundingClientRect(), r = box.querySelector(s).getBoundingClientRect();
     return r.top >= b.top - 1 && r.bottom <= b.bottom + 1;
@@ -985,14 +985,14 @@ test('Settings: grouped, and the focused line is always in view', async ({ page 
   await expect.poll(() => inView('h2')).toBe(true);
 });
 
-test('Settings: every line but the clock and About says what it does, in one line', async ({ page }) => {
+test('Settings: every line but About says what it does, in one line', async ({ page }) => {
   await openSettings(page);
   const lines = await page.locator('.setting').evaluateAll((all) => all.map((el) => {
     const help = el.querySelector('.shelp');
     return { name: el.querySelector('.sname').textContent, help: !!help && !!help.textContent,
       fits: !help || (help.getClientRects().length === 1 && help.offsetHeight < 40 && el.scrollWidth <= el.clientWidth) };
   }));
-  expect(lines.filter((l) => !l.help).map((l) => l.name)).toEqual(['Clock', 'Version', 'Channel list', 'Legal and privacy']);
+  expect(lines.filter((l) => !l.help).map((l) => l.name)).toEqual(['Version', 'Channel list', 'Legal and privacy']);
   expect(lines.filter((l) => !l.fits)).toEqual([]);
 });
 
@@ -1055,9 +1055,9 @@ test('Settings, About: the version, the channel list\'s date, and the legal page
 test('Settings: 12-hour clock changes the clock on Home', async ({ page }) => {
   await openSettings(page);
   await expect(page.locator('.screen:visible .setting .sname')).toHaveText(
-    ['Preview in channel lists', 'Show the channel name for', 'CH+ button goes to', 'When the app opens, show', 'Home layout', 'Favorites row', 'Recent row', 'Browse row', 'Background light', 'Weather', 'Weather for', 'Temperature in', 'Reset home rows', 'Your country', "Channels that didn't play", 'Update the channel list', 'Try failed channels again',
-      'Remember what I watch', 'Clear history', 'Clear favorites', 'Theme', 'Clock', 'Animations', 'Button hints', 'Version', 'Channel list', 'Legal and privacy']);
-  await toSetting(page, 'Clock');
+    ['Preview in channel lists', 'Show the channel name for', 'CH+ button goes to', 'When the app opens, show', 'Home layout', 'Favorites row', 'Recent row', 'Browse row', 'Background light', 'Reset home rows', 'Clock', 'Time format', 'Weather', 'Weather for', 'Temperature in', 'Your country', "Channels that didn't play", 'Update the channel list', 'Try failed channels again',
+      'Remember what I watch', 'Clear history', 'Clear favorites', 'Theme', 'Animations', 'Button hints', 'Version', 'Channel list', 'Legal and privacy']);
+  await toSetting(page, 'Time format');
   await press(page, 'Enter');
   await expect(page.locator('.screen:visible .setting.focused .sval')).toHaveText('12-hour');
   await expect(page.locator('#clock')).toHaveText(/^\d{1,2}:\d{2} (AM|PM)$/, { timeout: 1000 });   // at once, on Settings too
@@ -1298,7 +1298,7 @@ test('clicking another line calls off a clear', async ({ page }) => {
   const line = (name) => page.locator('.setting', { has: page.locator('.sname', { hasText: name }) });
   await line('Clear favorites').click();
   await expect(line('Clear favorites')).toContainText('Press OK again');
-  await line('Clock').click();
+  await line('Animations').click();
   await expect(line('Clear favorites')).not.toContainText('Press OK again');
 });
 

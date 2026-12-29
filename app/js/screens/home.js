@@ -35,12 +35,12 @@
 
   // Items: { id, make(), ok(), fav(), yellow: what fav does, for the hint bar }.
   Home.prototype.channelItems = function (list, showCountry) {
-    var ctx = this.ctx, self = this;
+    var ctx = this.ctx, self = this, big = !!this.look;   // the full picture names the channel itself, with its flag
     return list.map(function (ch, i) {
       return {
         id: ch.id, ch: ch, yellow: ctx.store.isFav(ch.id) ? 'Remove favorite' : 'Favorite',
         make: function () {
-          return UI.channelTile(ch, ctx.store, { showCountry: showCountry, country: ctx.catalog.countryByCode[ch.c], card: true, mark: true });
+          return UI.channelTile(ch, ctx.store, { bare: big, showCountry: showCountry && !big, country: ctx.catalog.countryByCode[ch.c], card: true, mark: true });
         },
         ok: function () { self.play(list, i); },
         fav: function () { ctx.toggleFav(ch); }
@@ -213,6 +213,7 @@
       if (row.key === 'favorites' && row.items.length > 1) list.unshift(['leftright', 'Move channel']);
     } else {
       list = [['OK', 'Open'], ['left', 'Menu']];
+      if (this.extra) this.extra(list);
       if (yellow) list.push(['', yellow, 'yellow']);
       if (!row.fixed) list.push(['', 'Edit rows', 'blue']);
       list.push(['Back', 'Exit']);

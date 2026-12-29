@@ -9,14 +9,16 @@
   function Full(ctx) {
     Home.call(this, ctx);
     this.el.removeChild(this.header);
+    this.el.appendChild(UI.el('div', 'curtain'));   // between the picture and everything else until it plays
     this.pstate = this.el.appendChild(UI.el('div', 'pstate'));
     this.info = this.el.appendChild(UI.el('div', 'full-info'));
     this.items = [];                   // the focused channel's row
     this.grid = { index: 0 };          // what GuidePanel asks of its list
     this.took = [];
+    this.bar = UI.loadbar();
   }
   var P = Full.prototype = Object.create(Home.prototype);
-  ['current', 'focusChanged', 'rested', 'held', 'startPreview', 'stopPreview', 'hushPreview', 'onState', 'showState', 'stopButton',
+  ['current', 'focusChanged', 'rested', 'held', 'startPreview', 'stopPreview', 'hushPreview', 'onState', 'stopButton',
     'stopRadio', 'radioChanged', 'showStation', 'showInfo'].forEach(function (k) { P[k] = Panel.prototype[k]; });
 
   P.still = function () {
@@ -34,16 +36,48 @@
     this.ctx.play(list, i, this.follow ? function () {} : null);
   };
 
+  // Until the picture comes, only a line on the channel's own card moves: no box, no words.
+  P.showState = function (st) {
+    var opening = (st.type === 'idle' || st.type === 'tuning') && !st.station && !st.channel.r && !this.still(), on = this.bar.parentNode;
+    this.el.classList.toggle('live', st.type === 'playing' || st.type === 'buffering');
+    if (opening && on !== this.card) this.card.appendChild(this.bar);
+    if (!opening && on) on.removeChild(this.bar);
+    if (!opening) return Panel.prototype.showState.call(this, st);
+    this.radioBox = '';
+    this.pstate.className = 'pstate ' + st.type;
+    this.pstate.innerHTML = '';
+  };
+
   // A tile that is no channel leaves the picture as it is.
   P.onFocus = function (item) {
-    var ch = this.current();
+    var ch = this.current(), r = this.rows.pos.r, rows = this.rows.rowEls;
     this.ctx.bar.drop();
+    if (this.here !== rows[r]) {
+      if (this.here) this.here.classList.remove('here');
+      this.here = rows[r];
+      this.here.classList.add('here');
+    }
     if (item.ch) {
+      this.card = this.rows.tracks[r].children[this.rows.pos.c].firstChild;
       this.items = this.row().items.map(function (x) { return x.ch; });
       this.grid.index = this.rows.pos.c;
       if (!this.showing && (!ch || ch.id !== item.id)) this.focusChanged();
     }
     if (this.hintsFor !== this.hintKey()) this.showHints();
+  };
+
+  // The green button: Home's sound.
+  P.extra = function (list) {
+    if (this.rows.rows.length > 1) list.splice(1, 0, ['updown', 'More rows']);
+    if (!this.still()) list.push(['', this.ctx.store.choice('homeSound') === 'on' ? 'Sound off' : 'Sound on', 'green']);
+  };
+  P.sound = function () {
+    var store = this.ctx.store;
+    if (this.still()) return false;
+    store.setChoice('homeSound', store.choice('homeSound') === 'on' ? 'off' : 'on');
+    if (this.previewing) this.ctx.tuner.setMuted(store.choice('homeSound') === 'off');
+    this.showHints();
+    return true;
   };
 
   // Every few seconds: what is on moves along with the clock.
@@ -61,7 +95,8 @@
 
   P.onShow = function () {
     var back = this.follow, store = this.ctx.store, ch;
-    this.el.className = 'screen home' + this.look() + (store.choice('homeShow') === 'off' ? ' noshow' : '');
+    this.el.className = 'screen home' + this.look() + ' name-' + store.choice('homeName') + (store.choice('homeShow') === 'off' ? ' noshow' : '') +
+      (this.el.classList.contains('live') ? ' live' : '');
     this.spot = App.cover;
     this.showing = true;               // one change, however often the focus moves meanwhile
     Home.prototype.onShow.call(this);
@@ -84,6 +119,7 @@
 
   P.onAction = function (a) {
     if (a === 'red') return this.stopRadio();
+    if (a === 'green' && !this.editing) return this.sound();
     if (this.previewing && this.ctx.tuner.state.type === 'playing') this.time();
     return Home.prototype.onAction.call(this, a);
   };

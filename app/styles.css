@@ -366,6 +366,7 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
   background: rgba(var(--ink), 0.16); color: var(--text); font-weight: 700; text-align: center; font-size: 18px;
 }
 .hint .key.yellow { background: var(--yellow); min-width: 22px; width: 22px; height: 22px; border-radius: 50%; padding: 0; }
+.hint .key.green { background: var(--green); min-width: 22px; width: 22px; height: 22px; border-radius: 50%; padding: 0; }
 .hint .key.blue { background: var(--blue); min-width: 22px; width: 22px; height: 22px; border-radius: 50%; padding: 0; }
 #toast {
   position: absolute; left: 50%; top: 60px; transform: translate(-50%, -30px);
@@ -667,6 +668,10 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 /* An LG's digits differ in width. This margin and #date's least width keep the time from setting the column's, so the weather stays still. */
 .big > div > #clock { font-size: 48px; line-height: 56px; margin-right: -6px; }
 .big #clock small { margin-right: 6px; }
+/* Settings > Clock */
+.clock-off #top > div:last-child, .clock-time .big > div > #date { display: none; }
+.clock-off #weather { margin-right: 0; padding-right: 0; }
+.clock-off #weather::after { display: none; }
 #top.cards ~ #hints, #top.big ~ #hints { padding-left: 160px; }  /* the hints start where the cards do */
 
 /* The date under the time, and the weather (weather.js) left of it: the same two lines, with a thin line in the middle. */
@@ -808,17 +813,27 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 /* ---------- Home as a TV: the picture everywhere (screens/full.js) ---------- */
 .full { color: var(--text); }
 .full::before { display: none; }  /* its light lies behind the logo, never over the picture */
-.full .pstate { position: absolute; }
-.full .pstate.idle, .full .pstate.tuning, .full .pstate.offair { background: var(--night); }
-.full .pstate::after { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: radial-gradient(1300px 900px at 70% 28%, rgba(var(--light), 0.24), rgba(var(--light), 0)); }
-.full .pstate.playing::after, .full .pstate.buffering::after, .theme-black .pstate::after, .sky-plain .pstate::after { display: none; }
+.full .pstate { position: absolute; background: none; }
+/* Until the picture plays: the room's light, which then fades away in front of it. */
+.curtain { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--night); }
+.home > .curtain { position: absolute; }
+.live .curtain { opacity: 0; transition: opacity 0.4s ease-out; }
+.curtain::after { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: radial-gradient(1500px 900px at 50% 20%, rgba(var(--light), 0.24), rgba(var(--light), 0)); }
+.theme-black .curtain::after, .sky-plain .curtain::after { display: none; }
 .full .pstate .note, .full-info .next .at { color: var(--t1); }
-.full .pstate:not(.radio) .plate { width: 480px; height: 270px; border-radius: 30px; animation: none; }
-.full .pstate .mid { z-index: 1; left: 700px; top: 200px; width: 1130px; height: 420px; justify-content: flex-start; }  /* the logo stands still from state to state */
+.full .pstate .mid { z-index: 1; left: 0; top: 150px; width: 100%; height: 300px; justify-content: flex-start; }
+.full .pstate:not(.radio) .plate { width: 400px; height: 225px; border-radius: 30px; animation: none; }
+.full.over .pstate .mid { top: 230px; }
+.full .buffer-badge { right: 90px; top: 190px; }
+.full.over .pstate .plate.mini { display: none; }  /* the channel's own card shows its logo */
+.full .art .loadbar { position: absolute; left: 0; bottom: 0; width: 100%; height: 8px; margin: 0; border-radius: 0; background: rgba(var(--shadow), 0.18); }
+.full .art .loadbar i { height: 8px; background: var(--accent); }
 .full.over .pstate::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--fade); }  /* over the picture, so that every word on it can be read */
-.full-info { position: absolute; left: 90px; bottom: 394px; width: 1660px; }
+.full-info { position: absolute; left: 90px; bottom: 484px; width: 1660px; }
 .home > .full-info { position: absolute; }
-.full-info .title { display: flex; align-items: center; font-size: 104px; font-weight: 800; letter-spacing: -3px; line-height: 116px; }
+.full-info .title { display: flex; align-items: center; font-size: 60px; font-weight: 800; letter-spacing: -1.5px; line-height: 72px; }
+.name-small .full-info .title { font-size: 44px; letter-spacing: -1px; line-height: 56px; }
+.name-large .full-info .title { font-size: 104px; letter-spacing: -3px; line-height: 116px; }
 .full-info .title span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .full-info .sub, .full-info .times { font-size: 26px; color: var(--t2); }
 .full-info.has-guide { padding-bottom: 104px; }  /* kept free before the programme comes: the name doesn't jump */
@@ -826,19 +841,22 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .noshow .full-info { padding: 0; }
 .full-info .onnow { position: absolute; left: 0; bottom: 0; width: 100%; height: 96px; display: flex; flex-wrap: wrap; align-items: center; }
 .full-info .now { width: 100%; justify-content: flex-start; }
-.full-info .now .show { font-size: 36px; font-weight: 600; }
+.full-info .now .show { font-size: 32px; font-weight: 600; }
+.name-small .full-info .now .show { font-size: 26px; }
+.name-large .full-info .now .show { font-size: 36px; }
 .full-info .prog { width: 320px; margin: 0 24px 0 0; }
 .full-info .next { width: auto; }
-.full .rows { top: 710px; height: 370px; }
-.full .rows-inner { padding-bottom: 60px; }
-.full .row { height: 318px; margin: 0; padding: 0 0 0 90px; border: 0; border-radius: 0; background: none; overflow: visible; }
+.full .rows { top: 620px; height: 396px; }  /* the row you're on, and the top of the next one */
+.full .rows-inner { padding-bottom: 150px; }
+.full .row { height: 246px; opacity: 0.6; margin: 0; padding: 0 0 0 90px; border: 0; border-radius: 0; background: none; overflow: visible; }
+.full .row.here { opacity: 1; }
+.full .row.browse { height: 318px; }
 .full.beside .row { padding-left: 160px; }
 .full.beside .full-info { left: 160px; }
 .full .row h2 { font-size: 26px; font-weight: 600; letter-spacing: 0; text-transform: none; height: 40px; line-height: 40px; margin: 0; color: var(--text); }
 .full .track { padding: 20px 90px 0 0; }
 .full .row.channels .track .tile.card { width: 260px; }
 .full .row.channels .tile.card .art, .full .row.channels .tile.action { height: 146px; }
-.full .row.channels .tile.card .name, .full .row.channels .tile.card .where { display: none; }  /* the big name says it */
 .full .tile.card .badge.off { top: 106px; }
 .full .browse .track { margin-left: -23px; }
 #top.full ~ #radiobar { left: 90px; }
@@ -863,7 +881,7 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 [data-shape] { height: 100%; --side: calc((100vw - 1920px) / 2); --above: calc((100vh - 1080px) / 2); }
 [data-shape] body { top: var(--above); background: none; overflow: visible; }
 [data-shape] #video-layer { overflow: visible; }
-[data-shape] #splash, [data-shape] .rest-cover, [data-shape] .player .state, [data-shape] .full .pstate, [data-shape] .home::before {
+[data-shape] #splash, [data-shape] .rest-cover, [data-shape] .player .state, [data-shape] .full .pstate, [data-shape] .curtain, [data-shape] .home::before {
   left: calc(-1 * var(--side)); top: calc(-1 * var(--above)); width: calc(1920px + 2 * var(--side)); height: calc(1080px + 2 * var(--above)); }
 [data-shape] #splash::before { height: 100%; }
 [data-shape] .player { box-shadow: 0 0 0 3000px var(--base); }  /* dark around the picture, in Daylight too */
@@ -876,4 +894,5 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 [data-shape] #top.full ~ #hints { left: 0; bottom: 0; width: 1920px; height: 64px; }
 [data-shape] .dial::before { width: calc(1790px + var(--side)); }
 [data-shape] .full .rows { left: calc(-1 * var(--side)); width: calc(1920px + 2 * var(--side)); padding-left: var(--side); }
-[data-shape] .full .pstate .mid { left: calc(700px + var(--side)); top: calc(200px + var(--above)); }
+[data-shape] .full .pstate .mid { top: calc(150px + var(--above)); }
+[data-shape] .full.over .pstate .mid { top: calc(230px + var(--above)); }

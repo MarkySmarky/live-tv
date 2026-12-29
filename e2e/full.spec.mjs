@@ -31,7 +31,7 @@ test('the channel watched last plays silently across the whole screen, with one 
     return r.top < box.bottom && r.bottom > box.top;
   }).map((t) => t.getBoundingClientRect().top));
   expect(cards.length).toBe(1);                              // Recent, and nothing of Favorites
-  expect(cards[0]).toBeGreaterThan(700);
+  expect(cards[0]).toBeGreaterThan(600);
 });
 
 test('Right changes the name at once and the picture after a rest; Browse keeps the picture', async ({ page }) => {
@@ -261,3 +261,77 @@ for (const [w, h] of [[3840, 2160], [1280, 720], [2560, 1080], [1920, 720], [128
     });
   });
 }
+
+test('it is plain that there are more rows: the next one peeks in, fainter, and the hints say so', async ({ page }) => {
+  await open(page);
+  const rows = page.locator('.full .row'), hints = page.locator('#hints');
+  await expect(rows.nth(1)).toHaveClass(/here/);             // Favorites, Recent, Browse
+  await expect(hints).toContainText('More rows');
+  const next = page.locator('.full .row.here + .row');
+  const peek = () => next.evaluate((r) => { const t = r.querySelector('.tile').getBoundingClientRect(), box = r.closest('.rows').getBoundingClientRect(); return { shown: Math.round(box.bottom - t.top), of: Math.round(t.height), faint: getComputedStyle(r).opacity }; });
+  await expect.poll(async () => (await peek()).shown).toBeGreaterThan(60);
+  const p = await peek();
+  expect(p.shown).toBeLessThan(p.of);
+  expect(p.faint).toBe('0.6');
+  await press(page, 'ArrowDown');
+  await expect(rows.nth(2)).toHaveClass(/here/);
+  await expect(page.locator('.full .row.here')).toHaveCount(1);
+});
+
+test('while a channel connects, a line runs on its own card, and there is no box or word on the empty screen', async ({ page }) => {
+  await open(page);
+  await expect(state(page)).toHaveClass(/playing/);
+  await expect(page.locator('.full .loadbar')).toHaveCount(0);
+  await expect(page.locator('.full .curtain')).toHaveCSS('opacity', '0');
+  await page.evaluate(() => { App.ctx.tuner.tune = (channel, answer) => answer({ type: 'tuning', channel, source: 1, total: 1 }); });
+  await press(page, 'ArrowUp', 'ArrowRight');
+  await expect(state(page)).toHaveClass(/tuning/);
+  await expect(page.locator('.full .focused .loadbar')).toBeVisible();
+  await expect(page.locator('.full .loadbar')).toHaveCount(1);
+  expect(await state(page).innerHTML()).toBe('');
+  await expect(page.locator('.full .curtain')).toHaveCSS('opacity', '1');
+});
+
+test('green turns the sound of Home on and off, without a new start, and Settings knows', async ({ page }) => {
+  await open(page);
+  await expect(state(page)).toHaveClass(/playing/);
+  const n = await played(page), hints = page.locator('#hints');
+  await expect(hints).toContainText('Sound on');
+  await press(page, 'g');
+  expect(await muted(page)).toBe(false);
+  await expect(hints).toContainText('Sound off');
+  expect(await played(page)).toBe(n);
+  await page.evaluate(() => App.ctx.goSection('settings'));
+  await expect(setting(page, 'Sound on Home').locator('.sval')).toHaveText('On');
+  await press(page, 'Escape');
+  await expect(state(page)).toHaveClass(/playing/);
+  await press(page, 'g');
+  expect(await muted(page)).toBe(true);
+});
+
+test('Settings: the size of the name, the radio player, and the clock', async ({ page }) => {
+  await radioBrowser(page, (url) => (url.endsWith('/servers') ? [{ name: 'a1.api.radio-browser.info' }] : [station('One'), station('Two')]));
+  await open(page);
+  const size = () => name(page).evaluate((e) => parseInt(getComputedStyle(e).fontSize, 10)), medium = await size();
+  const settings = () => page.evaluate(() => App.ctx.goSection('settings'));
+  await settings();
+  await setting(page, 'Channel name on Home').evaluate((e) => e.click());       // Medium, Small, Large
+  await setting(page, 'Clock').evaluate((e) => e.click());                      // Time and date, Only the time, Hidden
+  await press(page, 'Escape');
+  expect(await size()).toBeLessThan(medium);
+  await expect(page.locator('#clock')).toBeVisible();
+  await expect(page.locator('#date')).toBeHidden();
+  await settings();
+  await setting(page, 'Channel name on Home').evaluate((e) => e.click());
+  await setting(page, 'Clock').evaluate((e) => e.click());
+  await setting(page, 'Radio player on Home').evaluate((e) => e.click());
+  await expect(page.locator('#clock')).toBeHidden();
+  await press(page, 'Escape');
+  expect(await size()).toBeGreaterThan(medium);
+  await page.evaluate(() => App.ctx.goSection('radio'));
+  await expect(focused(page)).toContainText('One');
+  await press(page, 'Enter');
+  await page.evaluate(() => App.ctx.goSection('home'));
+  await expect(page.locator('.full .radio-is')).toBeVisible();   // it plays, and red stops it
+  await expect(page.locator('#radiobar')).toBeHidden();
+});

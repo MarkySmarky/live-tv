@@ -7,13 +7,15 @@ updating needs something from you, **minor** for something new, **patch** for fi
 ## Unreleased
 
 **On the TV**
-- A new Home, like TV: the channel you're on plays across the whole screen, silent, with its name and programme, and one row of
-  channels below. Left opens the menu. In Settings: the picture moving or still, its sound, the programme, the menu always
-  shown, or the Home with rows as before. A TV that gets slow with the picture moving gets a still one by itself.
+- A new Home, like TV: the channel you're on plays across the whole screen, silent, with its name and programme, your
+  channels below and the next row peeking in. Left opens the menu and the green button turns the sound on. In Settings: the
+  picture moving or still, its sound, the size of the name, the programme, the radio player, the menu always shown, or the
+  Home with rows as before. A TV that gets slow with the picture moving gets a still one by itself.
 - Every shape of screen: on one wider or taller than a TV (a car's, a projector), Home's picture fills it, the app stands in the
   middle, and the menu and the hints go on to the edges.
 - A new top on Home: the greeting, the weather, the time and the date in one size, instead of a huge clock. Settings chooses
   the weather's town, Celsius or Fahrenheit, and only now or the next days too.
+- Settings has a group for the clock and the weather: 12 or 24 hours, with the date, only the time, or no clock.
 - Moving through Home, channel lists and Countries is lighter work for the TV, most of all on older ones.
 - Holding Down in a long channel list no longer freezes, and the box beside the list follows when you stop on a channel.
 

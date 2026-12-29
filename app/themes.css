@@ -10,7 +10,7 @@
   --plate: linear-gradient(160deg, #f6f6f6, #e4e4e4); --plate-lit: linear-gradient(160deg, #f5f5f5, #dddddd);
   --plate-row: #9a9da3;  /* a mid grey: white logos and dark ones both show */
   --plate-bar: #d9d9d9; --plate-focus: #ffffff; --plate-line: #cacaca; --logo-line: rgba(0, 0, 0, 0.55);
-  --yellow: #ffc93c; --blue: #3d8bff; --live: #ff3b4e; --live-text: #ff6b78; --failed: #8a2b2b; --on-failed: #ffffff;
+  --yellow: #ffc93c; --green: #35c46a; --blue: #3d8bff; --live: #ff3b4e; --live-text: #ff6b78; --failed: #8a2b2b; --on-failed: #ffffff;
   --over: rgba(14, 14, 14, 0.8); --over-video: rgba(5, 7, 12, 0.85); --track-over: #45464a;
   --fade: linear-gradient(rgba(6, 6, 8, 0.76), rgba(6, 6, 8, 0.56) 14%, rgba(6, 6, 8, 0) 34%), linear-gradient(to top, rgba(6, 6, 8, 0.96), rgba(6, 6, 8, 0.86) 24%, rgba(6, 6, 8, 0.5) 45%, rgba(6, 6, 8, 0) 66%);
   --ring-from: #ffe3b0; --ring-to: #f2703c;  /* the icon's own line, round the picture on The Screen */

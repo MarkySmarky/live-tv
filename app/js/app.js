@@ -20,7 +20,7 @@
   function syncMenu() {
     var t = top();
     if (menu && t) menu.setSection(t.section || null, !t.fullscreen && !t.stage, !!t.look && ctx.store.choice('sideMenu') === 'hidden');
-    if (bar && t) bar.show(t.section === 'home' || t.bigClock ? t : null);
+    if (bar && t) bar.show((t.section === 'home' || t.bigClock) && !(t.look && ctx.store.choice('homeRadio') === 'off') ? t : null);
     showWeather();
     if (t) document.getElementById('top').className = t.fullscreen && !t.clock ? 'off' : t.stage ? 'stage-clock' : t.section === 'home' || t.bigClock ? 'big' + (t.look ? t.look() : '') : t.panel ? 'cards' : '';
   }
@@ -34,7 +34,7 @@
     document.getElementById('date').className = ctx.store.setting('h12') ? 'h12' : '';
     document.getElementById('date').textContent = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
     document.body.className = App.Format.sky(ctx.store.choice('light'), now) +
-      (ctx.store.choice('motion') === 'off' ? ' still' : '') + (ctx.store.choice('hints') === 'off' ? ' nohints' : '');
+      (ctx.store.choice('motion') === 'off' ? ' still' : '') + (ctx.store.choice('clock') === 'date' ? '' : ' clock-' + ctx.store.choice('clock')) + (ctx.store.choice('hints') === 'off' ? ' nohints' : '');
     if (weather) weather.tick();
   }
 
