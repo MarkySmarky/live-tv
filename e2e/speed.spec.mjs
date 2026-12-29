@@ -13,6 +13,7 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/js/speed.js', file('js/speed.js', 'text/javascript'));
   await page.goto('/');
   await expect(page.locator('.home .tile.focused')).toBeVisible();
+  await expect(page.locator('#speed')).toBeAttached();   // a frame after Home: it counts no press before that
 });
 
 const line = (page, name) => page.locator('#speed div', { hasText: name });

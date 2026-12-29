@@ -33,7 +33,7 @@ These are presses made inside the app: the remote's own delay isn't in them. How
 `inspect` and `reopen` ([contract](../../platforms/README.md)).
 
 `node tools/speed/trace.mjs [git ref] [--css '<rules>']` looks for the cause on the computer: layouts, paints and pieces drawn
-for each action, in that version and in this folder. It covers the start, Home, the menu, a list and full screen, not Countries or the dial.
+for each action, in that version and in this folder. It covers the start, Home, the menu, a list, full screen and the radio dial, not Countries.
 
 ## By hand, on any TV
 

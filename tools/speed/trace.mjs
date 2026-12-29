@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { build } from '../../scripts/build.mjs';
 import { buildRef } from '../../scripts/speed.mjs';
-import { mediaStub } from '../../e2e/fixtures.mjs';
+import { mediaStub, radioBrowser, station } from '../../e2e/fixtures.mjs';
 import { bigCatalog } from '../../e2e/big-catalog.mjs';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
@@ -50,6 +50,8 @@ async function measure(browser, extraCss) {
   await page.addInitScript(() => localStorage.setItem('livetv.v1', JSON.stringify({
     favorites: Array.from({ length: 30 }, (_, i) => 'perf' + i * 6), recent: ['perf1', 'perf2', 'perf3', 'perf4'] })));
   await page.route((url) => url.hostname !== 'localhost', (r) => (r.request().url().includes('logo.test') ? r.fulfill({ contentType: 'image/svg+xml', body: LOGO }) : r.abort()));
+  const stations = Array.from({ length: 100 }, (_, i) => station('Radio ' + i, { favicon: `https://logo.test/r${i}.svg` }));
+  await radioBrowser(page, (url) => (url.endsWith('/servers') ? [{ name: 'a1.api.radio-browser.info' }] : url.includes('countrycode=IL') ? stations : []));
   await page.route('**/data/catalog.json', (r) => r.fulfill({ json }));
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN });
@@ -80,6 +82,11 @@ async function measure(browser, extraCss) {
   await page.evaluate(() => App.ctx.play(App.ctx.catalog.listFor('country', 'IL'), 20));
   await page.waitForTimeout(500);
   result['full screen: 5 channels on'] = await traced(cdp, async () => { for (let i = 0; i < 5; i++) { await presses('PageUp', 1); await page.waitForTimeout(150); } });
+  await page.evaluate(() => { App.ctx.back(); App.ctx.show(new App.Screens.Stations(App.ctx, App.ctx.catalog.countryByCode.IL)); });
+  await page.waitForSelector('.dial .p3');
+  await page.waitForTimeout(1500);
+  result['radio dial: 2 seconds, nothing pressed'] = await traced(cdp, () => page.waitForTimeout(2000));
+  result['radio dial: 10 to the right'] = await traced(cdp, () => presses('ArrowRight', 10));
   await page.close();
   return result;
 }
