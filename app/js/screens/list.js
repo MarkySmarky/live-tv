@@ -102,11 +102,13 @@
     var cat = this.ctx.catalog, info = this.info, country = cat.countryByCode[ch.c];
     var category = ch.k.length && cat.categoryById[ch.k[0]] ? cat.categoryById[ch.k[0]].name : '';
     var guided = !!App.Epg.ids[ch.id], who = UI.el('div', 'who');
+    var flag = country && this.flagOf === country.code && info.querySelector('.flag, .flag-name');   // the same country: nothing to load again
+    this.flagOf = country && country.code;
     info.innerHTML = '';
     info.classList.toggle('has-guide', guided);             // known before the guide loads, so nothing jumps
     var title = who.appendChild(UI.el('div', 'title'));
     title.appendChild(UI.el('span', null, ch.n));
-    if (country && !(this.place && this.place.code === country.code)) title.appendChild(UI.flag(country));
+    if (country && !(this.place && this.place.code === country.code)) title.appendChild(flag || UI.flag(country));
     who.appendChild(UI.el('div', 'sub', category));
     info.appendChild(who);
     var turn = this.infoTurn = (this.infoTurn || 0) + 1, self = this;
