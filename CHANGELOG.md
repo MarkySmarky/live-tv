@@ -7,7 +7,7 @@ updating needs something from you, **minor** for something new, **patch** for fi
 ## Unreleased
 
 **On the TV**
-- Search finds a channel by its other names too, such as its name in Hebrew or Arabic.
+- Search finds a channel by its other names too, when the channel list has them.
 - Search finds shows on now or in the next hours, on the Israeli channels that have a TV guide.
 - Home and Radio: the title and the button hints start on the same line as the cards, as the clock ends where they end.
 - Flags fill their circles and cards again, on Home, Radio, Countries and in search. They stood too far to the right.
