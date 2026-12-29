@@ -12,7 +12,7 @@ The steps for every TV are in the root [AGENTS.md](../../AGENTS.md); this is wha
   "Keep Developer Mode alive" in [docs/install.md](../../docs/install.md#with-commands).
 - webOS 4 (2018-2019) is experimental: tell the person so, and ask them afterwards whether channels play and moving around is
   smooth. The radio and channel list need the TV to trust today's certificates; an old one may not.
-- `LiveTV.ipk` in the *Latest build* release (`.github/workflows/lg-ipk.yml`) is for people without an agent. Here, `install lg`
+- `LiveTV.ipk` in every release (`.github/workflows/release.yml`) is for people without an agent. Here, `install lg`
   builds from source, with the person's own changes.
 
 ## A second LG TV

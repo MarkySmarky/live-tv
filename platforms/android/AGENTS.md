@@ -6,12 +6,12 @@ Android TV, Google TV, Fire TV and Android car head units; not Android Automotiv
 
 ## Installing
 
-- Prefer `install android --tv <ip> --apk latest`: it pushes the CI build (GitHub release `latest`) with this computer's
+- Prefer `install android --tv <ip> --apk latest`: it pushes the newest numbered release with this computer's
   `adb` only (doctor gives the install command; no Docker). **If the person changed the app, that build doesn't have their
   changes:** leave `--apk` out.
 - Without `--apk`, the APK is built from source in a container (Docker/Colima) and gets this computer's own signing key.
   `--apk <file>` pushes a file you have.
-- A device keeps the kind it was first given (CI build or local build: different keys); mixing them exits 2 and explains.
+- A device keeps the kind it was first given (ready-made or local build: different keys); mixing them exits 2 and explains.
 - Keep `~/.livetv/android/release.keystore` and `keystore.pwd`: with a new key the device refuses updates.
 
 The person turns on debugging:

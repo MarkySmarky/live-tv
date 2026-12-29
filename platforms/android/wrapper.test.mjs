@@ -51,15 +51,24 @@ test('container script refuses to make a new key when keystore.pwd is lost', asy
   const { SCRIPT } = await import('./container.mjs');
   const st = mkdtempSync(join(tmpdir(), 'livetv-ks-'));
   writeFileSync(join(st, 'release.keystore'), 'old key');
-  const r = spawnSync('bash', [SCRIPT], { env: { PATH: process.env.PATH, STATE_DIR: st, VERSION_CODE: '1' }, encoding: 'utf8' });
+  const r = spawnSync('bash', [SCRIPT], { env: { PATH: process.env.PATH, STATE_DIR: st, VERSION_CODE: '1', VERSION_NAME: '1.2.3' }, encoding: 'utf8' });
   assert.equal(r.status, 1);
   assert.match(r.stderr, /restore keystore\.pwd/);
   assert.deepEqual(readdirSync(st), ['release.keystore']);
 });
 
+test('the APK carries the app\'s version, and is never built without one', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { SCRIPT } = await import('./container.mjs');
+  assert.match(readFileSync(SCRIPT, 'utf8'), /--version-name "\$VERSION_NAME"/);
+  const r = spawnSync('bash', [SCRIPT], { env: { PATH: process.env.PATH, VERSION_CODE: '1' }, encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /VERSION_NAME is not set/);
+});
+
 test('container script packs the channel-list snapshot of a local install (only the CI APK stays clean)', () => {
   const sh = readFileSync(new URL('./container.sh', import.meta.url), 'utf8');
   assert.doesNotMatch(sh, /\/app\/data/);
-  const wf = readFileSync(new URL('../../.github/workflows/android-apk.yml', import.meta.url), 'utf8');
+  const wf = readFileSync(new URL('../../.github/workflows/release.yml', import.meta.url), 'utf8');
   assert.match(wf, /dist\/android\/data/);
 });

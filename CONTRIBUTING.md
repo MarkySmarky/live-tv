@@ -30,9 +30,16 @@ then can't be merged until they are green.
 
 ## For maintainers: release a version
 
-1. In a pull request: raise the version in `app/js/config.js`, `platforms/lg/files/appinfo.json` and
-   `platforms/samsung/files/config.xml` (`npm test` checks that they match), and in [CHANGELOG.md](CHANGELOG.md) move what is
-   under *Unreleased* to a new `## <version>`.
-2. Merge it, then on GitHub: **Actions → release → Run workflow** (or `gh workflow run release`).
+1. On a new branch from `main`: `npm run release -- minor` (or `major`, `patch`: [which one](CHANGELOG.md)). It raises the
+   version everywhere and moves what is under *Unreleased* to it.
+2. Read the new part of the changelog: these are the release notes. Then open a pull request with just this.
+3. Merge it. That publishes the release, with `LiveTV.apk`, `LiveTV.ipk` and the notes, in a few minutes. A version that is out
+   is never changed: something wrong in it is fixed by the next one.
 
-The Android APK and the LG package in the *Latest build* release are separate: they are rebuilt on every merge.
+If a package can't be built, nothing is published: fix it, or run it again with **Actions → release → Run workflow**.
+
+Other pull requests that are open meanwhile: after updating them from `main`, check that their changelog line is still under
+*Unreleased*, not in the version that is out.
+
+Every merge also refreshes the [preview](https://github.com/MarkySmarky/live-tv/releases/tag/latest): the same two packages, with
+what isn't released yet.

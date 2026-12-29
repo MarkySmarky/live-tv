@@ -6,6 +6,8 @@ updating needs something from you, **minor** for something new, **patch** for fi
 
 ## Unreleased
 
+## 1.1.0
+
 **On the TV**
 - Faster: Home shows before the full channel list is read, the opening screen holds still, the side menu opens at once, and
   moving around Home draws much less.
@@ -22,6 +24,8 @@ updating needs something from you, **minor** for something new, **patch** for fi
 - `npm run tv -- install <brand> --tv <ip> --speed` shows on the TV how fast the app is there: [how](tools/speed/README.md).
 - `npm run tv -- speed lg --tv <ip>` measures the app on an LG by itself and compares two versions. The
   [tv-speed skill](.claude/skills/tv-speed/SKILL.md) tells an agent how to make the app faster with it.
+- Every version is now a [release](https://github.com/MarkySmarky/live-tv/releases) with its notes, `LiveTV.apk` and
+  `LiveTV.ipk`. `--apk latest` installs the newest release, no longer the last merge, and Android shows its version.
 - The speed checks also cover moving around Home and changing channels in full screen.
 
 ## 1.0.0

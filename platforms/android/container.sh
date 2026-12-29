@@ -5,7 +5,7 @@
 #   /state         ~/.livetv/android: release.keystore + keystore.pwd (keep them — Android refuses
 #                  updates signed by another key) and the built LiveTV.apk
 #   /root/.android ~/.livetv/android/adb: adbkey, so the TV's "Allow USB debugging?" sticks
-# Env: VERSION_CODE (required to build), TV, PORT (default 5555), PAIR_PORT + CODE (optional pairing;
+# Env: VERSION_CODE and VERSION_NAME (required to build), TV, PORT (default 5555), PAIR_PORT + CODE (optional pairing;
 #      CODE comes from the environment only, never echoed), PACKAGE_ONLY=1, INSTALL_ONLY=1.
 set -euo pipefail
 ST="${STATE_DIR:-/state}" # overridable only so the keystore guard can be tested without Docker
@@ -15,6 +15,7 @@ APK="$ST/LiveTV.apk"
 
 if [ -z "${INSTALL_ONLY:-}" ]; then
   [ -n "${VERSION_CODE:-}" ] || { echo "VERSION_CODE is not set" >&2; exit 1; }
+  [ -n "${VERSION_NAME:-}" ] || { echo "VERSION_NAME is not set" >&2; exit 1; }
   if [ ! -f "$ST/keystore.pwd" ]; then
     [ -f "$ST/release.keystore" ] && { echo "$ST/release.keystore exists but keystore.pwd is missing: restore keystore.pwd; a new key makes the TV refuse the update" >&2; exit 1; }
     echo "==> Creating the signing key (first build)" >&2
@@ -34,7 +35,7 @@ if [ -z "${INSTALL_ONLY:-}" ]; then
   cd "$W"
   "$B/aapt2" compile --dir res -o res.zip
   "$B/aapt2" link -I "$JAR" --manifest /app/AndroidManifest.xml --min-sdk-version 24 --target-sdk-version 34 \
-    --version-code "$VERSION_CODE" --version-name 1.0 -A assets --java gen -o base.apk res.zip
+    --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -A assets --java gen -o base.apk res.zip
   javac -nowarn -source 8 -target 8 -cp "$JAR" -d classes $(find gen /java -name '*.java') 2>&1 | grep -v '^warning: \[options\]' >&2 || true
   [ -f classes/com/family/livetv/MainActivity.class ] || { echo "javac failed" >&2; exit 1; }
   "$B/d8" --min-api 24 --lib "$JAR" --output dex $(find classes -name '*.class')

@@ -4,19 +4,22 @@
 import { copyFileSync, existsSync, mkdirSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
+import { appVersion } from '../../scripts/release-notes.mjs';
 import { IMAGE, SCRIPT } from './container.mjs';
 
 const ICON = new URL('../../assets/icon-400.png', import.meta.url).pathname;
 const JAVA = new URL('./java', import.meta.url).pathname;
-const LATEST = 'https://github.com/MarkySmarky/live-tv/releases/download/latest/LiveTV.apk';
+const LATEST = 'https://github.com/MarkySmarky/live-tv/releases/latest/download/LiveTV.apk';
 const check = (id, ok, detail, fix = '', who = 'agent') => ({ id, ok, detail, fix, who });
 const adbPort = (opts) => Number(opts && opts.port) || 5555;
 const human = (msg) => Object.assign(new Error(msg), { who: 'human' });
 const ALLOW = "On the TV, choose Allow on the 'Allow debugging?' prompt (tick Always allow), then run this again.";
 const PAIR_AGAIN = 'Pairing failed. On the TV, open Wireless debugging → Pair device with pairing code again (codes expire), then run this again with the new IP:port, pairing port and code.';
 const OTHER_KEY = 'The TV already has a Live TV signed with a different signing key (a build from another computer, or the ' +
-  'other way round: a local build vs the "Latest build" APK). Android only accepts updates with the same key. Install the same ' +
+  'other way round: a local build vs the ready-made APK). Android only accepts updates with the same key. Install the same ' +
   'kind as before, or ask the person whether to uninstall Live TV on the TV first (that deletes their favorites).';
+const NEWER = 'The TV already has a newer Live TV than this one (a preview, or a build of your own). Nothing was changed: keep it, ' +
+  'and update when the next release is out.';
 
 export async function detect(ip, net) {
   const adb = await net.tcpOpen(ip, 5555);
@@ -109,7 +112,7 @@ export async function install(ctx) {
   await sharp(ICON).resize(320, 180, { fit: 'contain', background: '#000000' }).png().toFile(join(distDir, 'banner.png'));
   await sharp(ICON).resize(192, 192).png().toFile(join(distDir, 'icon.png'));
   mounts.unshift('-v', `${distDir}:/app:ro`, '-v', `${JAVA}:/java:ro`);
-  const env = ['-e', `VERSION_CODE=${Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 60000)}`];
+  const env = ['-e', `VERSION_CODE=${Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 60000)}`, '-e', `VERSION_NAME=${appVersion()}`];
   const secret = {};
   if (opts.packageOnly) env.push('-e', 'PACKAGE_ONLY=1');
   else {
@@ -130,7 +133,7 @@ async function installApk(ctx, adbDir) {
   const { stateDir, run, log, tv, net } = ctx;
   const opts = ctx.opts || {};
   const apk = join(stateDir, 'LiveTV.apk');
-  if (opts.apk === 'latest') { log('Downloading the latest Live TV APK…'); await net.download(LATEST, apk); }
+  if (opts.apk === 'latest') { log('Downloading the newest Live TV release…'); await net.download(LATEST, apk); }
   else if (!existsSync(opts.apk)) throw new Error(`APK not found: ${opts.apk}`);
   else copyFileSync(opts.apk, apk);
 
@@ -154,6 +157,7 @@ async function installApk(ctx, adbDir) {
   if (/unauthorized/.test(state)) throw human(ALLOW);
   if (state !== 'device') throw new Error(`adb could not connect to ${serial} (${state || 'no answer'}). Is network debugging still on?`);
   const r = await run('adb', ['-s', serial, 'install', '-r', apk], { env });
+  if (/INSTALL_FAILED_VERSION_DOWNGRADE/.test(r.stderr + r.stdout)) throw human(NEWER);
   if (/INSTALL_FAILED_UPDATE_INCOMPATIBLE/.test(r.stderr + r.stdout)) throw human(OTHER_KEY);
   if (r.code !== 0) throw new Error('Android install failed: ' + (r.stderr || r.stdout).trim().split('\n').slice(-3).join(' | '));
   await run('adb', ['-s', serial, 'shell', 'am', 'start', '-n', 'com.family.livetv/.MainActivity'], { env });
