@@ -26,7 +26,7 @@ const LIMITS = {
   'layouts per channel change': 1.3,
   'page elements on Home': 180,
   'page elements in a long list': 755,
-  'JS and CSS (KB)': 325,       // raised from 230 to 320 for radio, and to 325 for its dancing bars
+  'JS and CSS (KB)': 300,       // what the TV gets, without comment lines. It was 325 with them; lowered when the build left them out
 };
 
 function check(name, value, where = '') {
