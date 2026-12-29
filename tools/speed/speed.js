@@ -169,7 +169,8 @@
       player: function () {
         var keys = App.Platform.keys, chup = Object.keys(keys).filter(function (k) { return keys[k] === 'chup'; })[0];
         ctx.play(ctx.catalog.listFor('country', open), 0);
-        return wait(5000).then(function () { return presses(+chup, 4, 5000); });
+        return wait(5000).then(function () { return presses(+chup, 4, 5000); })
+          .then(function () { return presses(RIGHT, 6); });          // along the channel bar
       }
     };
     ctx.goSection('home');
