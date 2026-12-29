@@ -16,7 +16,7 @@ const ACTIONS = ['back', 'chup', 'chdown', 'fav', 'red', 'green', 'blue'];
 const REQUIRED_ACTIONS = ['back', 'chup', 'chdown', 'fav'];
 const SHARED_CODES = ['13', '37', '38', '39', '40'];
 const PLATFORM_MEMBERS = ['exit', 'id', 'keys', 'onResume', 'registerKeys'];
-const INSTALLER_EXPORTS = ['checks', 'detect', 'install', 'remote'];
+const INSTALLER_EXPORTS = ['checks', 'detect', 'inspect', 'install', 'remote', 'reopen'];
 const INSTALLER_REQUIRED = ['checks', 'detect', 'install'];
 
 // A window where every property exists and every call is recorded: exit() must do *something*.

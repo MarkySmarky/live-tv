@@ -17,7 +17,7 @@ export default [
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
   {
     // Runs on the TV: ES2016, classic scripts that share one global, App.
-    files: ['app/**/*.js', 'platforms/*/platform.js', 'tools/radio-test/page/*.js'],
+    files: ['app/**/*.js', 'platforms/*/platform.js', 'tools/radio-test/page/*.js', 'tools/speed/*.js'],
     languageOptions: { ecmaVersion: 2016, sourceType: 'script', globals: { ...globals.browser, App: 'readonly' } },
   },
   {
@@ -27,5 +27,5 @@ export default [
   },
   { files: ['e2e/**/*.mjs'], rules: { 'no-empty-pattern': 'off' } }, // Playwright wants `{}` for a fixture that uses none
   { files: ['test/**/*.mjs'], rules: { 'no-misleading-character-class': 'off' } }, // they look for emoji parts on purpose
-  { files: ['e2e/**/*.mjs', 'scripts/screenshots.mjs', 'scripts/screenshots/**/*.mjs'], languageOptions: { globals: { ...globals.browser, App: 'readonly' } } },
+  { files: ['e2e/**/*.mjs', 'scripts/screenshots.mjs', 'scripts/screenshots/**/*.mjs', 'tools/speed/*.mjs'], languageOptions: { globals: { ...globals.browser, App: 'readonly' } } },
 ];

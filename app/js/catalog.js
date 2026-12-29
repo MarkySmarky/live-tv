@@ -156,30 +156,19 @@
     };
   };
   // XHR works for both file:// (webOS packaged app) and http(s); fetch() does not support file://.
-  function loadJson(url, timeoutMs) {
+  function loadText(url, timeoutMs) {
     return new Promise(function (resolve, reject) {
       var xhr = new XMLHttpRequest();
       xhr.open('GET', url, true);
       xhr.timeout = timeoutMs || 15000;
-      xhr.onload = function () {
-        if (xhr.status !== 200 && xhr.status !== 0) return reject(new Error(url + ': HTTP ' + xhr.status));
-        try { resolve(JSON.parse(xhr.responseText)); } catch (e) { reject(e); }
-      };
+      xhr.onload = function () { (xhr.status === 200 || xhr.status === 0) ? resolve(xhr.responseText) : reject(new Error(url + ': HTTP ' + xhr.status)); };
       xhr.onerror = function () { reject(new Error(url + ': network error')); };
       xhr.ontimeout = function () { reject(new Error(url + ': timeout')); };
       xhr.send();
     });
   }
 
-  function loadText(url) {
-    return new Promise(function (resolve, reject) {
-      var xhr = new XMLHttpRequest();
-      xhr.open('GET', url, true);
-      xhr.onload = function () { (xhr.status === 200 || xhr.status === 0) ? resolve(xhr.responseText) : reject(new Error(url + ': HTTP ' + xhr.status)); };
-      xhr.onerror = function () { reject(new Error(url + ': network error')); };
-      xhr.send();
-    });
-  }
+  function loadJson(url, timeoutMs) { return loadText(url, timeoutMs).then(JSON.parse); }
 
   function isValidCatalog(d) {
     return !!d && Array.isArray(d.channels) && d.channels.length > 0 &&

@@ -32,6 +32,17 @@ test('samsung build has config.xml and no LG manifest', () => {
   assert.ok(!existsSync(join(out, 'appinfo.json')));
 });
 
+test('the speed readout is only in a build that asks for it, under the same app id', () => {
+  const plain = build('lg', { outDir: join(tmp(), 'lg') }), speed = build('lg', { outDir: join(tmp(), 'lg'), speed: true });
+  const page = (out) => readFileSync(join(out, 'index.html'), 'utf8');
+  assert.ok(!existsSync(join(plain, 'js/speed.js')));
+  assert.ok(!page(plain).includes('speed.js'));
+  assert.ok(existsSync(join(speed, 'js/speed.js')));
+  assert.ok(page(speed).indexOf('js/speed.js') > page(speed).indexOf('js/app.js'));
+  assert.ok(page(speed).indexOf('js/speed.js') < page(speed).indexOf('js/main.js'), 'it is there before the app starts');
+  assert.equal(readFileSync(join(speed, 'appinfo.json'), 'utf8'), readFileSync(join(plain, 'appinfo.json'), 'utf8'));
+});
+
 // A new id installs a second app, with empty favorites.
 test('the app ids never change', () => {
   const file = (p) => readFileSync(new URL('../platforms/' + p, import.meta.url), 'utf8');

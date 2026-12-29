@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { detect, checks, install } from './installer.mjs';
+import { detect, checks, install, inspect, reopen } from './installer.mjs';
 
 const TV = '192.0.2.20';
 const fixture = (f) => readFileSync(new URL('./fixtures/' + f, import.meta.url), 'utf8');
@@ -142,6 +142,25 @@ test('checks: tools cannot connect → the Developer Mode session probably ran o
   const f = failed(await checks(world({ connects: false }).ctx));
   assert.equal(f.id, 'connection');
   assert.equal(f.who, 'human');
+});
+
+test('inspect: only brings the TV\'s DevTools port to this computer, and closes that again', async () => {
+  const w = world(), started = [];
+  let stopped = false;
+  const page = await inspect({ ...w.ctx, start: (cmd, args) => { started.push([cmd.split('/').pop(), ...args]); return { stop: async () => { stopped = true; } }; } }, 45678);
+  assert.deepEqual(started, [['ares-novacom', '-d', 'tv', '--forward', '--port', '9998:45678']]);
+  assert.equal(page.base, 'http://localhost:45678');
+  assert.equal(page.match, 'com.family.livetv');
+  assert.deepEqual(w.ran, []);
+  await page.stop();
+  assert.ok(stopped);
+});
+
+test('reopen: closes the app and opens it, and says when that fails', async () => {
+  const w = world();
+  await reopen({ ...w.ctx, wait: async () => {} });
+  assert.deepEqual(w.ran.map((r) => [r.cmd.split('/').pop(), ...r.args]), [['ares-launch', '-d', 'tv', '--close', 'com.family.livetv'], ['ares-launch', '-d', 'tv', 'com.family.livetv']]);
+  await assert.rejects(reopen({ ...w.ctx, wait: async () => {}, run: async () => ({ code: 1, stdout: '', stderr: 'no TV' }) }), /no TV/);
 });
 
 test('install: package, install over the existing app, launch; never removes it', async () => {

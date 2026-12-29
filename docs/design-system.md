@@ -32,7 +32,6 @@ and `platforms/` use the variables and never write a colour themselves.
 | Light | `--light`, `--deep`, `--sun` | The light behind Home and the loading screen: its colour, its darker colour, and where it comes from (`--sun` is a position, so it is in `app/styles.css`). |
 | Frame | `--ring-from`, `--ring-to` | The icon's line round the picture on The Screen, Signal's Home. The same in every theme. |
 | App icon | `--icon-top`, `--icon-bottom`, `--icon-glow`, `--icon-glow-2`, `--icon-from`, `--icon-to`, `--icon-screen` | The app's icon on the loading screen, in the menu and on Signal's Home: its tile, the glow in the corner, its line, and the screen inside. The radio's bars wear the line's two colours. The icon in the TV's own list is a picture and stays as it is. |
-| Loading | `--shine` | The glass shine that crosses the icon. |
 
 Text must have a contrast of 4.5 on what it sits on, small print 3. `npm test` works this out for the usual pairs in
 every theme. Daylight is light and Black has no gradients, so look at both.
@@ -90,7 +89,11 @@ animation finishing. That setting stops everything in the stylesheet; a script t
 
 | File | Where | Value | Why |
 |---|---|---|---|
-| `app/styles.css` | `.menu` | `width` | The side menu opens over the page: one element, one short move, and nothing beside it is laid out again. |
+
+None now.
+
+The opening screen, the side menu and Home's cards don't animate by themselves: each made a TV draw the same thing many
+times while the person waited. Rows still slide to the focus.
 
 Blur is never allowed, and neither is `backdrop-filter`. A blurred shadow is slow too: keep it off anything new that moves
 (not tested). Other filters only here:
@@ -106,7 +109,7 @@ Blur is never allowed, and neither is `backdrop-filter`. A blurred shadow is slo
 
 Most remotes have no pointer, so the focused item must be obvious from across the room. Use one of these:
 
-- **Ring**, for pictures and circles: `box-shadow: 0 0 0 6px var(--focus)`, with a small `scale()`.
+- **Ring**, for pictures and circles: `box-shadow: 0 0 0 6px var(--focus)`. In a grid, with a small `scale()`; not on Home.
 - **Fill**, for rows, buttons and settings: `background: var(--focus)`, with `--on-focus` for the text and `--on-focus-2`
   for the second line. Every text inside needs its focused colour, or it disappears in some theme.
 

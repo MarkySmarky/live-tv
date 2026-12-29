@@ -6,10 +6,6 @@
   var FILES = ['channels', 'streams', 'logos', 'countries', 'categories', 'blocklist'];
   var KEY = 'livetv.catalog';
 
-  function valid(c) {
-    return !!c && Array.isArray(c.channels) && c.channels.length > 0 && Array.isArray(c.countries) && Array.isArray(c.categories);
-  }
-
   // load(url) → Promise<parsed JSON>. Resolves to { channels: [...], streams: [...], ... }.
   function fetchRaw(load, api) {
     return Promise.all(FILES.map(function (f) { return load(api + f + '.json'); })).then(function (parts) {
@@ -23,8 +19,26 @@
   function parse(text) {
     try {
       var c = JSON.parse(text);
-      return valid(c) ? c : null;
+      return App.isValidCatalog(c) ? c : null;
     } catch (e) { return null; }
+  }
+
+  // The same in pieces, so a press in between doesn't wait: the whole takes a TV half a second.
+  var LIST = '"channels":[', PIECE = 250000;   // characters
+  function parseInSteps(text) {
+    return new Promise(function (resolve) {
+      var c, list = [], at = text ? text.indexOf(LIST) + LIST.length : 0;
+      function whole() { resolve(parse(text)); }
+      try { c = JSON.parse(text.slice(0, at) + ']}'); } catch (e) { whole(); return; }
+      (function next() {
+        var end = text.indexOf('},{"id":"', at + PIECE);
+        try { list = list.concat(JSON.parse('[' + text.slice(at, end < 0 ? -2 : end + 1) + ']')); } catch (e) { whole(); return; }
+        at = end + 2;
+        if (end >= 0) { setTimeout(next, 0); return; }
+        c.channels = list;
+        resolve(App.isValidCatalog(c) ? c : null);
+      })();
+    });
   }
 
   // The list is kept in IndexedDB as JSON text: it is too big for localStorage (≈5 M characters on
@@ -123,5 +137,5 @@
     });
   }
 
-  App.CatalogSource = { FILES: FILES, fetchRaw: fetchRaw, parse: parse, idbCache: idbCache, isStale: isStale, build: build };
+  App.CatalogSource = { FILES: FILES, fetchRaw: fetchRaw, parse: parse, parseInSteps: parseInSteps, idbCache: idbCache, isStale: isStale, build: build };
 })(window.App = window.App || {});

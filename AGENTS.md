@@ -4,6 +4,18 @@ Live TV is a free live-TV app for smart TVs (channels from iptv-org, radio stati
 one folder per TV brand in `platforms/`, and a command, `npm run tv`, that installs it on a TV.
 How it fits together, in pictures: [docs/architecture.md](docs/architecture.md).
 
+## Speed comes first
+
+**On a TV, anything less than perfect feels broken, and it annoys people.** A TV is many times slower than your computer, and a remote
+gives no other sign that a press arrived. So speed is part of every change, not a job for later:
+
+- Every press shows something within 100 ms, movement stays smooth (60 frames a second), and nothing makes the start wait.
+- A change that makes a TV slower isn't done, however good it looks. Between nicer and faster, choose faster, or ask the person.
+- Never raise a limit in `e2e/performance.spec.mjs` without asking the person. Give the reason in the pull request.
+- To measure on a real TV and make the app faster, use [the tv-speed skill](.claude/skills/tv-speed/SKILL.md). Say so when you didn't measure on one.
+
+## Where to look
+
 Read the AGENTS.md of the folder you work in too; it is not repeated here:
 
 | You are about to | Read |
@@ -15,47 +27,31 @@ Read the AGENTS.md of the folder you work in too; it is not repeated here:
 
 ## Installing Live TV on someone's TV
 
-Your person wants Live TV on their TV. You run the commands; they do what only a person at the TV
-can do. Every command takes `--json` (exactly one JSON object on stdout) and exits `0` done, `2`
-waiting on the person, `1` anything else.
+Your person wants Live TV on their TV. You run the commands; they do what only a person at the TV can do. Every command takes `--json` (exactly one JSON object on stdout) and exits `0` done, `2` waiting on the person, `1` anything else.
 
 1. `npm install`
-2. `npm run tv -- find --json` lists TVs on this network (brand, ip, model). If there is more than
-   one, ask which. If there is none: the TV must be on and on the same network as this computer.
+2. `npm run tv -- find --json` lists TVs on this network (brand, ip, model). If there is more than one, ask which. If there is none: the TV must be on and on the same network as this computer.
 3. Read `platforms/<brand>/AGENTS.md`, then `npm run tv -- doctor <brand> --tv <ip> --json`. Each check is `{ id, ok, detail, fix, who }`.
    - `who: "agent"`: run the `fix` yourself (installing tools, registering the TV), then run doctor again.
-   - `who: "human"`: tell the person the `fix` in plain words, **one step at a time**, wait for them
-     to say it's done, then run doctor again.
-4. `npm run tv -- install <brand> --tv <ip> --json`. It runs the checks again, builds, installs and
-   launches. Running it again later updates the app and keeps their favorites.
+   - `who: "human"`: tell the person the `fix` in plain words, **one step at a time**, wait for them to say it's done, then run doctor again.
+4. `npm run tv -- install <brand> --tv <ip> --json`. It runs the checks again, builds, installs and launches. Running it again later updates the app and keeps their favorites.
 5. Ask the person to open a country and play a channel, then to open **Radio** and play a station.
 
 Never uninstall the app from a TV to "fix" an install: that deletes the person's favorites.
 
 ## Rules for changing the code
 
-- App code runs on TV browsers as old as 2018: [app/AGENTS.md](app/AGENTS.md) first. Anything drawn on screen follows
-  [docs/design-system.md](docs/design-system.md).
+- App code runs on TV browsers as old as 2018: [app/AGENTS.md](app/AGENTS.md) first. Anything drawn on screen follows [docs/design-system.md](docs/design-system.md).
 - TV-brand code lives **only** in `platforms/<brand>/`. `app/` never mentions a brand (tested).
-- **Never change an existing app id** (LG `com.family.livetv`; Samsung `LiveTVapp1.LiveTV`): a new
-  id installs a second app with empty favorites.
+- **Never change an existing app id** (LG `com.family.livetv`; Samsung `LiveTVapp1.LiveTV`): a new id installs a second app with empty favorites.
 - Secrets (certificate passwords, passphrases, tokens) never in logs, output or the repo.
-- **Pictures in the README** are drawn by `npm run screenshots`, never taken by hand: change what a screen or a button
-  does, then redraw and commit them. Only invented channels and stations, never a real broadcaster's name or logo.
-  The living room around the TV is [made with Blender](scripts/screenshots/blender/README.md).
-- **No channel list in the repo and nothing published**: TVs download it from iptv-org, and radio stations from Radio Browser, themselves.
-  Don't commit `app/data/`, and don't add a job that hosts a list.
-- No personal details (names, emails, home addresses/IPs, exact TV serials) in code, docs or tests;
-  record fixtures with ids, MACs and addresses blanked.
+- **Pictures in the README** are drawn by `npm run screenshots`, never taken by hand: change what a screen or a button does, then redraw and commit them. Only invented channels and stations, never a real broadcaster's name or logo. The living room around the TV is [made with Blender](scripts/screenshots/blender/README.md).
+- **No channel list in the repo and nothing published**: TVs download it from iptv-org, and radio stations from Radio Browser, themselves. Don't commit `app/data/`, and don't add a job that hosts a list.
+- No personal details (names, emails, home addresses/IPs, exact TV serials) in code, docs or tests; record fixtures with ids, MACs and addresses blanked.
 - Tests first: write the failing test, watch it fail, then the code.
 - A change that people who watch or build the app will notice gets a line in [CHANGELOG.md](CHANGELOG.md), under **Unreleased**.
-- **Speed and size limits** (`e2e/performance.spec.mjs`): make the change fit. Ask the person before raising one, and give the
-  reason in the pull request.
-- **Commits** use the identity in this repo's git config (a GitHub no-reply address), never a work address. A new clone starts
-  with the computer's own identity: check `git config user.email` before the first commit. Merge only when the person says so.
-- **Several sessions at once:** each works in its own git worktree and never edits, commits or stashes in another's. They share
-  `.git/config` and port 8765: don't change the first, and run e2e or perf only when the port is free (never stop a process you
-  didn't start).
+- **Commits** use the identity in this repo's git config (a GitHub no-reply address), never a work address. A new clone starts with the computer's own identity: check `git config user.email` before the first commit. Merge only when the person says so.
+- **Several sessions at once:** each works in its own git worktree and never edits, commits or stashes in another's. They share `.git/config` and port 8765: don't change the first, and run e2e or perf only when the port is free (never stop a process you didn't start).
 
 ## Before you say it's done
 
@@ -72,6 +68,7 @@ here and a test that guards it (`npm test` checks that every test named here exi
 
 | Decision | Guarded by |
 |---|---|
+| Speed comes first: anything less than perfect feels broken on a TV. | `test/docs.test.mjs`: "AGENTS.md: speed comes first, before every other rule" |
 | Seven themes: Sunset (the default), Signal, Ocean, Aurora, Velvet, Black, Daylight. TVs remember these ids: never rename one. | `test/theme.test.mjs`: "seven themes, the same ones in theme.js, the store and themes.css" |
 | A theme covers everything on screen, and new screens and styles work in all seven. | `e2e/design.spec.mjs`: "every screen and every coloured style works in all seven themes" |
 | The app's icon wears the theme's colours wherever the app shows it. The one in the TV's own list stays as it is. | `e2e/themes.spec.mjs`: "the app's icon wears the theme's colours, the same on the loading screen, in the menu and on Signal's Home" |
@@ -111,8 +108,7 @@ npm run serve                # preview at http://localhost:8080 (1920x1080)
 npm run build -- <brand>     # dist/<brand>/
 npm run screenshots          # redraw docs/screenshots/ (scripts/screenshots.mjs)
 npm run catalog              # build app/data/catalog.json from iptv-org (never commit it)
-npm run tv -- find | doctor | install | remote
+npm run tv -- find | doctor | install | speed | remote
 ```
 
-Supported now: `platforms/lg/` (webOS 5+; webOS 4 is experimental), `platforms/samsung/` (Tizen 4.0+). Experimental: `platforms/android/`. Desktop preview and
-tests: `platforms/browser/`.
+Supported now: `platforms/lg/` (webOS 5+; webOS 4 is experimental), `platforms/samsung/` (Tizen 4.0+). Experimental: `platforms/android/`. Desktop preview and tests: `platforms/browser/`.

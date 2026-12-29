@@ -27,6 +27,7 @@ export async function detect(ip, net) {
   return null;
 }
 
+const APP_ID = 'com.family.livetv';
 const DEVICE = () => process.env.DEVICE || 'tv';
 
 async function registered(ctx, name) {
@@ -118,4 +119,18 @@ export async function install(ctx) {
   log('Installing (over the existing app; favorites stay)…');
   await step('ares-install', ['-d', dev, join(out, ipk)]);
   await step('ares-launch', ['-d', dev, appId]);
+}
+
+// The app's own page, for `tv speed`: LG's tools bring the TV's DevTools port to this computer. Opens nothing on the TV.
+export async function inspect(ctx, port) {
+  const link = ctx.start(bin(ctx, 'ares-novacom'), ['-d', DEVICE(), '--forward', '--port', `9998:${port}`]);
+  return { base: `http://localhost:${port}`, match: APP_ID, stop: link.stop };
+}
+
+export async function reopen(ctx) {
+  for (const args of [['--close', APP_ID], [APP_ID]]) {
+    const r = await ctx.run(bin(ctx, 'ares-launch'), ['-d', DEVICE(), ...args]);
+    if (r.code !== 0) throw new Error('ares-launch failed: ' + (r.stderr || r.stdout).trim().split('\n').pop());
+    await (ctx.wait || ((ms) => new Promise((done) => setTimeout(done, ms))))(2000);
+  }
 }

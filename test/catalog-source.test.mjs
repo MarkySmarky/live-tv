@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadApp } from './load-browser.mjs';
 
-const App = loadApp(['catalog-build.js', 'catalog-source.js']);
+const App = loadApp(['catalog.js', 'catalog-build.js', 'catalog-source.js'], { globals: { setTimeout } });
 const S = App.CatalogSource;
 const plain = (x) => JSON.parse(JSON.stringify(x));
 const HOUR = 3600e3;
@@ -102,4 +102,29 @@ test('build: the worker reporting a bad list is final (no second download)', asy
   function Refusing() { const w = this; w.terminate = () => {}; w.postMessage = () => setTimeout(() => w.onmessage({ data: { error: 'iptv-org gave only 3 channels; keeping the current list' } })); }
   await assert.rejects(S.build({ api: 'https://x/', load: (u) => { loads++; return loadRaw(u); }, minChannels: 1, worker: kit(Refusing) }), /only 3 channels/);
   assert.equal(loads, 0);
+});
+
+// ----- the list read a piece at a time, behind a Home that is already there -----
+const big = (n) => ({ v: 3, updated: '2026-01-01T00:00:00Z', countries: [{ code: 'FR', name: 'France', flag: '', count: n }], categories: [{ id: 'news', name: 'News', count: n }],
+  channels: Array.from({ length: n }, (_, i) => ({ id: 'c' + i, n: `A "quoted" },{"id":"x name ${i} \u05d0`, c: 'FR', k: ['news'], l: '', s: [{ u: 'https://s/' + i, q: '' }, { u: 'https://t/' + i, q: '' }] })) });
+
+test('parseInSteps reads the same list as parse, in pieces', async () => {
+  for (const n of [1, 2, 9000]) {
+    const text = JSON.stringify(big(n));
+    assert.deepEqual(JSON.parse(JSON.stringify(await S.parseInSteps(text))), big(n), n + ' channels');
+  }
+});
+
+test('parseInSteps lets others work in between', async () => {
+  let turns = 0;
+  const timer = setInterval(() => { turns++; }, 0);
+  await S.parseInSteps(JSON.stringify(big(9000)));
+  clearInterval(timer);
+  assert.ok(turns >= 2, turns + ' turns');
+});
+
+test('parseInSteps: no list, a broken one or another shape is read as parse does', async () => {
+  const other = { channels: big(2).channels, countries: [], categories: [] };   // channels not last
+  assert.equal(JSON.stringify(await S.parseInSteps(JSON.stringify(other))), JSON.stringify(other));
+  for (const text of [null, '', 'x', '{}', JSON.stringify(big(0)), JSON.stringify(big(3)).slice(0, -30)]) assert.equal(await S.parseInSteps(text), null, String(text).slice(0, 20));
 });

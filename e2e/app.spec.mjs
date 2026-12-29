@@ -1286,7 +1286,8 @@ test('Motion off: focus jumps, spinners still turn, and it lasts', async ({ page
 
 test('Motion off: the loading screen still shows it is working', async ({ page }) => {
   await choose(page, 'Animations', 'Off');
-  expect(await page.locator('.splash-wave').first().evaluate((el) => getComputedStyle(el).animationName)).toBe('wave');
+  expect(await page.locator('#splash .loadbar i').evaluate((el) => getComputedStyle(el).animationName)).toBe('loadsweep');
+  await expect(page.locator('#splash .loadbar')).toHaveCSS('opacity', '1');
 });
 
 test('clicking another line calls off a clear', async ({ page }) => {
@@ -1523,15 +1524,26 @@ test('nothing animates on a resting Home or guide', async ({ page }) => {
   await press(page, 'Enter');                               // Israel: Kan 11 previews
   await expect(page.locator('.screen:visible .pstate')).toHaveClass(/playing/);
   await expect.poll(moving).toEqual([]);
-  await press(page, 'ArrowLeft');                           // the open menu may move
+  await press(page, 'ArrowLeft');
   await expect(page.locator('#menu.open')).toBeVisible();
-  expect(await moving()).toContain('breathe');
+  await expect.poll(moving).toEqual([]);                    // nor in the open menu
+});
+
+test('the side menu is all there at once: nothing slides or fades in', async ({ page }) => {
+  await press(page, 'ArrowLeft');
+  const look = await page.evaluate(() => {
+    const menu = document.getElementById('menu');
+    return { open: menu.classList.contains('open'), width: menu.offsetWidth, label: getComputedStyle(menu.querySelector('.label')).opacity,
+      slow: [menu, ...menu.querySelectorAll('*')].filter((e) => getComputedStyle(e).transitionDuration !== '0s').length };
+  });
+  expect(look).toEqual({ open: true, width: 420, label: '1', slow: 0 });
 });
 
 test('all focus movement shares one timing; the focused Home card has no blurred shadow', async ({ page }) => {
   await page.evaluate(() => { App.ctx.store.addRecent('kan.il'); App.ctx.openCountries(); App.ctx.back(); });
   const timing = (sel) => page.locator(sel).first().evaluate((el) => { const s = getComputedStyle(el); return s.transitionDuration + ' ' + s.transitionTimingFunction; });
-  for (const sel of ['.rows-inner', '.track', '.tile.round .art', '.tile.card']) expect(await timing('.home ' + sel), sel).toBe('0.16s cubic-bezier(0.2, 0.8, 0.2, 1)');
+  for (const sel of ['.rows-inner', '.track']) expect(await timing('.home ' + sel), sel).toBe('0.16s cubic-bezier(0.2, 0.8, 0.2, 1)');
+  for (const sel of ['.tile.round .art', '.tile.card']) expect(await timing('.home ' + sel), sel).toMatch(/^0s /);   // growing cards made a TV draw the row again and again
   await press(page, 'ArrowUp');                             // Recent
   await expect(page.locator('.home .track').first()).toHaveCSS('will-change', 'transform');   // drawn once, then only moved
   const blurs = await page.locator('.home .tile.card.focused .art').evaluate((el) => getComputedStyle(el).boxShadow.split(/,(?![^(]*\))/).map((s) => s.match(/(-?\d+)px/g)[2]));

@@ -55,12 +55,15 @@ nothing touches a real TV.
 | `checks` | `(ctx) → Promise<Check[]>` | Prerequisites in order; stop after the first failure that blocks the rest. |
 | `install` | `(ctx) → Promise<void>` | Package, sign if needed, install **over** the existing app (never uninstall: that wipes favorites), launch. |
 | `remote` | `(ctx, keys) → Promise<void>` | Optional: press remote buttons over the network. |
+| `inspect` | `(ctx, port) → Promise<{ base, match, stop() }>` | Optional, for `tv speed`: the TV browser's DevTools on this computer's `port`, without opening or closing the app. `base` is its address, `match` a part of the app page's address. |
+| `reopen` | `(ctx) → Promise<void>` | Optional, for `tv speed`: close the app and open it again. |
 
 - `ctx = { tv, distDir, stateDir, run, net, log, opts }`. `stateDir` is `~/.livetv/<brand>/` for
   certificates, keys and tokens (files mode 600). `opts` holds flags such as `passphrase`.
 - `run(cmd, args, { env, input })` → `{ code, stdout, stderr }`. `net`: `http(url)`, `ssdp()`,
   `tcpOpen(ip, port)`, `localAddressFor(ip)`, and optionally `download(url, file)` (follows redirects,
   throws unless 200).
+- `inspect` also gets `ctx.start(cmd, args)` → `{ stop() }`, for a program that keeps running.
 - A **Check** is `{ id, ok, detail, fix, who }`. `who` is `"agent"` when the agent can run `fix`
   itself, `"human"` when the person at the TV must do it (write `fix` so it can be read out).
 - Secrets (passwords, passphrases, tokens) never go in `log`, in a returned value, or in the repo.

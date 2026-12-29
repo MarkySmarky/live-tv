@@ -84,6 +84,15 @@ test('CLAUDE.md points at AGENTS.md', () => {
   assert.equal(read('CLAUDE.md').trim(), '@AGENTS.md');
 });
 
+test('AGENTS.md: speed comes first, before every other rule', () => {
+  const headings = AGENTS.match(/^## .+$/gm);
+  assert.equal(headings[0], '## Speed comes first');
+  const rule = AGENTS.split('## Speed comes first')[1].split('\n## ')[0];
+  assert.match(rule, /feels broken/);
+  assert.match(rule, /100 ms/);
+  assert.match(rule, /\.claude\/skills\/tv-speed\/SKILL\.md/);
+});
+
 // Every agent loads the root file in every session: what only one folder needs goes in that folder's AGENTS.md.
 const FOLDERS = ['app', 'platforms', ...brands().filter((b) => readBrand(b).status !== 'dev').map((b) => `platforms/${b}`)];
 

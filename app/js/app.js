@@ -123,6 +123,7 @@
   }
 
   function act(a) {
+    if (early && (held.length || (!MOVES[a] && a !== 'back'))) { held.push(function () { act(a); }); return; }
     if (menu.isOpen) { menu.onAction(a); return; }
     if (bar.at >= 0 ? bar.onAction(a) : top().onAction(a)) return;
     if (bar.shown()) {
@@ -131,6 +132,12 @@
     }
     if (a === 'left' && !top().fullscreen) { menu.open(top().section); return; }
     if (a === 'back') { if (stack.length > 1) pop(); else exitApp(); }
+  }
+
+  function holdClick(e) {
+    if (!early) return;
+    e.stopPropagation();
+    held.push(function () { e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
   }
 
   // Touch screens and pointer remotes: a swipe or the wheel is the arrow that moves the same way.
@@ -181,10 +188,55 @@
 
   // The channel list: the one remembered on the TV (or the packaged one) shows at once; when it is
   // older than maxAgeHours the TV builds a fresh one from iptv-org in a background worker and
-  // remembers it. Reading a 2.6 MB list takes the TV about half a second, so a fresh list is put
-  // on screen only when nobody is looking: while the app is hidden, or at the next launch.
+  // remembers it. A fresh list is put on screen only when nobody is looking: while the app is hidden,
+  // or at the next launch.
   var Src = App.CatalogSource, building = null, waiting = null, newestDate = '';
   var starting = false, failed = false;
+
+  // The start copy: Home's channels. Home stands on it while the full list is read (a second on a TV);
+  // what needs that list waits in held.
+  var START = 'livetv.start', early = false, held = [];
+
+  function homeIds() { return ctx.store.favorites().concat(ctx.store.recent()); }
+
+  function saveStart() {
+    if (early || !ctx.catalog) return;
+    var d = ctx.catalog.data, ids = homeIds();
+    try {
+      window.localStorage.setItem(START, JSON.stringify({ v: d.v, updated: d.updated, countries: d.countries, categories: d.categories,
+        channels: d.channels.filter(function (ch) { return ids.indexOf(ch.id) >= 0; }) }));
+    } catch (e) { /* storage full */ }
+  }
+
+  function startEarly() {
+    var copy = Src.parse(window.localStorage.getItem(START));
+    if (!copy || copy.v !== App.CATALOG_FORMAT || ctx.store.choice('startOn') !== 'home' || HomeOf() !== S.Home) return;
+    early = true;
+    newestDate = copy.updated;
+    showHome(copy);
+  }
+
+  // data: the full list, or null: the start copy is all there is.
+  function endEarly(data) {
+    function count() { return ctx.catalog.idsToChannels(homeIds()).length; }
+    var old = ctx.catalog, was = count();
+    if (data) {
+      // The same list: Home keeps its tiles, and so their channels.
+      var same = data.updated === old.data.updated;
+      if (same) data.channels = data.channels.map(function (ch) { return old.byId[ch.id] || ch; });
+      setCatalog(data);
+      if (same && was === count()) top().builtFrom = ctx.catalog; else top().onShow();
+    }
+    early = false;
+    held.splice(0).forEach(function (f) { f(); });
+  }
+
+  function showHome(data) {
+    setCatalog(data);
+    pinLocalCountry();
+    push(newHome());
+    document.getElementById('splash').style.display = 'none';
+  }
 
   function cache(key) { return Src.idbCache(window.indexedDB, key); }
 
@@ -324,10 +376,11 @@
 
     App.Platform.registerKeys(window);
     document.addEventListener('keydown', onKey);
+    document.addEventListener('click', holdClick, true);
     watchPointer();
     // Watching history and the diagnostics log are written a moment late (see Store): write them
     // now if the app is going away.
-    function flush() { store.flush(); diag.flush(); }
+    function flush() { store.flush(); diag.flush(); saveStart(); }
     window.addEventListener('pagehide', flush);
     window.addEventListener('beforeunload', flush);
     document.addEventListener('visibilitychange', function () {
@@ -339,9 +392,10 @@
     });
     App.Platform.onResume(window, maybeRefresh);
 
-    // An earlier test version kept the list in localStorage, crowding out favorites: drop it.
+    // An early version kept the list here, crowding out favorites.
     try { window.localStorage.removeItem('livetv.catalog'); } catch (e) { /* nothing to drop */ }
 
+    startEarly();
     start();
   }
 
@@ -354,7 +408,9 @@
       document.getElementById('splash').className = waitingForPerson ? 'waiting' : '';
     };
     say('Loading channels…');
-    cache().get().then(Src.parse).then(function (remembered) {
+    new Promise(function (go) {
+      if (early) requestAnimationFrame(function () { setTimeout(go, 0); }); else go();
+    }).then(function () { return cache().get(); }).then(early ? Src.parseInSteps : Src.parse).then(function (remembered) {
       if (remembered && remembered.v === App.CATALOG_FORMAT) return remembered;
       if (remembered) {   // built by an older version of the app: rebuild now, keep it if offline
         say('Updating the channel list…');
@@ -370,20 +426,18 @@
     }).then(function (data) {
       starting = false;
       newestDate = data.updated;
-      setCatalog(data);
-      pinLocalCountry();
-      var splash = document.getElementById('splash');
-      splash.className = 'out';                      // fade away, then leave the page for good
-      setTimeout(function () { splash.style.display = 'none'; }, 450);
-      var home = newHome();
-      push(home);
-      var last = ctx.catalog.listFor('recent');
-      var open = ctx.store.choice('startOn');
-      if (open === 'last' && last.length) home.play(last, 0);
-      else if (open === 'favorites' && ctx.catalog.listFor('favorites').length) ctx.openList('favorites');
-      setTimeout(maybeRefresh, App.config.refreshDelayMs);
+      if (early) endEarly(data);
+      else {
+        showHome(data);
+        var last = ctx.catalog.listFor('recent'), open = ctx.store.choice('startOn');
+        if (open === 'last' && last.length) top().play(last, 0);
+        else if (open === 'favorites' && ctx.catalog.listFor('favorites').length) ctx.openList('favorites');
+      }
+      setTimeout(function () { saveStart(); maybeRefresh(); }, App.config.refreshDelayMs);
     }).catch(function (err) {
-      starting = false; failed = true;
+      starting = false;
+      if (early) { newestDate = ''; endEarly(null); return; }
+      failed = true;
       console.warn('No channel list:', err.message);   // not on screen: it can hold the address
       say('Could not get the channel list. Check that the TV is online. Press OK to try again.', true);
     });

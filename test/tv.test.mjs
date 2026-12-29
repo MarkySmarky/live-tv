@@ -4,13 +4,14 @@ import assert from 'node:assert/strict';
 import { runVerb, parseArgs } from '../scripts/tv-lib.mjs';
 
 // Fake installer + deps; nothing touches the network or runs a command.
-function setup({ checks = [], detect = null } = {}) {
+function setup({ checks = [], detect = null, measurable = false } = {}) {
   const out = [], calls = [];
   const installer = {
     detect: async (ip) => (detect && ip === detect.ip ? detect : null),
     checks: async () => checks,
     install: async (ctx) => { calls.push(['install', ctx.tv]); },
   };
+  if (measurable) Object.assign(installer, { inspect: async () => {}, reopen: async () => {} });
   const deps = {
     stdout: { write: (s) => out.push(s) },
     log: () => {},
@@ -23,8 +24,9 @@ function setup({ checks = [], detect = null } = {}) {
       if (b !== 'fake') throw new Error(`Unknown brand "${b}". Known: fake`);
       return installer;
     },
+    measureSpeed: async (inst, ctx, brand) => { calls.push(['measure', brand, ctx.tv, ctx.opts.baseline]); return { results: [{ version: 'this folder' }], file: '/state/run.json' }; },
     refreshCatalog: async () => calls.push(['catalog']),
-    build: (b) => { calls.push(['build', b]); return '/dist/' + b; },
+    build: (b, more) => { calls.push(more && more.speed ? ['build', b, 'speed'] : ['build', b]); return '/dist/' + b; },
   };
   const json = () => { assert.equal(out.length, 1, 'exactly one write to stdout'); return JSON.parse(out[0]); };
   return { deps, out, calls, json };
@@ -76,6 +78,39 @@ test('install --apk skips the catalog refresh and the build', async () => {
   const s = setup({ checks: [ok('a')] });
   assert.equal(await runVerb(['install', 'fake', '--tv', '10.0.0.5', '--apk', 'latest', '--json'], s.deps), 0);
   assert.deepEqual(s.calls.map((c) => c[0]), ['install']);
+});
+
+test('install --speed builds the app with the speed readout, and only then', async () => {
+  const s = setup({ checks: [ok('a')] });
+  assert.equal(await runVerb(['install', 'fake', '--tv', '10.0.0.5', '--speed', '--json'], s.deps), 0);
+  assert.deepEqual(s.calls, [['catalog'], ['build', 'fake', 'speed'], ['install', '10.0.0.5']]);
+});
+
+test('--speed and --apk are refused together: a ready APK has no readout', async () => {
+  const s = setup({ checks: [ok('a')] });
+  assert.equal(await runVerb(['install', 'fake', '--tv', '10.0.0.5', '--speed', '--apk', 'latest', '--json'], s.deps), 1);
+  assert.match(s.json().error, /--speed/);
+  assert.deepEqual(s.calls, []);
+});
+
+test('speed measures the app on the TV and says where the numbers are kept', async () => {
+  const s = setup({ checks: [ok('a')], measurable: true });
+  assert.equal(await runVerb(['speed', 'fake', '--tv', '10.0.0.5', '--baseline', 'origin/main', '--json'], s.deps), 0);
+  assert.deepEqual(s.calls, [['catalog'], ['measure', 'fake', '10.0.0.5', 'origin/main']]);
+  assert.deepEqual(s.json(), { ok: true, brand: 'fake', tv: '10.0.0.5', results: [{ version: 'this folder' }], saved: '/state/run.json' });
+});
+
+test('speed says what to do on a brand that cannot be measured by itself, and installs nothing', async () => {
+  const s = setup({ checks: [ok('a')] });
+  assert.equal(await runVerb(['speed', 'fake', '--tv', '10.0.0.5', '--json'], s.deps), 1);
+  assert.match(s.json().error, /--speed.*tools\/speed\/README\.md/);
+  assert.deepEqual(s.calls, []);
+});
+
+test('speed waits for the person when a check needs them', async () => {
+  const s = setup({ checks: [{ ...ok('a'), ok: false, who: 'human' }], measurable: true });
+  assert.equal(await runVerb(['speed', 'fake', '--tv', '10.0.0.5', '--json'], s.deps), 2);
+  assert.deepEqual(s.calls, []);
 });
 
 test('install --skip-catalog does not refresh the channel list', async () => {

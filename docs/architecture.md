@@ -22,6 +22,10 @@ screen never freezes. It is kept in the TV's IndexedDB and put on screen when th
 (or at the next launch), because reading it takes the TV about half a second. The package carries a starting copy made on the installer's computer, never
 committed to the repo. Video always comes straight from the stations' servers.
 
+From the second launch on, Home doesn't wait for that list. The app keeps a *start copy* in localStorage: the countries, the
+categories, and only the favorite and recent channels. Home is drawn from it at once, and the full list is read behind it in
+pieces, so the arrows work meanwhile. A button that needs the full list (OK, a colour) waits for it, a second at most on a 2020 TV.
+
 Radio stations are a second, separate list (`radio-build.js`, `radio-source.js`). The TV asks Radio Browser for one country at a
 time, up to 0.6 MB, only when Radio needs it, and keeps the last five countries in the same storage under their own keys. An old
 list shows at once and is refreshed for the next time. Favorite and recent stations are also kept as copies in the store, so they
@@ -89,7 +93,8 @@ and who does it (the agent, or the person at the TV), and `install` builds and i
 | `platforms/<brand>/` | Everything brand-specific: remote keys and exit (`platform.js`), the app manifest (`files/`), finding and installing on that TV (`installer.mjs`). Contract: [platforms/README.md](../platforms/README.md). |
 | `scripts/screenshots.mjs`, `scripts/screenshots/` | Draw the README's pictures: the real app, driven like a remote, showing invented channels and stations, on the TV of a rendered living room. The room itself is made with [Blender](../scripts/screenshots/blender/README.md). |
 | `tools/radio-test/` | Not part of the app: a test page to find out what radio plays on a real TV. [How to run it](../tools/radio-test/README.md). |
-| `scripts/build.mjs`, `scripts/tv.mjs` | Build one brand's package; the `tv` command (find, doctor, install, remote). |
+| `tools/speed/` | A speed readout for real TVs, only in a build made with `--speed`, and `trace.mjs`, which finds causes on a computer. [How to use it](../tools/speed/README.md). |
+| `scripts/build.mjs`, `scripts/tv.mjs` | Build one brand's package; the `tv` command (find, doctor, install, speed, remote). |
 | `app/js/catalog-build.js`, `catalog-source.js` | The TV turns iptv-org's ~18 MB of JSON into a ~2.7 MB channel list, in a background worker, dropping NSFW, closed and blocklisted channels and streams that need custom HTTP headers. `scripts/build-catalog.mjs` runs the same code at install time and prints every drop. |
 | `app/js/radio-build.js`, `radio-source.js` | Radio stations, one country at a time and only when Radio needs them: the TV asks [Radio Browser](https://www.radio-browser.info) for a country's 500 most played stations, keeps the ones a TV can play, merges duplicates and remembers the last five countries. |
 | `.github/workflows/` | `ci`: tests and builds on every pull request. `daily`: renews LG's Developer Mode session (only where the owner set it up). `security-reports`: looks for new private vulnerability reports every day (only where the owner set it up). `android-apk`: on every merge, builds and signs the Android APK (without a channel list) and replaces it in the *Latest build* release. `lg-ipk`: the same for the LG package, which needs no signing. |
