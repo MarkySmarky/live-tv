@@ -1,7 +1,7 @@
 // scripts/speed.mjs: what `tv speed` does to a TV, in which order, and what it refuses.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { speedRun, table, tryRun, versionsFor } from '../scripts/speed.mjs';
+import { SAVED, speedRun, table, tryRun, versionsFor } from '../scripts/speed.mjs';
 
 const report = (start) => ({ engine: '68', start, screens: { home: { presses: 10, usual: 20, slowest: 40, fps: 55, stop: 30 } }, channels: { played: 4, usual: 900, slowest: 1500 } });
 const same = { busy: false, favorites: 3, pins: 1, settings: '{}', home: '[]' };
@@ -53,10 +53,12 @@ test('--try: one install, then the app as it is and each idea from a fresh start
   const { tv, done } = fakeTv();
   tv.traced = async (js) => { done.push(js); return { value: report(1), work: { Paint: { times: 3, ms: 9, longest: 4 } } }; };
   const evaluate = tv.evaluate;
-  tv.evaluate = async (js) => (/createElement|spy/.test(js) ? void done.push(js.includes('spy') ? 'js' : 'css') : evaluate(js));
+  let saved = 'mine';
+  tv.evaluate = async (js) => (js === SAVED ? saved : js.includes('// put back') ? void (saved = js.includes('"mine"') ? 'mine' : 'lost') : /createElement|spy/.test(js) ? void (saved = 'changed', done.push(js.includes('spy') ? 'js' : 'css')) : evaluate(js));
   const r = await tryRun(tv, [{ name: 'flat', css: '.a{}' }, { name: 'other', js: 'spy()' }], 'dial', version('mine').build, last, quiet);
   const tour = 'App.Speed.tour("dial")';
   assert.deepEqual(done, ['install mine', tour, 'reopen', 'css', tour, 'reopen', 'js', tour, 'install normal']);
+  assert.equal(saved, 'mine', 'an idea may change a setting: the person gets theirs back');
   assert.deepEqual(r.map((x) => x.version), ['as it is', 'flat', 'other']);
   assert.equal(r[1].work.Paint.times, 3);
   assert.match(table(r), /home: press/);
