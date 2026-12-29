@@ -1,11 +1,12 @@
 // The speed readout: how fast Live TV is on this TV, on the screen, to read out or photograph.
-// Only in a build made with --speed (README.md here). It watches the app from outside and changes nothing in it.
+// Only in a build made with --speed (README.md here). It watches the app from outside and changes nothing in it,
+// but for the tour: the presses that `npm run tv -- speed` makes.
 (function (App) {
   'use strict';
   var QUIET = 600;     // ms without a press or a new channel before the readout is drawn: drawing it must not count
   var WATCH = 400;     // ms after a press in which the frames are timed: the moves last less
   var KEEP = 200;      // presses kept for each screen
-  var started = 0, screens = {}, order = [], channels = [], tuning = 0, quiet = 0;
+  var started = 0, screens = {}, order = [], channels = [], tuning = 0, quiet = 0, touring = false;
   var watchUntil = 0, lastFrame = 0, watched = null;
   var box = document.createElement('div');
   box.id = 'speed';
@@ -35,14 +36,16 @@
     return screens[name];
   }
 
+  function engine() { return (/Chrom(?:e|ium)\/(\d+)/.exec(navigator.userAgent) || [])[1] || 'unknown'; }
+  function rate(s) { return s.ms ? Math.round(1000 * s.frames / s.ms) : 0; }
+
   function draw() {
-    var engine = /Chrom(?:e|ium)\/(\d+)/.exec(navigator.userAgent);
-    var lines = ['Start ' + seconds(started) + ' · version ' + App.config.version + ' · engine ' + (engine ? engine[1] : 'unknown') +
+    var lines = ['Start ' + seconds(started) + ' · version ' + App.config.version + ' · engine ' + engine() +
       ' · ' + window.innerWidth + ' x ' + window.innerHeight];
     order.forEach(function (name) {
       var s = screens[name];
       lines.push(name + ': ' + s.presses + (s.presses === 1 ? ' press' : ' presses') + ', usual ' + Math.round(usual(s.times)) + ' ms, slowest ' +
-        Math.round(most(s.times)) + ' ms, ' + (s.ms ? Math.round(1000 * s.frames / s.ms) : 0) + ' frames/s, longest stop ' + Math.round(s.stop) + ' ms');
+        Math.round(most(s.times)) + ' ms, ' + rate(s) + ' frames/s, longest stop ' + Math.round(s.stop) + ' ms');
     });
     if (channels.length) {
       lines.push('Channels: ' + channels.length + ' played, last ' + seconds(channels[channels.length - 1]) + ', slowest ' + seconds(most(channels)));
@@ -102,14 +105,91 @@
     return emit.call(this, state);
   };
 
-  // The start: until a screen of the app is drawn.
+  function wait(ms) { return new Promise(function (go) { setTimeout(go, ms); }); }
+
+  function press(keyCode, repeat) {
+    var e = new Event('keydown', { bubbles: true, cancelable: true });
+    Object.defineProperty(e, 'keyCode', { value: keyCode });
+    Object.defineProperty(e, 'repeat', { value: !!repeat });
+    document.dispatchEvent(e);
+  }
+
+  // The same presses every time, so that two versions can be compared: Home, the menu, countries, a long list with a held
+  // button, the radio dial, and channels in full screen. Silent. What the person kept (favorites, recent, settings) is put back.
+  var LEFT = 37, UP = 38, RIGHT = 39, DOWN = 40, STEP = 250;
+  function tour() {
+    var ctx = App.ctx, store = ctx.store, kept = JSON.stringify(store.d), setMuted = ctx.tuner.setMuted, open = ctx.localCountry;
+    if (touring || !started || !ctx.catalog) return Promise.reject(new Error('Live TV is still starting, or a tour is running'));
+    touring = true;
+    ctx.tuner.setMuted = function () { setMuted.call(ctx.tuner, true); };
+    function presses(key, n, ms) {
+      var p = Promise.resolve();
+      for (var i = 0; i < n; i++) p = p.then(function () { press(key); return wait(ms || STEP); });
+      return p;
+    }
+    function hold(key, n) {
+      return new Promise(function (done) {
+        requestAnimationFrame(function next() { if (!n--) { done(); return; } press(key, true); requestAnimationFrame(next); });
+      }).then(function () { return wait(STEP); });
+    }
+    function menuOpen() { return !!document.querySelector('.menu.open'); }
+    function toMenu(n) { return menuOpen() || !n ? Promise.resolve() : presses(LEFT, 1, 60).then(function () { return toMenu(n - 1); }); }
+    // Radio needs its list from the network: without it, there is no line for the dial.
+    function dial() {
+      ctx.show(new App.Screens.Stations(ctx, ctx.catalog.countryByCode[open]));
+      function there(n) { return screenName() === 'dial' ? presses(RIGHT, 10) : n && wait(500).then(function () { return there(n - 1); }); }
+      return there(12);
+    }
+    function restore() {
+      ctx.goSection('home');
+      store.d = JSON.parse(kept);
+      store.save();
+      ctx.tuner.setMuted = setMuted;
+      touring = false;
+    }
+    ctx.goSection('home');
+    return wait(1000).then(function () { screens = {}; order = []; channels = []; })
+      .then(function () { return presses(RIGHT, 8); })
+      .then(function () { return presses(DOWN, 2); })
+      .then(function () { return presses(UP, 2); })
+      .then(function () { return toMenu(60); })                 // Home's own presses: back along the row
+      .then(function () { return presses(DOWN, 4); })
+      .then(function () { return presses(RIGHT, 1); })          // closes it
+      .then(function () { ctx.openCountries(); return wait(800); })
+      .then(function () { return presses(DOWN, 8); })
+      .then(function () { ctx.back(); ctx.openList('country', open); return wait(800); })
+      .then(function () { return presses(DOWN, 10); })
+      .then(function () { return hold(DOWN, 60); })
+      .then(function () { return dial(); })
+      .then(function () { ctx.play(ctx.catalog.listFor('country', open), 0); return wait(5000); })
+      .then(function () { var up = App.Platform.keys, key = Object.keys(up).filter(function (k) { return up[k] === 'chup'; })[0]; return presses(+key, 4, 5000); })
+      .then(function () { return wait(QUIET); })
+      .then(function () { var r = report(); restore(); draw(); return r; }, function (e) { restore(); throw e; });
+  }
+
+  // The numbers of the readout, for a program (tools/speed/README.md).
+  function report() {
+    var out = { version: App.config.version, engine: engine(), start: Math.round(started), screens: {},
+      channels: { played: channels.length, usual: Math.round(usual(channels)), slowest: Math.round(most(channels)) } };
+    order.forEach(function (name) {
+      var s = screens[name];
+      out.screens[name] = { presses: s.presses, usual: Math.round(usual(s.times)), slowest: Math.round(most(s.times)), fps: rate(s), stop: Math.round(s.stop) };
+    });
+    return out;
+  }
+  App.Speed = { ready: function () { return !!started && !!App.ctx.catalog; }, report: report, tour: tour };
+
+  // The start: until a screen of the app is drawn, not only made.
   function waitForStart() {
     if (!screenName()) { requestAnimationFrame(waitForStart); return; }
-    setTimeout(function () {
-      started = now();
-      document.body.appendChild(box);
-      draw();
-    }, 0);
+    requestAnimationFrame(function () {
+      setTimeout(function () {
+        var paint = performance.getEntriesByType('paint')[0];
+        started = Math.max(now(), paint ? paint.startTime : 0);
+        document.body.appendChild(box);
+        draw();
+      }, 0);
+    });
   }
   waitForStart();
 })(window.App = window.App || {});

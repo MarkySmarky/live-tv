@@ -2,6 +2,7 @@
 // They catch the app getting slower between versions; they don't predict the speed of a real TV.
 import { readdirSync, statSync } from 'node:fs';
 import { test, expect } from './fixtures.mjs';
+import { bigCatalog } from './big-catalog.mjs';
 
 const CPU_SLOWDOWN = 6;
 const RUNS = 5;                 // each timing is the median of these
@@ -32,19 +33,6 @@ function check(name, value, where = '') {
   const line = `${name}${where && ' in ' + where}: ${Math.round(value * 10) / 10}, limit ${LIMITS[name]}`;
   console.log(line);
   expect.soft(value, line).toBeLessThanOrEqual(LIMITS[name]);
-}
-
-// As big as the real list, but invented: 180 countries, 29 categories, 10,000 channels.
-function bigCatalog() {
-  const countries = [{ code: 'IL', name: 'Israel', flag: '', count: 0 }];
-  for (let i = 1; i < 180; i++) countries.push({ code: 'X' + i, name: 'Country ' + i, flag: '', count: 0 });
-  const categories = Array.from({ length: 29 }, (_, i) => ({ id: 'c' + i, name: 'Category ' + i, count: 0 }));
-  const channels = Array.from({ length: 10000 }, (_, i) => {
-    const country = countries[i % 6 ? i % 180 : 0], category = categories[i % 29];   // Israel gets the long list
-    country.count++; category.count++;
-    return { id: 'perf' + i, n: 'Channel ' + i, c: country.code, k: [category.id], l: '', s: [{ u: `https://s/p${i}-ok.m3u8`, q: '' }] };
-  });
-  return { updated: new Date().toISOString(), countries, categories, channels };
 }
 
 const median = (list) => list.slice().sort((a, b) => a - b)[Math.floor(list.length / 2)];

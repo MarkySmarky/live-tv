@@ -34,7 +34,7 @@ export function build(id, { outDir, root = REPO, speed = false } = {}) {
   cpSync(join(brandDir, 'platform.js'), join(out, 'js', 'platform.js'));
   if (existsSync(join(brandDir, 'files'))) cpSync(join(brandDir, 'files'), out, { recursive: true });
   if (speed) {
-    cpSync(join(root, 'tools', 'speed', 'speed.js'), join(out, 'js', 'speed.js'));
+    cpSync(join(REPO, 'tools', 'speed', 'speed.js'), join(out, 'js', 'speed.js'));
     const page = join(out, 'index.html'), main = '<script src="js/main.js"></script>', html = readFileSync(page, 'utf8');
     if (!html.includes(main)) throw new Error('app/index.html: js/main.js is not where the speed readout expects it');
     writeFileSync(page, html.replace(main, `<script src="js/speed.js"></script>\n  ${main}`));

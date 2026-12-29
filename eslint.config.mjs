@@ -27,5 +27,5 @@ export default [
   },
   { files: ['e2e/**/*.mjs'], rules: { 'no-empty-pattern': 'off' } }, // Playwright wants `{}` for a fixture that uses none
   { files: ['test/**/*.mjs'], rules: { 'no-misleading-character-class': 'off' } }, // they look for emoji parts on purpose
-  { files: ['e2e/**/*.mjs', 'scripts/screenshots.mjs', 'scripts/screenshots/**/*.mjs'], languageOptions: { globals: { ...globals.browser, App: 'readonly' } } },
+  { files: ['e2e/**/*.mjs', 'scripts/screenshots.mjs', 'scripts/screenshots/**/*.mjs', 'tools/speed/*.mjs'], languageOptions: { globals: { ...globals.browser, App: 'readonly' } } },
 ];

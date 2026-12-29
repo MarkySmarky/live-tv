@@ -13,7 +13,29 @@ npm run tv -- install <lg|samsung|android> --tv <ip> --speed
 `--speed` needs a build from this folder, so it can't be used with Android's `--apk`. An Android device that has the
 ready-made APK won't take a build from this computer (another signing key): don't remove the app for it, or its favorites go too.
 
-## What to do on the TV
+## By itself (LG)
+
+```sh
+npm run tv -- speed lg --tv <ip> --baseline origin/main
+```
+
+Measures two versions on the TV, one after the other: that git version, and this folder (only this folder without
+`--baseline`). For each it installs a build with the readout, times the start after installing and three reopened ones, then
+presses the same buttons: Home, the menu, countries, a long list, the radio dial and channels in full screen. The presses
+are silent; an app set to open on the last channel can be heard while it starts. It takes about 3 minutes for each version. The
+numbers are printed side by side and saved in `~/.livetv/lg/speed/`. Favorites, settings and the presses' history are put back.
+
+At the end the app **built from this folder**, without the readout, is on the TV. It refuses to start while Live TV plays a
+channel or a station, but can't see that somebody watches something else on the TV: ask first.
+
+These are presses made inside the app: the remote's own delay isn't in them. How to go from the numbers to a faster app is in
+[the tv-speed skill](../../.claude/skills/tv-speed/SKILL.md). A brand can be measured this way once its installer has
+`inspect` and `reopen` ([contract](../../platforms/README.md)).
+
+`node tools/speed/trace.mjs [git ref] [--css '<rules>']` looks for the cause on the computer: layouts, paints and pieces drawn
+for each action, in that version and in this folder. It covers the start, Home, the menu, a list and full screen, not Countries or the dial.
+
+## By hand, on any TV
 
 1. Open the app and move around Home: along a row, up and down, then hold a button.
 2. Open a country and hold Down in its list.
