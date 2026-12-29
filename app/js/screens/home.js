@@ -12,13 +12,11 @@
     this.ctx = ctx;
     this.section = 'home';
     this.el = UI.el('div', 'screen home');
-    // The header: greeting and date.
+    // The header: the greeting. The weather, date and time beside it are the shell's.
     this.header = UI.el('div', 'header');
     var hi = UI.el('div', 'hero-hi');
     this.title = UI.el('h1');
     hi.appendChild(this.title);
-    this.date = UI.el('div', 'hero-date');
-    hi.appendChild(this.date);
     this.header.appendChild(hi);
     this.el.appendChild(this.header);
     this.ticker = null;
@@ -158,11 +156,9 @@
     return JSON.stringify([d.favorites, d.pins, d.recent, d.failed, d.home, d.settings, this.ctx.localCountry]);
   };
 
-  // Every few seconds: the greeting and date.
+  // Every few seconds: the greeting.
   Home.prototype.tick = function () {
-    var now = new Date();
-    this.title.textContent = App.Format.greeting(now.getHours());
-    this.date.textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    this.title.textContent = App.Format.greeting(new Date().getHours());
   };
 
   Home.prototype.onHide = function () {

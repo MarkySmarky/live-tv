@@ -1,4 +1,4 @@
-// The weather on Home: a line under the clock, or a panel beside it (Settings). In the page's shell like the
+// The weather on Home, beside the clock: now, or now and the next days (Settings). In the page's shell like the
 // clock, so it works on every Home, and it never takes the focus.
 // Where: the place chosen in Settings, else about where the TV's internet address is. Asked for only once Home
 // stands, and not at all when it is off: the weather never delays anything, and without an answer nothing shows.
@@ -120,7 +120,7 @@
   };
 
   // ----- on screen -----
-  // home: the Home on screen, or null. radio: its player has the panel's place, so the line shows instead.
+  // home: the Home on screen, or null. radio: its player has the days' place, so only now shows.
   P.show = function (home, radio) {
     this.home = home;
     this.radio = radio;
@@ -133,21 +133,20 @@
     if (!w) { box.className = 'off'; this.drawn = ''; return; }
     var panel = how === 'widget' && !this.radio && !this.home.stage, p = this.place(), now = sky(w.code, w.day);
     var is = JSON.stringify([panel, this.home.stage, p, w, this.degrees(0)]);
-    box.className = panel ? 'panel' : this.home.stage ? 'on-stage' : '';
+    box.className = panel ? 'panel' : this.home.stage ? 'on-stage' : this.radio ? 'by-radio' : '';
     if (is === this.drawn) return;    // drawn again only when it changes
     this.drawn = is;
     box.textContent = '';
     box.appendChild(App.UI.icon(now[0]));
-    box.appendChild(el('b', null, this.degrees(w.t)));
-    var text = box.appendChild(el('div', 'wplace'));
-    text.appendChild(el('div', null, p.n || now[1]));
-    if (!panel) return;
-    if (p.n) text.appendChild(el('div', 'wsky', now[1]));
-    w.days.slice(0, 4).forEach(function (d, i) {
-      var day = box.appendChild(el('div', 'wday')), ymd = d.d.split('-');
-      day.appendChild(el('div', 'wsky', i ? new Date(ymd[0], ymd[1] - 1, ymd[2]).toLocaleDateString('en-GB', { weekday: 'short' }) : 'Today'));
-      day.appendChild(App.UI.icon(sky(d.code, true)[0]));
-      day.appendChild(el('div', null, self.degrees(d.hi) + ' ')).appendChild(el('span', 'wsky', self.degrees(d.lo)));
+    var text = box.appendChild(el('div', 'wnow'));
+    text.appendChild(el('b', null, this.degrees(w.t)));
+    text.appendChild(el('div', 'wplace', p.n || now[1]));
+    if (panel) w.days.slice(0, 4).forEach(function (d, i) {
+      var day = box.appendChild(el('div', 'wday')), line = day.appendChild(el('div', 'whigh')), ymd = d.d.split('-');
+      line.appendChild(App.UI.icon(sky(d.code, true)[0]));
+      line.appendChild(el('b', null, self.degrees(d.hi)));
+      line.appendChild(el('span', null, self.degrees(d.lo)));
+      day.appendChild(el('div', 'wplace', i ? new Date(ymd[0], ymd[1] - 1, ymd[2]).toLocaleDateString('en-GB', { weekday: 'short' }) : 'Today'));
     });
   };
 

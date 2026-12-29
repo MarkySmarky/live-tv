@@ -19,31 +19,38 @@ const setting = async (page, name) => {
   while (await page.locator('.setting.focused .sname').textContent() !== name) await press(page, 'ArrowDown');
 };
 
-test('a line under the clock on Home, only there, and it takes no focus', async ({ page }) => {
+const middle = async (page, sel) => { const b = await box(page, sel); return b.y + b.height / 2; };
+
+test('beside the clock on Home, only there: two lines on the same heights as the time and the date', async ({ page }) => {
   await open(page);
   await expect(line(page)).toHaveText('18°Haifa');
+  await expect(page.locator('#date')).toHaveText('Wed 23 Dec');
+  expect(Math.abs(await middle(page, '#weather b') - await middle(page, '#clock'))).toBeLessThan(1);
+  expect(Math.abs(await middle(page, '.wplace') - await middle(page, '#date'))).toBeLessThan(1);
+  const size = (sel) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).fontSize + getComputedStyle(e).fontWeight);
+  expect(await size('#weather b')).toBe(await size('#clock'));
+  expect(await size('.home h1')).toBe(await size('#clock'));
   const w = await box(page, '#weather');
-  for (const other of ['.home .row', '.hero-hi']) expect(apart(w, await box(page, other)), other).toBe(true);
-  const clock = await box(page, '#clock');
-  expect(Math.abs(w.x + w.width - clock.x - clock.width)).toBeLessThan(2);
+  for (const other of ['.home .row', '.hero-hi', '#clock', '#date']) expect(apart(w, await box(page, other)), other).toBe(true);
   await page.evaluate(() => App.ctx.goSection('countries'));
   await expect(line(page)).toBeHidden();
+  await expect(page.locator('#date')).toBeHidden();
   await press(page, 'Escape');
   await expect(line(page)).toBeVisible();
 });
 
-test('the widget: now and four days, off the greeting, the clock and the cards; the radio\'s player takes its place', async ({ page }) => {
+test('now and the next days, off everything else; the radio\'s player takes the days\' place', async ({ page }) => {
   await radioBrowser(page, (url) => (url.endsWith('/servers') ? [{ name: 'a1.api.radio-browser.info' }] : [station('One'), station('Two')]));
-  await open(page, { weather: 'widget' });
-  await expect(page.locator('.wday')).toHaveText([/^Today18° 11°$/, /^Thu20° 10°$/, /^Fri21° 12°$/, /^Sat9° -2°$/]);
-  await expect(page.locator('.wplace')).toHaveText('HaifaRain');
-  const w = await box(page, '#weather');
-  for (const other of ['.home .row', '.hero-hi', '#clock']) expect(apart(w, await box(page, other)), other).toBe(true);
+  await open(page, { weather: 'widget', h12: true }, { place: { city: 'Llanfairpwllgwyngyllgogerychwyrndrobwll' }, current: { temperature_2m: -18.4 } });
+  await expect(page.locator('.wday')).toHaveText(['18°11°Today', '20°10°Thu', '21°12°Fri', '9°-2°Sat']);
+  const clear = async (...others) => { const w = await box(page, '#weather'); for (const o of others) expect(apart(w, await box(page, o)), o).toBe(true); };
+  await clear('.home .row', '.hero-hi', '#clock', '#date');
   await page.evaluate(() => App.ctx.radio.load('IL').then((cat) => App.ctx.bar.take(cat.data.channels, 0, true)));
   await page.evaluate(() => { App.ctx.goSection('settings'); App.ctx.back(); });
   await expect(page.locator('#radiobar')).toBeVisible();
-  await expect(line(page)).toHaveText('18°Haifa');
-  expect(apart(await box(page, '#weather'), await box(page, '#radiobar'))).toBe(true);
+  await expect(line(page)).toContainText('-18°');
+  await expect(page.locator('.wday')).toHaveCount(0);
+  await clear('#radiobar', '#clock', '#date');
 });
 
 test('Signal: the line stands beside the clock, off the picture, whichever is chosen', async ({ page }) => {
@@ -68,7 +75,7 @@ test('Settings: off asks nothing; units; and another town, found by its name', a
   await expect(line(page)).toBeHidden();
   await setting(page, 'Weather');
   await press(page, 'Enter');
-  await expect(page.locator('.setting.focused .sval')).toHaveText('By the clock');
+  await expect(page.locator('.setting.focused .sval')).toHaveText('Now');
   await setting(page, 'Weather for');
   await expect(page.locator('.setting.focused .sval')).toHaveText(/^Where this TV is/);
   await press(page, 'Enter');
