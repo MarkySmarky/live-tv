@@ -218,7 +218,7 @@ test('Home and Radio: the title and the hints start where the cards start, as th
     return { width: card.width, starts: starts.map((e) => box(e).left - card.left), clock: box(document.querySelector('#clock')).right - card.right };
   });
   await expect(screenTitle(page)).toHaveText(/Good/);
-  await expect.poll(offsets).toEqual({ width: 1730, starts: [0, 0, 0], clock: 0 });   // the greeting, the date, the hints
+  await expect.poll(offsets).toEqual({ width: 1730, starts: [0, 0], clock: 0 });   // the greeting, the hints
   await press(page, 'ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Enter');   // Browse: Radio
   await expect(screenTitle(page)).toHaveText('Radio');
   await expect.poll(offsets).toEqual({ width: 1730, starts: [0, 0, 0], clock: 0 });   // its title, the line below it, the hints

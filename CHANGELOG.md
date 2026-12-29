@@ -9,7 +9,8 @@ updating needs something from you, **minor** for something new, **patch** for fi
 **On the TV**
 - Faster: Home shows before the full channel list is read, the opening screen holds still, the side menu opens at once, and
   moving around Home draws much less.
-- The weather on Home: by the clock, or a widget with the next days. Settings chooses which, the town, and Celsius or Fahrenheit.
+- A new top on Home: the greeting, the weather, the time and the date in one size, instead of a huge clock. Settings chooses
+  the weather's town, Celsius or Fahrenheit, and only now or the next days too.
 - Search finds a channel by its other names too, when the channel list has them.
 - Search finds shows on now or in the next hours, on the Israeli channels that have a TV guide.
 - Home and Radio: the title and the button hints start on the same line as the cards, as the clock ends where they end.
