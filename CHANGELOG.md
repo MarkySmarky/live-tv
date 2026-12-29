@@ -7,6 +7,9 @@ updating needs something from you, **minor** for something new, **patch** for fi
 ## Unreleased
 
 **On the TV**
+- A new Home, like TV: the channel you're on plays across the whole screen, silent, with its name and programme, and one row of
+  channels below. Left opens the menu. In Settings: the picture moving or still, its sound, the programme, the menu always
+  shown, or the Home with rows as before. A TV that gets slow with the picture moving gets a still one by itself.
 - Faster: Home shows before the full channel list is read, the opening screen holds still, the side menu opens at once, and
   moving around Home draws much less.
 - A new top on Home: the greeting, the weather, the time and the date in one size, instead of a huge clock. Settings chooses
@@ -24,7 +27,7 @@ updating needs something from you, **minor** for something new, **patch** for fi
 - `npm run tv -- install <brand> --tv <ip> --speed` shows on the TV how fast the app is there: [how](tools/speed/README.md).
 - `npm run tv -- speed lg --tv <ip>` measures the app on an LG by itself and compares two versions. The
   [tv-speed skill](.claude/skills/tv-speed/SKILL.md) tells an agent how to make the app faster with it.
-- The package a TV gets has no comment lines, so there is less to read at every start. The size limit went down with it.
+- The package a TV gets has no comment lines or indents, so there is less to read at every start. The size limit went down with it.
 - The speed checks also cover moving around Home and changing channels in full screen.
 
 ## 1.0.0

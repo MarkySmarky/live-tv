@@ -522,7 +522,7 @@ test('white logos show: every station logo sits on the grey that shows white and
   await press(page, 'y');
   await page.evaluate(() => App.ctx.goSection('favorites'));
   await behind('.grow.focused');
-  await behind('.pstate');
+  await behind('.guide .pstate');
 });
 
 const toSearch = async (page, text) => {

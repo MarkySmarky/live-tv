@@ -25,7 +25,7 @@ and `platforms/` use the variables and never write a colour themselves.
 | Focus | `--focus`, `--on-focus`, `--on-focus-2`, `--on-focus-accent` | The ring or fill of the focused item, and the text on that fill: main, second line, value. |
 | Accent | `--accent`, `--on-accent`, `--brand`, `--edit`, `--blue` | Progress, favorites and badges, the text on them, the app's name, a Home row being moved. |
 | Menu | `--menu-bg`, `--menu-focus`, `--menu-line` | The open side menu, its focused line and its edge. |
-| Over a picture | `--over`, `--over-video`, `--veil`, `--on-veil`, `--track-over`, `--live`, `--live-text` | Badges, the buffering note, the favorite star, and a live programme's bar. |
+| Over a picture | `--over`, `--over-video`, `--veil`, `--on-veil`, `--track-over`, `--live`, `--live-text`, `--fade` | The shade over Home's full picture, dark at the top and the foot so that every word on it can be read; badges, the buffering note, the favorite star, and a live programme's bar. |
 | Player | `--pit`, `--pit-off`, `--pit-edge` | The backdrop while a channel starts, or is off the air. |
 | Logos | `--plate`, `--plate-lit`, `--plate-row`, `--plate-bar`, `--plate-focus`, `--plate-line`, `--logo-line` | What is behind a logo. The same in every theme, because logos are drawn for a light background. |
 | Fixed meaning | `--failed`, `--on-failed`, `--yellow` | An off-air badge and the remote's yellow button. The same in every theme. `--blue` and `--live` are too. |
@@ -53,7 +53,7 @@ font, corner, filter or transition, and there are no colours in `style` attribut
 
 ### A channel's own colour
 
-Both hold the colour of a channel's logo, as three numbers (red, green, blue). They are agreed for the next Home and not used yet.
+Both hold the colour of a channel's logo, as three numbers (red, green, blue). They are agreed, and not used yet.
 
 - `--glow` is the light behind Home, `--tint` a slight touch on a channel's card. Never text, lines, focus or accent.
   (`npm test` allows them only in a `background`, and not on a focused item.)

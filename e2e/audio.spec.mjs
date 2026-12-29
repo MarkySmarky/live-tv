@@ -33,6 +33,7 @@ test('an endless station plays on one connection, with no errors', async ({ page
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route('**/data/catalog.json', (r) => r.fulfill({ json: catalog }));
   await page.route(/^https:/, (r) => r.abort());
+  await page.addInitScript(() => localStorage.setItem('livetv.v1', JSON.stringify({ settings: { homeLayout: 'rows' } })));   // the other Home plays a channel by itself
   await page.goto('/');
   await expect(page.locator('.home .tile.focused')).toBeVisible();
 

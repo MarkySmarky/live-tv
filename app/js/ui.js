@@ -305,31 +305,32 @@
 
   Rows.prototype.focus = function (pos) {
     if (!pos) return;
-    if (this.pos) {
-      var old = this.tracks[this.pos.r].children[this.pos.c];
-      if (old) old.classList.remove('focused');
-    }
-    this.pos = pos;
-    this.mem[pos.r] = pos.c;
+    // Every measure first, every change after: the other way round the TV lays the page out twice for one press.
     var tile = this.tracks[pos.r].children[pos.c];
-    tile.classList.add('focused');
     // Horizontal: keep the focused tile in view with a little left context.
     // (offsetLeft is measured from .rows, so take away where the track itself starts.)
     // Never scroll a row whose tiles all fit, and never past its last tile.
     var track = this.tracks[pos.r];
     var x = Math.max(0, Math.min(tile.offsetLeft - track.offsetLeft - 140, track.scrollWidth - track.clientWidth));
-    track.style.transform = 'translateX(' + -x + 'px)';
     // Vertical: bring the focused row to the top, but not past the end: then stop at the first row
     // that keeps the last one in view, so no row is ever half cut at the top.
     var y = this.rowEls[pos.r].offsetTop, end = this.inner.offsetHeight - this.el.clientHeight;
     if (y > end) for (var i = 0; i <= pos.r; i++) if (this.rowEls[i].offsetTop >= end) { y = this.rowEls[i].offsetTop; break; }
     y = Math.max(0, y);
+    this.blur();
+    this.pos = pos;
+    this.mem[pos.r] = pos.c;
+    tile.classList.add('focused');
+    track.style.transform = 'translateX(' + -x + 'px)';
     this.inner.style.transform = 'translateY(' + -y + 'px)';
     this.onFocusChange(this.current());
   };
 
   // The focus is elsewhere on the screen; focus(pos) brings it back.
-  Rows.prototype.blur = function () { if (this.pos) this.tracks[this.pos.r].children[this.pos.c].classList.remove('focused'); };
+  Rows.prototype.blur = function () {
+    var old = this.pos && this.tracks[this.pos.r].children[this.pos.c];
+    if (old) old.classList.remove('focused');
+  };
 
   Rows.prototype.unblur = function () { if (this.pos) this.tracks[this.pos.r].children[this.pos.c].classList.add('focused'); };
 

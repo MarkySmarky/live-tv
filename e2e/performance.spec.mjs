@@ -144,9 +144,9 @@ async function layoutsPer(page, act) {
   return await layoutsIn(async () => { for (let i = 0; i < 20; i++) await drawn(page, act); }) / 20;
 }
 
-test('moving around Home', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('livetv.v1', JSON.stringify({
-    favorites: Array.from({ length: 30 }, (_, i) => 'perf' + i * 6), recent: ['perf1', 'perf2', 'perf3', 'perf4'] })));
+for (const layout of ['full', 'rows']) test(`moving around Home: ${layout}`, async ({ page }) => {
+  await page.addInitScript((homeLayout) => localStorage.setItem('livetv.v1', JSON.stringify({ settings: { homeLayout },
+    favorites: Array.from({ length: 30 }, (_, i) => 'perf' + i * 6), recent: ['perf1', 'perf2', 'perf3', 'perf4'] })), layout);
   await launch(page);
   await expect(page.locator('.home .row.favorites .tile')).toHaveCount(30);
   await page.evaluate(() => { App.ctx.probe.warm = () => {}; });
@@ -155,8 +155,8 @@ test('moving around Home', async ({ page }) => {
   await page.evaluate(() => { while (document.querySelector('.home .row.recent .focused')) window.__press(38, false); });
   const from = await focused();
   const right = () => window.__press(39, false);
-  check('key press to the next frame (ms)', await medianOf(() => drawn(page, right)), 'Home');
-  check('layouts per key press on Home', await layoutsPer(page, right));
+  check('key press to the next frame (ms)', await medianOf(() => drawn(page, right)), 'Home, ' + layout);
+  check('layouts per key press on Home', await layoutsPer(page, right), layout);
   expect(await focused()).not.toBe(from);
 
   // The menu opens in one go: growing it frame by frame laid it out and drew it each time.

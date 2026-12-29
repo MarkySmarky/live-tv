@@ -25,7 +25,7 @@
     return how === 'still' || (how === 'auto' && !!store.setting('slowHome'));
   };
   // The clock and the hints stand over the picture too: dark around it in every theme.
-  P.look = function () { return this.still() ? ' full' : ' full over'; };
+  P.look = function () { return ' full' + (this.still() ? ' calm' : ' over') + (this.ctx.store.choice('sideMenu') === 'shown' ? ' beside' : ''); };
 
   P.how = function (ch) { return ch.r || this.still() ? 'off' : this.ctx.store.choice('homeSound') === 'on' ? 'sound' : 'silent'; };
 
@@ -62,7 +62,7 @@
 
   P.onShow = function () {
     var back = this.follow, store = this.ctx.store, ch;
-    this.el.className = 'screen home' + this.look() + (store.choice('sideMenu') === 'shown' ? ' beside' : '') + (this.still() ? ' calm' : '') + (store.choice('homeShow') === 'off' ? ' noshow' : '');
+    this.el.className = 'screen home' + this.look() + (store.choice('homeShow') === 'off' ? ' noshow' : '');
     this.showing = true;               // one change, however often the focus moves meanwhile
     Home.prototype.onShow.call(this);
     this.showing = false;

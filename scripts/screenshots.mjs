@@ -69,25 +69,14 @@ async function capture(browser, dir) {
     await page.screenshot({ path: join(dir, `${name}.png`) });
   };
 
-  await page.goto('/');
-  await page.locator('.home .focused').waitFor();
-  await page.evaluate(() => App.ctx.goSection('radio'));
-  await focused.filter({ hasText: 'Harbor FM' }).waitFor();
-  await press('y', 'ArrowRight', 'y', 'Enter');            // two favorite stations, then play the second
-  await page.locator('.dial.onair').waitFor();
-  await press('Escape', 'Escape');                         // Home, with the station still playing
-  await page.locator('#radiobar.playing').waitFor();
-  await shot('home');
-
-  // From here the channels play: each screen starts the app again, in a theme, with a programme on.
+  // The channels play: each screen starts the app again, in a theme, with a programme on.
   const start = async (theme, programme, hour = 20) => {
     await page.clock.setFixedTime(new Date(2026, 0, 15, hour, 30));
     await page.goto('/none');                                // away from the app first: it saves its own state when it closes
     await page.evaluate(([t, favorites]) => {
       const d = JSON.parse(localStorage.getItem('livetv.v1'));
       d.settings.theme = t;
-      d.favorites = favorites;                               // no stations: Radio then opens on the country's
-      d.recentRadio = [];
+      d.favorites = favorites;
       localStorage.setItem('livetv.v1', JSON.stringify(d));
     }, [theme, demo.favorites]);
     await page.goto('/');
@@ -104,6 +93,14 @@ async function capture(browser, dir) {
     await press('Enter');                                    // the channel bar
   };
 
+  await start('sunset', 'balloons');
+  await page.evaluate((shows) => {
+    App.Epg.ids.travel = 1;
+    App.Epg.lookup = (id, answer) => answer(id === 'travel' ? App.Epg.nowNext(shows, Date.now()) : null);
+  }, [['Over the Valley', 20, 15, 21, 0], ['Night Trains', 21, 0, 22, 0]].map(([title, h, m, h2, m2]) => ({ title, since: new Date(2026, 0, 15, h, m).toISOString(), till: new Date(2026, 0, 15, h2, m2).toISOString() })));
+  await press('ArrowUp');                                  // from Recent to the favorites
+  await page.locator('.full .pstate.playing').waitFor({ state: 'attached' });
+  await shot('home');
   await start('sunset');
   await fullScreen('travel', 'balloons');
   await shot('player');

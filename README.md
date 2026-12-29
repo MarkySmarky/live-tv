@@ -58,7 +58,7 @@ to send one back here for everyone.
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/moments.webp" alt="The same TV at four moments. Seen from the sofa, with the remote on its arm: a list of channels, with a sailing race playing beside it. In the evening: Home, with favorites, recent channels and the radio playing. On a sunny morning: a country's radio stations on a dial, in the light Daylight theme. At night: a concert in full screen, in the Black theme." width="100%">
+  <img src="docs/screenshots/moments.webp" alt="The same TV at four moments. Seen from the sofa, with the remote on its arm: a list of channels, with a sailing race playing beside it. In the evening: Home, with hot-air balloons across the whole screen and a row of favorites below them. On a sunny morning: a country's radio stations on a dial, in the light Daylight theme. At night: a concert in full screen, in the Black theme." width="100%">
 </p>
 
 - **Channels by country and category,** with your own country first, search, favorites and what you watched lately.
@@ -66,7 +66,9 @@ to send one back here for everyone.
 - **Copes with unreliable streams:** it tries a channel's other sources, recovers from stalls, and says clearly when a channel
   is off-air.
 - **Radio on a dial:** a country's stations, by genre too. A station plays on while you browse.
-- **A Home you arrange:** order your favorites, pin countries and categories, move or hide rows.
+- **A Home like TV:** the channel you're on plays across the whole screen, with your channels in a row below it. Settings can
+  keep the picture still, or bring the Home with rows of cards.
+- **Arrange it:** order your favorites, pin countries and categories, move or hide rows.
 - **Seven themes,** from pure black for OLED screens to Daylight for bright rooms.
 - **Always current:** the TV downloads the channel list from [iptv-org](https://github.com/iptv-org/iptv) itself, about twice a
   day, and radio stations from [Radio Browser](https://www.radio-browser.info). This project hosts no list.

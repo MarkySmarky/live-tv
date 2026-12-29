@@ -797,14 +797,17 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 #clock.stage-clock ~ #hints { padding-left: 90px; }
 
 /* ---------- Home as a TV: the picture everywhere (screens/full.js) ---------- */
-.full { --left: 90px; color: var(--text); }
-.full.beside { --left: 160px; }
+.full { color: var(--text); }
+.full::before { display: none; }  /* its light lies behind the logo, never over the picture */
 .full .pstate { position: absolute; }
-.full .pstate.idle, .full .pstate.tuning, .full .pstate.offair { background: radial-gradient(1300px 900px at 70% 28%, rgba(var(--light), 0.3), rgba(var(--light), 0)), var(--night); }
+.full .pstate.idle, .full .pstate.tuning, .full .pstate.offair { background: var(--night); }
+.full .pstate::after { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: radial-gradient(1300px 900px at 70% 28%, rgba(var(--light), 0.24), rgba(var(--light), 0)); }
+.full .pstate.playing::after, .full .pstate.buffering::after, .theme-black .pstate::after, .sky-plain .pstate::after { display: none; }
+.full .pstate .note, .full-info .next .at { color: var(--t1); }
 .full .pstate:not(.radio) .plate { width: 480px; height: 270px; border-radius: 30px; animation: none; }
-.full .pstate .mid { left: 700px; top: 200px; width: 1130px; height: 420px; justify-content: flex-start; }  /* the logo stands still from state to state */
+.full .pstate .mid { z-index: 1; left: 700px; top: 200px; width: 1130px; height: 420px; justify-content: flex-start; }  /* the logo stands still from state to state */
 .full.over .pstate::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--fade); }  /* over the picture, so that every word on it can be read */
-.full-info { position: absolute; left: var(--left); bottom: 394px; width: 1660px; }
+.full-info { position: absolute; left: 90px; bottom: 394px; width: 1660px; }
 .home > .full-info { position: absolute; }
 .full-info .title { display: flex; align-items: center; font-size: 104px; font-weight: 800; letter-spacing: -3px; line-height: 116px; }
 .full-info .title span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -819,7 +822,9 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .full-info .next { width: auto; }
 .full .rows { top: 710px; height: 370px; }
 .full .rows-inner { padding-bottom: 60px; }
-.full .row { height: 318px; margin: 0; padding: 0 0 0 var(--left); border: 0; border-radius: 0; background: none; overflow: visible; }
+.full .row { height: 318px; margin: 0; padding: 0 0 0 90px; border: 0; border-radius: 0; background: none; overflow: visible; }
+.full.beside .row { padding-left: 160px; }
+.full.beside .full-info { left: 160px; }
 .full .row h2 { font-size: 26px; font-weight: 600; letter-spacing: 0; text-transform: none; height: 40px; line-height: 40px; margin: 0; color: var(--text); }
 .full .track { padding: 20px 90px 0 0; }
 .full .row.channels .track .tile.card { width: 260px; }
@@ -827,14 +832,16 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .full .row.channels .tile.card .name, .full .row.channels .tile.card .where { display: none; }  /* the big name says it */
 .full .tile.card .badge.off { top: 106px; }
 .full .browse .track { margin-left: -23px; }
+#clock.full ~ #radiobar { left: 90px; }
+#clock.beside ~ #radiobar { left: 160px; }
 .menu-open .full .rows, .menu-open .full .full-info { visibility: hidden; }
 .menu.away:not(.open) { width: 30px; opacity: 0; }
 .menu.away:not(.open) .mi { pointer-events: none; }
-#clock.full { right: 90px; }
-#clock.over { color: var(--clock); }
+/* The time and the weather end where the hints end. */
+#clock.full, #clock.full ~ #date { right: 90px; }
+#clock.full ~ #weather { right: 282px; }
 #clock.full ~ #hints { padding: 0 90px; justify-content: flex-end; background: none; border: 0; }
 .full ~ #hints .hint:last-child { margin: 0; }
-#clock.full ~ #weather:not(.panel) { right: 90px; }
 
 /* Settings: Animations off (what says "working" still turns), Button hints off. */
 .still *, .still *::before, .still *::after { transition: none !important; animation: none !important; }
