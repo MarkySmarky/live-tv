@@ -27,6 +27,10 @@ const KEPT = `(function () { var a = window.App && App.ctx, d = a && a.store.d;
   return d ? { busy: document.hidden || !!document.querySelector('.player') || !!(a.bar && a.bar.on), favorites: d.favorites.length, pins: d.pins.length, settings: JSON.stringify(d.settings), home: JSON.stringify(d.home) } : null; })()`;
 const READY = `(function () { return !!(window.App && App.Speed && App.Speed.ready()); })()`;
 
+// Everything the person saved, and the way back to it: an idea may change a setting to try it.
+export const SAVED = 'JSON.stringify(App.ctx.store.d)';
+const putBack = (text) => `(function () { var s = App.ctx.store; s.d = JSON.parse(${JSON.stringify(text)}); s.save(); })() // put back`;
+
 async function until(tv, wait, expression) {
   for (let i = 0; i < 60; i++) {
     if (await tv.evaluate(expression).catch(() => false)) return;
@@ -92,9 +96,14 @@ export async function tryRun(tv, ideas, part, build, last, { wait, log, results 
       if (results.length) await tv.reopen();
       await until(tv, wait, READY);
       await wait(5000);
+      const saved = await tv.evaluate(SAVED);
       if (idea.css) await tv.evaluate(`(function () { var s = document.createElement('style'); s.textContent = ${JSON.stringify(idea.css)}; document.head.appendChild(s); })()`);
-      if (idea.js) await tv.evaluate(`(function () { ${idea.js} })()`);
-      const { value, work } = await tv.traced(`App.Speed.tour(${JSON.stringify(part)})`, 240000);
+      let done;
+      try {
+        if (idea.js) await tv.evaluate(`(function () { ${idea.js} })()`);
+        done = await tv.traced(`App.Speed.tour(${JSON.stringify(part)})`, 240000);
+      } finally { await tv.evaluate(putBack(saved)); }
+      const { value, work } = done;
       results.push({ version: idea.name, screens: value.screens, channels: value.channels, work: Object.fromEntries(Object.entries(work).slice(0, 25)) });
     }
   } finally {
