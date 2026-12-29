@@ -37,6 +37,25 @@ test('beside the clock on Home, only there: two lines on the same heights as the
   await expect(line(page)).toBeVisible();
 });
 
+// A TV has its own font, narrower or wider than a computer's: the places must come from the text, not from numbers.
+for (const font of ['Arial Narrow, Liberation Sans Narrow, sans-serif', 'DejaVu Sans, Verdana, sans-serif', 'monospace']) {
+  test('the top of Home lines up in any font: ' + font, async ({ page }) => {
+    await open(page);
+    await expect(line(page)).toHaveText('18°Haifa');
+    await page.addStyleTag({ content: `body { font-family: ${font} !important; }` });
+    for (const time of ['20:44', '12:44 PM']) {
+      const at = await page.evaluate((t) => {
+        document.getElementById('clock').textContent = t;
+        const box = (s) => document.querySelector(s).getBoundingClientRect(), mid = (s) => box(s).top + box(s).height / 2;
+        const w = box('#weather'), when = document.getElementById('clock').parentNode.getBoundingClientRect(), text = box('.wnow');
+        return { before: w.right - 2 - text.right, after: when.left - w.right, end: when.right - box('.home .row').right,
+          left: box('#clock').left - box('#date').left, middles: ['.home h1', '.wnow', '#weather > .icon', '.menu-logo'].map(mid).map((m) => Math.abs(m - 105) <= 2) };
+      }, time);
+      expect(at).toEqual({ before: 44, after: 44, end: 0, left: 0, middles: [true, true, true, true] });
+    }
+  });
+}
+
 test('now and the next days, off everything else; the radio\'s player takes the days\' place', async ({ page }) => {
   await radioBrowser(page, (url) => (url.endsWith('/servers') ? [{ name: 'a1.api.radio-browser.info' }] : [station('One'), station('Two')]));
   await open(page, { weather: 'widget', h12: true }, { place: { city: 'Llanfairpwllgwyngyllgogerychwyrndrobwll' }, current: { temperature_2m: -18.4 } });
