@@ -24,8 +24,11 @@
   }
   function round(v) { return Math.round(num(v) * 100) / 100; }   // about a kilometre: enough for the weather, and no more than that is sent
 
-  // A place from either service: { n: name, c: country code, lat, lon }.
-  function place(p) { return { n: p.city || p.name || '', c: p.country_code || '', lat: round(p.latitude), lon: round(p.longitude) }; }
+  // Towns are found only in the language they are typed in.
+  function language(s) { return /[\u0590-\u05ff]/.test(s) ? 'he' : /[\u0600-\u06ff]/.test(s) ? 'ar' : /[\u0400-\u04ff]/.test(s) ? 'ru' : 'en'; }
+
+  // A place from either service (an address without a known town: its country): { n: name, c: country code, lat, lon }.
+  function place(p) { return { n: p.city || p.name || p.country || '', c: p.country_code || '', lat: round(p.latitude), lon: round(p.longitude) }; }
 
   // The answer, checked: { t, code, day, days: [{ d, code, hi, lo }] }, in Celsius.
   function read(r) {
@@ -101,7 +104,7 @@
 
   // Places with this name. → Promise<[{ n, c, lat, lon, where }]>
   P.find = function (name) {
-    return this.o.load(App.config.placesApi + '?count=6&language=en&name=' + encodeURIComponent(name), 15000).then(function (r) {
+    return this.o.load(App.config.placesApi + '?count=6&language=' + language(name) + '&name=' + encodeURIComponent(name), 15000).then(function (r) {
       return (r.results || []).map(function (x) {
         var p = place(x);
         p.where = [x.admin1, x.country].filter(function (s) { return s && s !== p.n; }).join(', ');

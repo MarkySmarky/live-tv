@@ -33,6 +33,12 @@ test('finds where the TV is, then asks for that forecast; again only after half 
   assert.equal(asked.length, 3, 'the place is remembered for a day');
 });
 
+test('an address without a known town: the country is named, so nobody takes it for their town\'s weather', async () => {
+  const { w } = setup({ answer: (u) => (u.includes('geojs') ? { country: 'United States', country_code: 'US', latitude: '37.751', longitude: '-97.822' } : FORECAST) });
+  await w.tick();
+  assert.equal(w.place().n, 'United States');
+});
+
 test('asks nothing before Home has settled, away from Home, or when it is off', () => {
   const { w, asked, store } = setup();
   w.ready = false;
@@ -114,6 +120,8 @@ test('towns by name: the name as typed, and which Paris it is', async () => {
   const { w, asked } = setup({ answer: () => ({ results: [{ name: 'Paris', country_code: 'US', country: 'United States', admin1: 'Texas', latitude: 33.66094, longitude: -95.55551 }] }) });
   const [p] = await w.find('São & Co');
   assert.match(asked[0], /name=S%C3%A3o%20%26%20Co$/);
+  await w.find('חיפה');
+  assert.match(asked[1], /language=he&/, 'found only in the language it is typed in');
   assert.equal(p.where, 'Texas, United States');
   assert.equal(p.lat, 33.66);
   const none = setup({ answer: () => ({}) });
