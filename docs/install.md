@@ -29,7 +29,7 @@ You still need a computer (Windows, Mac or Linux) on the same network as the TV.
 2. On the TV: LG Content Store → **Developer Mode** → install, open, sign in. Turn on **Dev Mode Status** (the TV restarts),
    open the app again and turn on **Key Server**. Keep it open: it shows the TV's IP address and a passphrase.
 3. On the computer, download the app package:
-   **https://github.com/MarkySmarky/live-tv/releases/download/latest/LiveTV.ipk**
+   **https://github.com/MarkySmarky/live-tv/releases/latest/download/LiveTV.ipk**
 4. On the computer, install [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop/releases/latest) (free, not
    made by this project or LG). Add your TV in it, with the IP address and the passphrase.
 5. In webOS Dev Manager, open **Apps**, choose **Install** and pick `LiveTV.ipk`. Live TV is now in the TV's list of apps.
@@ -82,8 +82,8 @@ address, `doctor` says so; update it on the TV, or reserve the address in the ro
 
 ### Without a computer
 
-One APK for Android TV, Google TV, Fire TV (Fire OS 6+) and Android car head units (Android 7+), rebuilt on
-every merge: **https://github.com/MarkySmarky/live-tv/releases/download/latest/LiveTV.apk**
+One APK for Android TV, Google TV, Fire TV (Fire OS 6+) and Android car head units (Android 7+), from the
+newest release: **https://github.com/MarkySmarky/live-tv/releases/latest/download/LiveTV.apk**
 
 - **Car head unit or tablet:** open that link in its browser, open the downloaded file, and allow installs
   from the browser when Android asks.
@@ -92,7 +92,7 @@ every merge: **https://github.com/MarkySmarky/live-tv/releases/download/latest/L
   Developer options → Install unknown apps).
 
 Updates: install the newer APK the same way; favorites stay. Stick to one source per device: Android only
-updates an app with the same signing key, so the "Latest build" APK and an APK you build yourself can't
+updates an app with the same signing key, so the ready-made APK and an APK you build yourself can't
 replace each other.
 
 ### From a computer
@@ -103,7 +103,7 @@ replace each other.
    **Build number** 7 times, then Developer options → Wireless/ADB debugging.
    - Only *Wireless debugging* (newer Google TV)? Open it, choose **Pair device with pairing code**, and
      add `--port <port> --pair-port <pairing port> --passphrase <code>` to the command below.
-2. `npm run tv -- install android --tv <ip> --apk latest` pushes the ready APK with `adb`
+2. `npm run tv -- install android --tv <ip> --apk latest` pushes the newest release with `adb`
    (`brew install android-platform-tools`). The TV asks once to allow this computer: choose **Allow**
    (tick *Always allow*) and run the command again.
 3. Or build it yourself: the same command without `--apk latest`. That needs Docker or Colima (about

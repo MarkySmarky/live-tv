@@ -661,7 +661,7 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 #top { position: absolute; right: 30px; top: 50px; height: 110px; z-index: 1; display: flex; align-items: center; white-space: nowrap; }
 #top.off, #weather.off { display: none; }
 #clock { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--clock); }
-#clock small { font-size: 0.4em; color: var(--t5); }
+#clock small { font-size: 0.4em; line-height: 0; color: var(--t5); }
 /* 2px up: letters stand low in their lines, and it is the letters that must be level with the title and the menu's icon. */
 #top.big { top: 48px; }
 /* An LG's digits differ in width. This margin and #date's least width keep the time from setting the column's, so the weather stays still. */

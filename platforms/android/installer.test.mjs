@@ -8,10 +8,11 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { detect, checks, install } from './installer.mjs';
 import { IMAGE } from './container.mjs';
+import { appVersion } from '../../scripts/release-notes.mjs';
 
 const TV = '192.0.2.10', CODE = '482913';
 const EUREKA = readFileSync(new URL('./fixtures/eureka_info.json', import.meta.url), 'utf8');
-const LATEST = 'https://github.com/MarkySmarky/live-tv/releases/download/latest/LiveTV.apk';
+const LATEST = 'https://github.com/MarkySmarky/live-tv/releases/latest/download/LiveTV.apk';
 
 function world({ docker = true, daemon = true, amd64 = true, adb = true, eureka = false, runCode = 0, stderr = '', opts = {},
   hostAdb = true, adbState = 'device', pairOk = true, installErr = '' } = {}) {
@@ -114,6 +115,7 @@ test('install: docker run with the four mounts, TV, PORT, VERSION_CODE; banner a
   for (const m of [`${w.ctx.distDir}:/app:ro`, ':/java:ro', `${w.ctx.stateDir}:/state`, `${join(w.ctx.stateDir, 'adb')}:/root/.android`, ':/livetv/container.sh:ro']) assert.ok(a.includes(m), m);
   assert.ok(r.args.includes(`TV=${TV}`) && r.args.includes('PORT=5555'));
   assert.ok(r.args.some((x) => /^VERSION_CODE=\d+$/.test(x)));
+  assert.ok(r.args.includes(`VERSION_NAME=${appVersion()}`));
   assert.ok(!r.args.includes('CODE') && !a.includes('PAIR_PORT'));
   const b = await sharp(join(w.ctx.distDir, 'banner.png')).metadata();
   assert.deepEqual([b.width, b.height], [320, 180]);
@@ -166,7 +168,7 @@ test('install --apk <file>: plain adb on this computer, no docker, no build', as
   assert.ok(!existsSync(join(w.ctx.distDir, 'banner.png')));
 });
 
-test('install --apk latest: downloads the CI build, then plain adb', async () => {
+test('install --apk latest: downloads the newest release, then plain adb', async () => {
   const w = world({ opts: { apk: 'latest' } });
   await install(w.ctx);
   assert.deepEqual(w.downloads, [LATEST]);
@@ -202,6 +204,12 @@ test('install --apk: unauthorized → ask the person to Allow', async () => {
 test('install --apk: an app signed with another key → explain, never uninstall', async () => {
   const w = world({ installErr: 'Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: signatures do not match]', opts: { apk: 'latest' } });
   await assert.rejects(install(w.ctx), (e) => e.who === 'human' && /different signing key/.test(e.message));
+  assert.equal(adbCalls(w).some((c) => c.includes('uninstall')), false);
+});
+
+test('install --apk: the device has a newer build → say so, never uninstall', async () => {
+  const w = world({ installErr: 'Failure [INSTALL_FAILED_VERSION_DOWNGRADE: Downgrade detected]', opts: { apk: 'latest' } });
+  await assert.rejects(install(w.ctx), (e) => e.who === 'human' && /newer/.test(e.message));
   assert.equal(adbCalls(w).some((c) => c.includes('uninstall')), false);
 });
 

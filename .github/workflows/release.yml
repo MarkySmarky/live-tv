@@ -1,8 +1,14 @@
 name: release
 
-# Publishes the version in app/js/config.js as a GitHub release, with its part of CHANGELOG.md. Only when the owner starts
-# it: Actions → release → Run workflow, or `gh workflow run release`. How to prepare one: CONTRIBUTING.md.
+# On every merge to main: builds LiveTV.apk (Android) and LiveTV.ipk (LG) once, then
+#   - when the app's version isn't released yet, publishes it: v<version>, with both packages and its part of CHANGELOG.md.
+#     All or nothing: no release without a package or without notes. A version that is out is never changed.
+#   - always replaces the packages in the `latest` prerelease: the preview, with what is under Unreleased.
+# So merging a pull request that raises the version releases it (how to make one: CONTRIBUTING.md). Something failed? Run it
+# again: Actions → release → Run workflow. No channel list is built or published here.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -11,11 +17,10 @@ permissions:
 concurrency: release
 
 jobs:
-  release:
-    if: github.ref == 'refs/heads/main'
+  # Needs the repo secrets ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PWD: the same key as ~/.livetv/android/, so these
+  # builds and the owner's local installs update each other.
+  apk:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write # makes the tag and the release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -23,13 +28,115 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - name: Publish
+          cache: npm
+      - name: Check the signing secrets
         env:
-          GH_TOKEN: ${{ github.token }}
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          PWD_: ${{ secrets.ANDROID_KEYSTORE_PWD }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$PWD_" ]; then
+            echo "::error::set ANDROID_KEYSTORE_B64/ANDROID_KEYSTORE_PWD (see platforms/android/AGENTS.md)"; exit 1
+          fi
+      - run: npm ci
+      - name: Build the app
+        run: |
+          npm run build -- android
+          if [ -e dist/android/data ]; then echo "::error::dist/android/data exists (a channel list must not be packaged)"; exit 1; fi
+          # Same banner/icon as platforms/android/installer.mjs.
+          node --input-type=module -e "
+            import sharp from 'sharp';
+            const I = 'assets/icon-400.png';
+            await sharp(I).resize(320, 180, { fit: 'contain', background: '#000000' }).png().toFile('dist/android/banner.png');
+            await sharp(I).resize(192, 192).png().toFile('dist/android/icon.png');"
+      - name: Package and sign the APK
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          PWD_: ${{ secrets.ANDROID_KEYSTORE_PWD }}
+        run: |
+          STATE="$RUNNER_TEMP/android-state"
+          mkdir -p "$STATE"; chmod 700 "$STATE"
+          (umask 077; printf '%s' "$KS" | base64 -d > "$STATE/release.keystore"; printf '%s' "$PWD_" > "$STATE/keystore.pwd")
+          chmod 600 "$STATE/release.keystore" "$STATE/keystore.pwd"
+          IMAGE="$(node --input-type=module -e "import('./platforms/android/container.mjs').then(m=>console.log(m.IMAGE))")"
+          docker run --rm --platform linux/amd64 \
+            -v "$PWD/dist/android:/app:ro" -v "$PWD/platforms/android/java:/java:ro" \
+            -v "$STATE:/state" -v "$PWD/platforms/android/container.sh:/livetv/container.sh:ro" \
+            -e PACKAGE_ONLY=1 -e VERSION_CODE="$(( $(date +%s) / 60 - 29453760 ))" \
+            -e VERSION_NAME="$(node scripts/release-notes.mjs --version)" \
+            "$IMAGE" bash /livetv/container.sh
+          cp "$STATE/LiveTV.apk" LiveTV.apk
+          rm -rf "$STATE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk
+          path: LiveTV.apk
+          if-no-files-found: error
+
+  # LG packages aren't signed, so there is no key to keep. LG's tools have known vulnerabilities (SECURITY.md): they run in
+  # a job that may only read, and the job that may write runs none of them.
+  ipk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Build the app
+        run: |
+          npm run build -- lg
+          if [ -e dist/lg/data ]; then echo "::error::dist/lg/data exists (a channel list must not be packaged)"; exit 1; fi
+      # The version is the one in platforms/lg/installer.mjs (npm test checks).
+      - name: Package it with LG's tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/lg-tools" --ignore-scripts --save-exact @webos-tools/cli@3.2.6
+          mkdir -p "$RUNNER_TEMP/ipk"
+          "$RUNNER_TEMP/lg-tools/node_modules/.bin/ares-package" dist/lg -o "$RUNNER_TEMP/ipk" --no-minify
+          mv "$RUNNER_TEMP"/ipk/com.family.livetv_*_all.ipk LiveTV.ipk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ipk
+          path: LiveTV.ipk
+          if-no-files-found: error
+
+  publish:
+    needs: [apk, ipk]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read # reads the packages the other jobs made
+      contents: write # makes the tag and the release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Fetch the packages
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name apk
+          gh run download "$GITHUB_RUN_ID" --name ipk
+      - name: Publish the version, if it isn't out yet
         run: |
           VERSION="$(node scripts/release-notes.mjs --version)"
           node scripts/release-notes.mjs > "$RUNNER_TEMP/notes.md"
-          if gh release view "v$VERSION" >/dev/null 2>&1; then
-            echo "::error::v$VERSION is already released: raise the version first (see CONTRIBUTING.md)"; exit 1
+          if gh api "repos/$GH_REPO/releases/tags/v$VERSION" --silent 2>"$RUNNER_TEMP/err"; then
+            echo "::notice::v$VERSION is already out: only the preview is refreshed"
+          elif grep -q 'HTTP 404' "$RUNNER_TEMP/err"; then
+            gh release create "v$VERSION" LiveTV.apk LiveTV.ipk --target "$GITHUB_SHA" --latest \
+              --title "Live TV $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            cat "$RUNNER_TEMP/err"; echo "::error::could not ask GitHub whether v$VERSION is out"; exit 1
           fi
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Live TV $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+      - name: Refresh the preview
+        run: |
+          TITLE="Preview: after $(node scripts/release-notes.mjs --version)"
+          node scripts/release-notes.mjs --preview > "$RUNNER_TEMP/preview.md"
+          gh release view latest >/dev/null 2>&1 || gh release create latest --prerelease --title "$TITLE" --notes-file "$RUNNER_TEMP/preview.md"
+          gh release upload latest LiveTV.apk LiveTV.ipk --clobber
+          gh release edit latest --prerelease --title "$TITLE" --notes-file "$RUNNER_TEMP/preview.md"

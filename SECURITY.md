@@ -10,7 +10,8 @@ as an advisory, with your name if you want it there.
 
 ## Which versions get fixes
 
-Only the newest: `main`, and the Android APK and LG package built from it. Updating is the same command as installing, and keeps
+Only the newest: `main`, and [the newest release](https://github.com/MarkySmarky/live-tv/releases/latest) with its Android APK
+and LG package. A fix goes out as a release of its own. Updating is the same command as installing, and keeps
 your favorites.
 
 ## What to know

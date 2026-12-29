@@ -66,9 +66,14 @@ test('AGENTS.md starts agents on the install playbook', () => {
 });
 
 test('the ready-made LG package is in the guide by hand, and the README says webOS 4 is experimental', () => {
-  assert.ok(read('docs/install.md').includes('https://github.com/MarkySmarky/live-tv/releases/download/latest/LiveTV.ipk'));
+  assert.ok(read('docs/install.md').includes('https://github.com/MarkySmarky/live-tv/releases/latest/download/LiveTV.ipk'));
   assert.match(README, /^\| LG \|.*webOS 4.*experimental/m);
   assert.equal(readBrand('lg').minVersion, '4.0');
+});
+
+test('the guides send people to the newest numbered release, not to the preview', () => {
+  assert.ok(read('docs/install.md').includes('https://github.com/MarkySmarky/live-tv/releases/latest/download/LiveTV.apk'));
+  for (const doc of [README, read('docs/install.md')]) assert.doesNotMatch(doc, /releases\/download\/latest/);
 });
 
 test('the README leads to the ready-made packages, for people without an agent', () => {

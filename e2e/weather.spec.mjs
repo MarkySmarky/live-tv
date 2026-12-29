@@ -70,6 +70,7 @@ for (const [h12, times] of [[false, ['11:1', '20:44']], [true, ['1:1<small> PM</
       return document.querySelector('#weather').getBoundingClientRect().left;
     }), times);
     expect(lefts[0]).toBe(lefts[1]);
+    expect(await page.evaluate(() => document.getElementById('clock').offsetHeight)).toBe(56);   // AM and PM don't push the date down
   });
 }
 

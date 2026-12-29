@@ -248,7 +248,7 @@ for (const [w, h] of [[3840, 2160], [1280, 720], [2560, 1080], [1920, 720], [128
       expect(await page.evaluate(() => [document.documentElement.hasAttribute('data-shape'), getComputedStyle(document.getElementById('video')).objectFit]))
         .toEqual(ordinary ? [false, 'contain'] : [true, 'cover']);
       for (const sel of ['#top', '.full-info', '.full .focused', '#hints .hint:last-child']) {   // and nothing on it is cut off
-        for (const n of Object.values(await past(sel))) expect(n, sel).toBeGreaterThan(8);
+        await expect.poll(async () => Math.min(...Object.values(await past(sel))), sel).toBeGreaterThan(8);   // once it stands still
       }
       await page.evaluate(() => App.ctx.openCountries());
       const menu = await past('#menu'), hints = await past('#hints');

@@ -33,7 +33,8 @@ only you can do on the TV, such as turning on Developer Mode.
 
 The computer also needs [Node.js](https://nodejs.org) 22+. Rather do it yourself? [Install by hand](docs/install.md).
 
-**No agent and no commands?** Install the ready-made package, rebuilt on every merge: on [LG](docs/install.md#with-an-app-no-commands)
+**No agent and no commands?** Install the ready-made package of the
+[newest release](https://github.com/MarkySmarky/live-tv/releases/latest): on [LG](docs/install.md#with-an-app-no-commands)
 with a free app on a computer, on [Android](docs/install.md#without-a-computer) with no computer at all. Neither needs Node.js.
 
 Another TV? Your agent can [add its brand](platforms/AGENTS.md#adding-a-tv-brand), if the TV can install apps from a computer.
