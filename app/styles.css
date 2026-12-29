@@ -662,14 +662,15 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 #clock small { font-size: 0.4em; color: var(--t5); }
 /* 2px up: letters stand low in their lines, and it is the letters that must be level with the title and the menu's icon. */
 #top.big { top: 48px; }
-/* An LG's digits differ in width: the margin keeps the date the widest, so the weather doesn't shift with the minutes. */
+/* An LG's digits differ in width. This margin and #date's least width keep the time from setting the column's, so the weather stays still. */
 .big > div > #clock { font-size: 48px; line-height: 56px; margin-right: -6px; }
 .big #clock small { margin-right: 6px; }
 #top.cards ~ #hints, #top.big ~ #hints { padding-left: 160px; }  /* the hints start where the cards do */
 
 /* The date under the time, and the weather (weather.js) left of it: the same two lines, with a thin line in the middle. */
-#date { display: none; font-size: 26px; line-height: 32px; color: var(--soft); }
+#date { display: none; min-width: 123px; font-size: 26px; line-height: 32px; color: var(--soft); }
 .big > div > #date { display: block; }
+#date.h12 { min-width: 160px; }  /* room for AM and PM */
 #weather { position: relative; height: 88px; margin-right: 44px; padding-right: 46px; display: flex; align-items: center; color: var(--clock); }
 #weather::after { content: ''; position: absolute; right: 0; top: 12px; width: 2px; height: 69px; background: rgba(var(--ink), 0.18); }
 #weather > .icon { width: 52px; height: 52px; margin-right: 16px; }
