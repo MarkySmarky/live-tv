@@ -791,6 +791,46 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .stage .stage-channels .badge.off { left: 8px; right: 8px; bottom: 8px; text-align: center; font-size: 16px; }
 #clock.stage-clock ~ #hints { padding-left: 90px; }
 
+/* ---------- Home as a TV: the picture everywhere (screens/full.js) ---------- */
+.full { --left: 90px; color: var(--text); }
+.full.beside { --left: 160px; }
+.full .pstate { position: absolute; }
+.full .pstate.idle, .full .pstate.tuning, .full .pstate.offair { background: radial-gradient(1300px 900px at 70% 28%, rgba(var(--light), 0.3), rgba(var(--light), 0)), var(--night); }
+.full .pstate:not(.radio) .plate { width: 480px; height: 270px; border-radius: 30px; animation: none; }
+.full .pstate .mid { left: 700px; top: 200px; width: 1130px; height: 420px; justify-content: flex-start; }  /* the logo stands still from state to state */
+.full.over .pstate::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--fade); }  /* over the picture, so that every word on it can be read */
+.full-info { position: absolute; left: var(--left); bottom: 394px; width: 1660px; }
+.home > .full-info { position: absolute; }
+.full-info .title { display: flex; align-items: center; font-size: 104px; font-weight: 800; letter-spacing: -3px; line-height: 116px; }
+.full-info .title span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.full-info .sub, .full-info .times { font-size: 26px; color: var(--t2); }
+.full-info.has-guide { padding-bottom: 104px; }  /* kept free before the programme comes: the name doesn't jump */
+.full-info.has-guide .sub, .full.noshow .onnow, .full-info .next + .next { display: none; }
+.noshow .full-info { padding: 0; }
+.full-info .onnow { position: absolute; left: 0; bottom: 0; width: 100%; height: 96px; display: flex; flex-wrap: wrap; align-items: center; }
+.full-info .now { width: 100%; justify-content: flex-start; }
+.full-info .now .show { font-size: 36px; font-weight: 600; }
+.full-info .prog { width: 320px; margin: 0 24px 0 0; }
+.full-info .next { width: auto; }
+.full .rows { top: 710px; height: 370px; }
+.full .rows-inner { padding-bottom: 60px; }
+.full .row { height: 318px; margin: 0; padding: 0 0 0 var(--left); border: 0; border-radius: 0; background: none; overflow: visible; }
+.full .row h2 { font-size: 26px; font-weight: 600; letter-spacing: 0; text-transform: none; height: 40px; line-height: 40px; margin: 0; color: var(--text); }
+.full .track { padding: 20px 90px 0 0; }
+.full .row.channels .track .tile.card { width: 260px; }
+.full .row.channels .tile.card .art, .full .row.channels .tile.action { height: 146px; }
+.full .row.channels .tile.card .name, .full .row.channels .tile.card .where { display: none; }  /* the big name says it */
+.full .tile.card .badge.off { top: 106px; }
+.full .browse .track { margin-left: -23px; }
+.menu-open .full .rows, .menu-open .full .full-info { visibility: hidden; }
+.menu.away:not(.open) { width: 30px; opacity: 0; }
+.menu.away:not(.open) .mi { pointer-events: none; }
+#clock.full { right: 90px; }
+#clock.over { color: var(--clock); }
+#clock.full ~ #hints { padding: 0 90px; justify-content: flex-end; background: none; border: 0; }
+.full ~ #hints .hint:last-child { margin: 0; }
+#clock.full ~ #weather:not(.panel) { right: 90px; }
+
 /* Settings: Animations off (what says "working" still turns), Button hints off. */
 .still *, .still *::before, .still *::after { transition: none !important; animation: none !important; }
 .still .spinner { animation: spin 0.8s linear infinite !important; }

@@ -149,15 +149,22 @@
     return !!st;
   };
 
+  // sound, silent or off. Silent radio is no preview.
+  GuidePanel.prototype.how = function (ch) {
+    var how = this.ctx.store.choice('preview');
+    if (how !== 'off' && this.silent) how = 'silent';
+    return ch.r && how === 'silent' ? 'off' : how;
+  };
+
   GuidePanel.prototype.startPreview = function () {
-    var ch = this.current(), self = this, tuner = this.ctx.tuner, preview = this.ctx.store.choice('preview');
+    var ch = this.current(), self = this, tuner = this.ctx.tuner, how;
     if (!ch || this.held()) return;
-    if (ch.r && (preview === 'silent' || this.silent)) preview = 'off';   // silent radio is no preview
+    how = this.how(ch);
     clearTimeout(this.timer);
-    if (preview === 'off') { this.previewing = null; tuner.stop(); return; }  // back from the player: its sound ends here
+    if (how === 'off') { this.previewing = null; tuner.stop(); this.showState({ type: 'idle', channel: ch }); return; }  // back from the player: its sound ends here
     this.previewing = ch.id;
-    tuner.place(this.spot || PREVIEW);
-    tuner.setMuted(this.silent || preview === 'silent');
+    tuner.place(this.spot === undefined ? PREVIEW : this.spot);
+    tuner.setMuted(how === 'silent');
     tuner.tune(ch, function (st) { self.onState(ch, st); });
   };
 

@@ -21,7 +21,7 @@
     hi.appendChild(this.date);
     this.header.appendChild(hi);
     this.el.appendChild(this.header);
-    this.timer = null;
+    this.ticker = null;
     this.warmTimer = null;
     this.follow = false;   // watching from Home: come back to the channel it ended on
     this.rows = null;      // built by onShow
@@ -166,17 +166,17 @@
   };
 
   Home.prototype.onHide = function () {
-    clearInterval(this.timer);
+    clearInterval(this.ticker);
     clearTimeout(this.warmTimer);
-    this.timer = null;
+    this.ticker = null;
     this.editing = false;
   };
   Home.prototype.destroy = Home.prototype.onHide;
 
   Home.prototype.onShow = function () {
     var self = this;
-    clearInterval(this.timer);
-    this.timer = setInterval(function () {
+    clearInterval(this.ticker);
+    this.ticker = setInterval(function () {
       self.tick();
     }, 10000);
     // Making every tile again costs the TV a freeze: only when something Home shows has changed.

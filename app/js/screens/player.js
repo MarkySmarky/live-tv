@@ -6,12 +6,13 @@
   var CARDS_MS = 250; // the focus rests this long before its programme cards are drawn (slow on a TV)
   var ZAP_MS = 300; // CH+/CH- pressed again within this: skip along, tune where it stops
 
-  function Player(ctx, list, index, onReturn) {
+  function Player(ctx, list, index, onReturn, home) {
     var self = this;
     this.ctx = ctx;
     this.list = list;
     this.index = index;
-    this.onReturn = onReturn || null;   // set when opened from a guide list
+    this.onReturn = onReturn || null;   // set when the screen below takes the stream back
+    this.home = home;                   // Home is below it, not a list
     this.fullscreen = true;             // no side menu here
     this.unit = 'channel';
     this.st = { type: 'idle' };
@@ -86,7 +87,7 @@
       this.buttons = [];
       if (next) this.buttons.push(['Next ' + this.unit + ': ' + next.n, function () { self.zap(1); }]);
       this.buttons.push(['Try again', function () { self.ctx.tuner.stop(); self.start(); }]);
-      this.buttons.push([this.onReturn ? 'Back to list' : 'Back to Home', function () { self.ctx.back(); }]);
+      this.buttons.push([this.home ? 'Back to Home' : 'Back to list', function () { self.ctx.back(); }]);
       this.buttons.forEach(function (bt, i) {
         var e = UI.el('div', 'obtn', bt[0]);
         e.addEventListener('mouseenter', function () { self.focusButton(i); });

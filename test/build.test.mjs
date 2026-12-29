@@ -27,13 +27,14 @@ test('the notes for coding agents stay out of the package', () => {
   assert.deepEqual(readdirSync(out, { recursive: true }).filter((f) => f.endsWith('.md')), []);
 });
 
-test('the package has no comment lines, and is otherwise the same code', () => {
+test('the package has no comment lines and no indents, and is otherwise the same code', () => {
   const out = build('browser', { outDir: join(tmp(), 'browser') });
   const files = readdirSync(repo('app/'), { recursive: true }).map(String);
   const tokens = (text) => Array.from(tokenizer(text, { ecmaVersion: 2017 }), (t) => [t.type.label, t.value && t.value.pattern || t.value]);
   for (const f of files.filter((x) => x.endsWith('.js'))) {
     const was = readFileSync(repo('app/' + f), 'utf8'), is = readFileSync(join(out, f), 'utf8');
     assert.doesNotMatch(is, /^\s*\/\//m, f);
+    assert.doesNotMatch(is, /^ /m, f);
     assert.deepEqual(tokens(is), tokens(was), f);
   }
   const bare = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim();

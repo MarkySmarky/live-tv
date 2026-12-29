@@ -1,0 +1,231 @@
+// Home as a TV: the focused channel plays across the whole screen, one row of channels low over it (js/screens/full.js).
+import { test, expect, press, station, radioBrowser } from './fixtures.mjs';
+
+const USED = { settings: { autoPinned: 'IL' }, pins: [{ type: 'country', id: 'IL' }], favorites: ['kan.il', 'f24.fr'], recent: ['tv.br'] };
+const name = (page) => page.locator('.full:visible .full-info .title > span').first();
+const src = (page) => page.evaluate(() => document.getElementById('video').getAttribute('src') || '');
+const muted = (page) => page.evaluate(() => document.getElementById('video').muted);
+const played = (page) => page.evaluate(() => window.__played.length);
+const state = (page) => page.locator('.full .pstate');
+const focused = (page) => page.locator('.screen:visible .focused');
+const setting = (page, text) => page.locator('.setting', { has: page.locator('.sname', { hasText: new RegExp('^' + text + '$') }) });
+const lightness = (rgb) => { const [r, g, b] = rgb.match(/[\d.]+/g).map(Number); return (r + g + b) / 3; };
+const colour = (page, sel) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).color);
+
+async function open(page, saved = {}) {
+  await page.addInitScript((d) => { if (!localStorage.getItem('livetv.v1')) localStorage.setItem('livetv.v1', JSON.stringify(d)); },
+    { ...USED, ...saved, settings: { ...USED.settings, ...saved.settings } });
+  await page.goto('/');
+  await expect(page.locator('.home .focused')).toHaveCount(1);
+}
+
+test('the channel watched last plays silently across the whole screen, with one row of channels low over it', async ({ page }) => {
+  await open(page);
+  await expect(name(page)).toHaveText('Brasil TV');
+  await expect(state(page)).toHaveClass(/playing/);
+  expect(await src(page)).toContain('br-ok');
+  expect(await muted(page)).toBe(true);
+  expect(await page.locator('#video').boundingBox()).toEqual({ x: 0, y: 0, width: 1920, height: 1080 });
+  const cards = await page.locator('.full .tile.card').evaluateAll((all) => all.filter((t) => {
+    const r = t.getBoundingClientRect(), box = document.querySelector('.full .rows').getBoundingClientRect();
+    return r.top < box.bottom && r.bottom > box.top;
+  }).map((t) => t.getBoundingClientRect().top));
+  expect(cards.length).toBe(1);                              // Recent, and nothing of Favorites
+  expect(cards[0]).toBeGreaterThan(700);
+});
+
+test('Right changes the name at once and the picture after a rest; Browse keeps the picture', async ({ page }) => {
+  await open(page, { recent: [] });
+  await expect(name(page)).toHaveText('Kan 11');
+  await expect.poll(() => src(page)).toContain('kan-ok');
+  await press(page, 'ArrowRight');
+  await expect(name(page)).toHaveText('France 24');
+  await expect.poll(() => src(page)).toContain('f24-ok');
+  const n = await played(page);
+  await press(page, 'ArrowDown');
+  await expect(focused(page)).toContainText('Israel');
+  await page.waitForTimeout(900);
+  await expect(name(page)).toHaveText('France 24');
+  expect(await played(page)).toBe(n);
+});
+
+test('the title of the next row shows below, and each row stands in the same place', async ({ page }) => {
+  await open(page);
+  const top = () => page.locator('.full .row', { has: page.locator('.focused') }).evaluate((r) => new Promise((done) => setTimeout(() => done(Math.round(r.getBoundingClientRect().top)), 250)));
+  const hint = page.locator('.full .row h2');
+  const at = await top();
+  await expect(hint.nth(2)).toBeInViewport({ ratio: 1 });    // Browse, under Recent
+  await press(page, 'ArrowUp');
+  expect(await top()).toBe(at);
+  await press(page, 'ArrowDown', 'ArrowDown');
+  expect(await top()).toBe(at);
+});
+
+test('OK opens the channel with sound without loading it again; Back is silent and just as quick', async ({ page }) => {
+  await open(page);
+  await expect(state(page)).toHaveClass(/playing/);
+  const n = await played(page);
+  await press(page, 'Enter');
+  await expect(page.locator('.player .state')).toHaveClass(/playing/);
+  expect(await muted(page)).toBe(false);
+  await press(page, 'Escape');
+  if (await page.locator('.player').count()) await press(page, 'Escape');   // the first one closed the bar
+  await expect(state(page)).toHaveClass(/playing/);
+  expect(await muted(page)).toBe(true);
+  expect(await played(page)).toBe(n);
+});
+
+test('after changing channel in full screen, Home is on the channel it ended on, still playing', async ({ page }) => {
+  await open(page, { recent: [] });
+  await press(page, 'Enter');
+  await expect(page.locator('.player .state')).toHaveClass(/playing/);
+  await press(page, 'PageUp');
+  await expect.poll(() => src(page)).toContain('i24-ok');
+  await expect(page.locator('.player .state')).toHaveClass(/playing/);
+  const n = await played(page);
+  await press(page, 'Escape', 'Escape');
+  await expect(name(page)).toHaveText('i24 News');
+  await expect(state(page)).toHaveClass(/playing/);
+  expect(await played(page)).toBe(n);
+});
+
+test('a channel that is off-air: its own words in full screen lead back to Home', async ({ page }) => {
+  await open(page, { recent: ['gone.il'] });
+  await expect(state(page)).toHaveClass(/offair/, { timeout: 15000 });
+  await expect(focused(page).locator('.badge.off')).toHaveText('May be off-air');
+  await press(page, 'Enter');
+  await expect(page.locator('.player .obtn')).toContainText(['Next channel', 'Try again', 'Back to Home'], { timeout: 15000 });
+});
+
+test('the menu waits off screen: Left at the start of a row opens it, and the row makes way', async ({ page }) => {
+  await open(page);
+  const menu = page.locator('#menu');
+  await expect(menu).toHaveCSS('opacity', '0');
+  await press(page, 'ArrowLeft');
+  await expect(menu).toHaveClass(/open/);
+  await expect(menu).toHaveCSS('opacity', '1');
+  await expect(page.locator('.full .rows')).toBeHidden();
+  await expect(name(page)).toBeHidden();
+  await press(page, 'ArrowRight');
+  await expect(page.locator('.full .rows')).toBeVisible();
+  await page.mouse.move(600, 500);                           // a pointer remote: the left edge of the screen
+  await page.mouse.move(6, 500);
+  await expect(menu).toHaveClass(/open/);
+});
+
+test('leaving for another screen stops the picture, and Back brings it back', async ({ page }) => {
+  await open(page);
+  await expect(state(page)).toHaveClass(/playing/);
+  for (const go of [() => App.ctx.goSection('settings'), () => App.ctx.openCountries()]) {
+    await page.evaluate(go);
+    expect(await src(page)).toBe('');
+    await expect(page.locator('#menu')).toHaveCSS('opacity', '1');
+    await press(page, 'Escape');
+    await expect.poll(() => src(page)).toContain('br-ok');
+    await expect(state(page)).toHaveClass(/playing/);
+  }
+});
+
+test('what is on now and next shows with the name', async ({ page }) => {
+  await open(page, { recent: [] });
+  await page.evaluate(() => {
+    const at = (m) => new Date(Date.now() + m * 60000).toISOString();
+    const list = [['Now Show', -30, 30], ['Next Show', 30, 60], ['Later Show', 60, 90]].map(([title, a, b]) => ({ title, since: at(a), till: at(b) }));
+    App.Epg.ids['f24.fr'] = 1;
+    App.Epg.lookup = (id, cb) => cb(id === 'f24.fr' ? App.Epg.nowNext(list, Date.now()) : null);
+  });
+  await press(page, 'ArrowRight');
+  const info = page.locator('.full-info');
+  await expect(info.locator('.now .show')).toHaveText('Now Show');
+  await expect(info.locator('.times')).toHaveText(/^\d\d:\d\d – \d\d:\d\d$/);
+  await expect(info.locator('.next .show').first()).toHaveText('Next Show');
+  const [text, rows] = [await info.locator('.onnow').boundingBox(), await page.locator('.full .rows').boundingBox()];
+  expect(text.y + text.height).toBeLessThanOrEqual(rows.y);
+  await page.evaluate(() => { App.ctx.store.setChoice('homeShow', 'off'); App.ctx.openCountries(); App.ctx.back(); });
+  await expect(info.locator('.onnow')).toBeHidden();
+});
+
+test('while a station plays there is no picture: Home says which one, and red stops it', async ({ page }) => {
+  await radioBrowser(page, (url) => url.endsWith('/servers') ? [{ name: 'a1.api.radio-browser.info' }] : url.includes('countrycode=IL') ? [station('Alef'), station('Bet')] : []);
+  await open(page);
+  await expect(state(page)).toHaveClass(/playing/);
+  await page.evaluate(() => App.ctx.goSection('radio'));
+  await expect(focused(page)).toContainText('Alef');
+  await press(page, 'Enter');
+  await expect(page.locator('.dial')).toHaveClass(/onair/);
+  await press(page, 'Escape', 'Escape');
+  await expect(page.locator('#radiobar')).toHaveClass(/playing/);
+  await expect(state(page)).toContainText('Radio is playing: Alef');
+  expect(await src(page)).toContain('Alef');
+  expect(await muted(page)).toBe(false);
+  await press(page, 'r');
+  await expect.poll(() => src(page)).toContain('br-ok');
+  expect(await muted(page)).toBe(true);
+});
+
+test('Settings: the picture still, with sound, the menu always there, and the Home with rows', async ({ page }) => {
+  await open(page);
+  await expect(state(page)).toHaveClass(/playing/);
+  const n = await played(page);
+  await page.evaluate(() => App.ctx.goSection('settings'));
+  await expect(setting(page, 'Home layout').locator('.sval')).toHaveText('Full picture');
+  await setting(page, 'Picture on Home').click();            // Automatic, Moving, Still
+  await setting(page, 'Picture on Home').click();
+  await expect(setting(page, 'Picture on Home').locator('.sval')).toHaveText('Still');
+  await setting(page, 'Sound on Home').click();
+  await setting(page, 'Side menu on Home').click();
+  await press(page, 'Escape');
+  await page.waitForTimeout(1000);
+  expect(await played(page)).toBe(n);                        // no picture is loaded
+  await expect(state(page).locator('.plate')).toBeVisible();
+  await expect(page.locator('#menu')).toHaveCSS('opacity', '1');
+  const strip = await page.locator('#menu').boundingBox(), row = await page.locator('.full .row h2').first().boundingBox();
+  expect(row.x).toBeGreaterThanOrEqual(strip.x + strip.width);
+
+  await page.evaluate(() => App.ctx.goSection('settings'));
+  await setting(page, 'Picture on Home').click();
+  await press(page, 'Escape');
+  await expect(state(page)).toHaveClass(/playing/);
+  expect(await muted(page)).toBe(false);
+
+  await page.evaluate(() => App.ctx.goSection('settings'));
+  await setting(page, 'Home layout').click();
+  await expect(setting(page, 'Picture on Home')).toHaveCount(0);   // only what this Home has
+  await press(page, 'Escape');
+  await expect(page.locator('.screen:visible h1')).toHaveText(/^Good /);
+  await expect(page.locator('.full')).toHaveCount(0);
+  expect(await src(page)).toBe('');
+  await expect(page.locator('#menu')).toHaveCSS('opacity', '1');
+});
+
+test('Signal keeps its own Home, and the setting says so', async ({ page }) => {
+  await open(page, { settings: { theme: 'signal' } });
+  await expect(page.locator('.stage')).toHaveCount(1);
+  await page.evaluate(() => App.ctx.goSection('settings'));
+  await expect(setting(page, 'Home layout').locator('.sval')).toHaveText('Set by Signal');
+  await setting(page, 'Home layout').click();
+  expect(await page.evaluate(() => App.ctx.store.choice('homeLayout'))).toBe('full');
+});
+
+test('Automatic: a TV that answers slowly while the picture plays gets a still one, and is told so', async ({ page }) => {
+  await open(page, { recent: [] });
+  await expect(state(page)).toHaveClass(/playing/);
+  await page.evaluate(() => { App.config.slowPress = 0; });  // as if every press took too long
+  for (let i = 0; i < 12; i++) await press(page, i % 2 ? 'ArrowUp' : 'ArrowDown');
+  await expect(page.locator('#toast')).toContainText('still picture');
+  await expect.poll(() => src(page)).toBe('');
+  await page.reload();
+  await expect(page.locator('.full .focused')).toHaveCount(1);
+  await page.waitForTimeout(1000);
+  expect(await src(page)).toBe('');
+  await page.evaluate(() => App.ctx.goSection('settings'));
+  await expect(setting(page, 'Picture on Home').locator('.sval')).toHaveText('Automatic (still on this TV)');
+});
+
+test('Daylight stays dark around the picture on Home, and is light with a still one', async ({ page }) => {
+  await open(page, { settings: { theme: 'daylight' } });
+  await expect(state(page)).toHaveClass(/playing/);
+  for (const sel of ['.full .title', '.full h2', '#clock', '#hints']) expect(lightness(await colour(page, sel)), sel).toBeGreaterThan(120);
+  await page.evaluate(() => { App.ctx.store.setChoice('homePicture', 'still'); App.ctx.openCountries(); App.ctx.back(); });
+  for (const sel of ['.full .title', '#clock', '#hints']) expect(lightness(await colour(page, sel)), sel).toBeLessThan(120);
+});

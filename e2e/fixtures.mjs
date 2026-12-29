@@ -76,7 +76,15 @@ export function mediaStub() {
 }
 
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  // The Home a test starts with: the app's own default, or 'rows' (Settings > Home layout) for what only that one has.
+  home: ['', { option: true }],
+  page: async ({ page, home }, use) => {
+    if (home) {
+      await page.addInitScript((layout) => window.addEventListener('DOMContentLoaded', () => {
+        const choice = App.Store.prototype.choice;
+        App.Store.prototype.choice = function (k) { return k === 'homeLayout' && !this.d.settings[k] ? layout : choice.call(this, k); };
+      }), home);
+    }
     await page.addInitScript(mediaStub);
     await page.addInitScript(() => {
       window.addEventListener('DOMContentLoaded', () => { App.config.startTimeout = 800; App.config.minChannels = 1; App.config.refreshDelayMs = 50; App.config.stuckMs = 1000; App.config.probeMs = 600; App.config.probedStartMs = 800; });

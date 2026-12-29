@@ -9,6 +9,9 @@
     barSeconds: 'How long the bar stays on screen after you change channel',
     chUp: 'CH- goes the other way',
     startOn: 'What you see first',
+    homeLayout: 'One channel across the whole screen, or rows of cards',
+    homePicture: 'Automatic stops it on a TV that gets slow',
+    homeShow: 'Under the name, when the channel has a guide',
     favorites: 'Channels you starred',
     recent: 'Channels you watched lately',
     browse: 'Countries and categories',
@@ -67,6 +70,20 @@
       } };
   };
 
+  // How Home looks: only what the Home in use has.
+  Settings.prototype.homeItems = function (theme) {
+    var self = this, store = this.ctx.store;
+    if (theme.stage) return [{ id: 'homeLayout', group: 'Home', name: 'Home layout', value: function () { return 'Set by ' + theme.name; },
+      ok: function () { UI.toast('The ' + theme.name + ' theme has its own Home'); } }];
+    var list = [this.choiceItem('Home', 'homeLayout', 'Home layout', { full: 'Full picture', rows: 'Rows' }, function () { self.build(); })];
+    if (store.choice('homeLayout') === 'rows') return list;
+    return list.concat(
+      this.choiceItem('Home', 'homePicture', 'Picture on Home', { auto: 'Automatic' + (store.setting('slowHome') ? ' (still on this TV)' : ''), live: 'Moving', still: 'Still' }),
+      this.choiceItem('Home', 'homeSound', 'Sound on Home', { off: 'Off', on: 'On' }),
+      this.choiceItem('Home', 'homeShow', 'What is on now', { on: 'Shown', off: 'Hidden' }),
+      this.choiceItem('Home', 'sideMenu', 'Side menu on Home', { hidden: 'Hidden until Left', shown: 'Always shown' }));
+  };
+
   // [{ id, group, name, value(), ok() }], group by group.
   Settings.prototype.makeItems = function () {
     var ctx = this.ctx, store = ctx.store, self = this, theme = App.Theme.find(store.choice('theme'));
@@ -88,7 +105,7 @@
       this.choiceItem('Watching', 'chUp', 'CH+ button goes to', { next: 'Next channel', previous: 'Previous channel' }),
 
       this.choiceItem('Start', 'startOn', 'When the app opens, show', { home: 'Home', last: 'Last channel', favorites: 'Favorites' })
-    ].concat(rows, [
+    ].concat(this.homeItems(theme), rows, [
       theme.noLight ? { id: 'light', group: 'Home', name: 'Background light', value: function () { return 'Off in ' + theme.name; },
         ok: function () { UI.toast('The ' + theme.name + ' theme has no background light'); } }
         : this.choiceItem('Home', 'light', 'Background light', { sun: 'Follows the sun', evening: 'Always evening', plain: 'Plain' }, ctx.tick),

@@ -24,10 +24,10 @@ export function readBrand(id, { root = REPO } = {}) {
   }
 }
 
-// Comments are for people who read the code: without the lines that hold nothing else, a TV has a sixth less to read
-// at every start. Only whole lines, so nothing else can change (test/build.test.mjs compares what is left).
+// Comments and indents are for people who read the code: without the lines that hold nothing else, and the spaces lines
+// start with, a TV has a fifth less to read at every start. Nothing else can change (test/build.test.mjs compares what is left).
 export function withoutComments(text, css) {
-  return text.replace(css ? /^[ \t]*\/\*(?:(?!\*\/)[\s\S])*\*\/[ \t]*\n/gm : /^[ \t]*\/\/.*\n/gm, '').replace(/\n{2,}/g, '\n');
+  return text.replace(css ? /^[ \t]*\/\*(?:(?!\*\/)[\s\S])*\*\/[ \t]*\n/gm : /^[ \t]*\/\/.*\n/gm, '').replace(/\n\s+/g, '\n');
 }
 
 export function build(id, { outDir, root = REPO, speed = false } = {}) {
