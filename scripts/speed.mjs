@@ -112,7 +112,7 @@ export function table(results) {
     rows.push([`${name}: press, usual / slowest (ms)`, ...cell((s) => `${s.usual} / ${s.slowest}`)], [`${name}: frames a second / longest stop (ms)`, ...cell((s) => `${s.fps} / ${s.stop}`)]);
   }
   rows.push(['Channel starts, usual / slowest (ms)', ...results.map((r) => `${r.channels.usual} / ${r.channels.slowest}`)]);
-  return rows.map(([a, ...b]) => a.padEnd(48) + b.map((x) => String(x).padStart(16)).join('')).join('\n');
+  return rows.map(([a, ...b]) => a.padEnd(48) + b.map((x) => '  ' + String(x).padStart(14)).join('')).join('\n');
 }
 
 // The versions to measure: baseline (a git ref) first, then this folder.

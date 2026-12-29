@@ -122,6 +122,7 @@
     if (ch.l) {
       var img = new Image();
       img.className = 'logo';
+      img.decoding = 'async';   // one far too large stopped an LG for half a second
       img.onload = function () { img.classList.add('loaded'); p.classList.add('has-logo'); };
       img.onerror = function () {
         // No bundled copy (preview, or a channel added since install): try the original once.
