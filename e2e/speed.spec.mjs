@@ -73,6 +73,13 @@ test('the tour presses through the app by itself, silent, and leaves everything 
   await expect(page.locator('.home')).toBeVisible();
 });
 
+test('the live part waits for a picture before each press', async ({ page }) => {
+  await page.evaluate(() => { App.ctx.tuner.state = { type: 'playing' }; });
+  const r = await page.evaluate(() => App.Speed.tour('live'));
+  expect(Object.keys(r.screens)).toEqual(['home']);
+  expect(r.screens.home.presses).toBe(8);
+});
+
 test('it draws nothing while a button is held: only afterwards', async ({ page }) => {
   await page.waitForTimeout(900);
   const changed = await page.evaluate(() => new Promise((done) => {

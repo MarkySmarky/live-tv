@@ -19,7 +19,7 @@ import { save, speedRun, table, tryRun, versionsFor } from './speed.mjs';
 import { brands as listBrands, readBrand, build as buildBrand } from './build.mjs';
 
 const REPO = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const USAGE = 'usage: tv find | doctor <brand> --tv <ip> | install <brand> --tv <ip> [--skip-catalog] [--speed] [--package-only] [--place home|shared] [--passphrase <code>] [--apk latest|<file>] [--port <n>] [--pair-port <n>] | speed <brand> --tv <ip> [--baseline <git ref>] [--try <ideas.json> --part <home|menu|countries|list|dial|player>] [--anyway] | remote <brand> --tv <ip> <key…>   [--json]';
+const USAGE = 'usage: tv find | doctor <brand> --tv <ip> | install <brand> --tv <ip> [--skip-catalog] [--speed] [--package-only] [--place home|shared] [--passphrase <code>] [--apk latest|<file>] [--port <n>] [--pair-port <n>] | speed <brand> --tv <ip> [--baseline <git ref>] [--try <ideas.json> --part <home|live|menu|countries|list|dial|player>] [--anyway] | remote <brand> --tv <ip> <key…>   [--json]';
 
 export function parseArgs(argv) {
   const opts = { json: false, place: '', skipCatalog: false, speed: false, baseline: '', try: '', part: '', anyway: false, tv: '', passphrase: '', apk: '', packageOnly: false, port: '', pairPort: '' };
