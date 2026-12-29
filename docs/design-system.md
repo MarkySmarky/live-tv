@@ -95,6 +95,10 @@ None now.
 The opening screen, the side menu and Home's cards don't animate by themselves: each made a TV draw the same thing many
 times while the person waited. Rows still slide to the focus.
 
+A list that scrolls keeps its layer (`will-change: transform`), and a tile that loses the focus shrinks above its neighbours
+(`UI.leave`, `.tile.left`). Without these, one press made webOS 4's engine repaint up to 12 times as much of the screen.
+On a 2020 LG (webOS 5) the two together took Countries from 40 to 57 frames a second; either one alone did little.
+
 Blur is never allowed, and neither is `backdrop-filter`. A blurred shadow is slow too: keep it off anything new that moves
 (not tested). Other filters only here:
 
