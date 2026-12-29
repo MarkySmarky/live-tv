@@ -257,8 +257,7 @@
     return t;
   }
 
-  // The focus leaves a tile of a Rows or a VirtualGrid (box). It shrinks above its neighbours (.left in styles.css) and stays
-  // there until the next one leaves: no timer. Under them, a slow TV would repaint every tile beside it.
+  // The focus leaves a tile of box: it shrinks above its neighbours (docs/design-system.md, Motion).
   function leave(box, tile) {
     if (!tile) return;
     if (box.left) box.left.classList.remove('left');
