@@ -1671,3 +1671,38 @@ test('smooth on a slow TV: lists keep their layer, and the card that loses the f
   await press(page, 'ArrowRight', 'ArrowLeft');
   expect(await page.locator('.screen:visible .cgrid .tile.left').count()).toBe(1);
 });
+
+// On a 2020 LG the box beside the list was drawn again for every row passed: 20 frames a second, and 59 without it.
+test('smooth on a slow TV: the box beside a list waits until the focus rests, and a logo there moves only while it connects', async ({ page }) => {
+  await page.evaluate(() => { App.ctx.openList('country', 'FR'); });
+  await expect(page.locator('.preview-info .title')).toBeVisible();
+  const drawn = await page.evaluate(async () => {
+    let times = 0;
+    new MutationObserver(() => times++).observe(document.querySelector('.screen:last-child .preview-info'), { childList: true });
+    for (let i = 0; i < 8; i++) {
+      const e = new Event('keydown', { bubbles: true, cancelable: true });
+      Object.defineProperty(e, 'keyCode', { value: i % 2 ? 38 : 40 });
+      document.dispatchEvent(e);
+      await new Promise((r) => setTimeout(r, 40));
+    }
+    const early = times;
+    await new Promise((r) => setTimeout(r, 200));
+    return [early, times];
+  });
+  expect(drawn).toEqual([0, 1]);
+  const moves = (cls) => page.evaluate((c) => {
+    const box = document.createElement('div');
+    box.className = 'pstate ' + c;
+    box.innerHTML = '<div class="plate mini lit"></div>';
+    document.body.appendChild(box);
+    const name = getComputedStyle(box.firstChild).animationName;
+    box.remove();
+    return name;
+  }, cls);
+  expect(await moves('idle')).toBe('none');
+  expect(await moves('tuning')).toBe('hold');
+});
+
+test('logos are decoded beside the drawing: one that is far too large does not stop the screen', async ({ page }) => {
+  expect(await page.evaluate(() => App.UI.plate({ id: 'a.b', n: 'A', l: 'https://logo.test/a.png' }).querySelector('.logo').decoding)).toBe('async');
+});
