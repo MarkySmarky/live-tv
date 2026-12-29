@@ -18,6 +18,7 @@ const LIMITS = {
   'slow frames while holding Down (ms)': 80,
   'switch theme (ms)': 80,
   'layouts per key press': 2.7,
+  'layouts when the menu opens': 2.7,
   'layouts per key press on Home': 1.3,
   'change channel to the next frame (ms)': 80,
   'layouts per channel change': 1.3,
@@ -131,13 +132,17 @@ test('moving through a long list', async ({ page }) => {
   expect(await position()).not.toBe(from);        // it really moved
 });
 
-// Layouts per press while act runs 20 times, one drawn frame each.
-async function layoutsPer(page, act) {
+async function layoutsIn(act) {
   const count = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'LayoutCount').value;
   await cdp.send('Performance.enable');
   const before = await count();
-  for (let i = 0; i < 20; i++) await drawn(page, act);
-  return (await count() - before) / 20;
+  await act();
+  return await count() - before;
+}
+
+// Layouts per press while act runs 20 times, one drawn frame each.
+async function layoutsPer(page, act) {
+  return await layoutsIn(async () => { for (let i = 0; i < 20; i++) await drawn(page, act); }) / 20;
 }
 
 test('moving around Home', async ({ page }) => {
@@ -154,6 +159,15 @@ test('moving around Home', async ({ page }) => {
   check('key press to the next frame (ms)', await medianOf(() => drawn(page, right)), 'Home');
   check('layouts per key press on Home', await layoutsPer(page, right));
   expect(await focused()).not.toBe(from);
+
+  // The menu opens in one go: growing it frame by frame laid it out and drew it each time.
+  await page.evaluate(() => { while (!document.querySelector('.menu.open')) window.__press(37, false); window.__press(39, false); });
+  await page.waitForTimeout(300);
+  check('layouts when the menu opens', await layoutsIn(async () => {
+    await page.evaluate(() => window.__press(37, false));
+    await page.waitForTimeout(300);
+  }));
+  await expect(page.locator('.menu.open')).toBeVisible();
 });
 
 test('changing channels in full screen', async ({ page }) => {

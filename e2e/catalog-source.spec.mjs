@@ -131,7 +131,7 @@ test('a remembered list from an older app version is rebuilt at launch, not show
   expect(asked.length).toBe(6);
 });
 
-test('the opening screen shows the name and a moving loader; the loader stops when it waits on the person', async ({ page }) => {
+test('the opening screen holds still; only a slow start shows a moving loader, until it waits on the person', async ({ page }) => {
   await page.route('**/data/catalog.json', (r) => r.fulfill({ status: 404, body: '' }));
   // Hold the download until the loader is checked, else it can fail first and stop the loader.
   let release;
@@ -140,10 +140,19 @@ test('the opening screen shows the name and a moving loader; the loader stops wh
   await page.goto('/');
   await expect(page.locator('#splash .splash-title')).toHaveText('Live TV');
   await expect(page.locator('body')).toHaveClass(/^sky-\w+$/);   // lit like Home, by the time of day
-  await expect(page.locator('#splash .splash-shine')).toBeVisible();   // the icon itself is the loader
+  await expect(page.locator('#splash .app-icon')).toBeVisible();
+  // Many moving things at once kept a TV busy while it had an app to start.
+  expect(await page.evaluate(() => document.getAnimations().map((a) => a.animationName).sort())).toEqual(['loadsweep', 'show']);
+  await expect(page.locator('#splash .loadbar')).toHaveCSS('opacity', '1');
   await expect(page.locator('#splash .splash-text')).toBeHidden();     // no status text while loading
   release();
   await expect(page.locator('#splash')).toContainText('Press OK to try again', { timeout: 10000 });
   await expect(page.locator('#splash .splash-text')).toBeVisible();
-  await expect(page.locator('#splash')).toHaveClass(/waiting/);        // shine and pulse stop
+  await expect(page.locator('#splash .loadbar')).toBeHidden();
+});
+
+test('the opening screen is gone the moment Home is there', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => document.querySelector('.home'));
+  expect(await page.evaluate(() => getComputedStyle(document.getElementById('splash')).display)).toBe('none');
 });

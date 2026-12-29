@@ -149,7 +149,7 @@ test("the app's icon wears the theme's colours, the same on the loading screen, 
   for (const t of THEMES.map((n) => n.toLowerCase())) {
     await page.evaluate((id) => { App.ctx.store.setChoice('theme', id); App.Theme.apply(id); App.ctx.goSection('settings'); App.ctx.goSection('home'); }, t);
     const all = await icons();
-    expect(all.map((i) => i.in), t).toEqual(expect.arrayContaining(['splash-glass', 'menu-logo'].concat(t === 'signal' ? ['screen'] : [])));
+    expect(all.map((i) => i.in), t).toEqual(expect.arrayContaining(['splash-logo', 'menu-logo'].concat(t === 'signal' ? ['screen'] : [])));
     expect(new Set(all.map((i) => i.colours)).size, t + ': every icon looks the same').toBe(1);
     looks.add(all[0].colours);
   }

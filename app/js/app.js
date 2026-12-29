@@ -372,11 +372,9 @@
       newestDate = data.updated;
       setCatalog(data);
       pinLocalCountry();
-      var splash = document.getElementById('splash');
-      splash.className = 'out';                      // fade away, then leave the page for good
-      setTimeout(function () { splash.style.display = 'none'; }, 450);
       var home = newHome();
       push(home);
+      document.getElementById('splash').style.display = 'none';   // no fade: Home is ready to use
       var last = ctx.catalog.listFor('recent');
       var open = ctx.store.choice('startOn');
       if (open === 'last' && last.length) home.play(last, 0);

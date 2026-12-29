@@ -7,6 +7,8 @@ updating needs something from you, **minor** for something new, **patch** for fi
 ## Unreleased
 
 **On the TV**
+- Faster: the opening screen holds still and is gone the moment Home is ready, the side menu opens at once, and moving around Home
+  draws much less.
 - Search finds a channel by its other names too, when the channel list has them.
 - Search finds shows on now or in the next hours, on the Israeli channels that have a TV guide.
 - Home and Radio: the title and the button hints start on the same line as the cards, as the clock ends where they end.
