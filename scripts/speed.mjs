@@ -22,9 +22,9 @@ export function buildRef(ref, brand, { speed = false } = {}) {
   } finally { git('worktree', 'remove', '--force', root); }
 }
 
-// What must be the same afterwards, and whether somebody is watching a channel or hearing a station. Works on any version of the app.
+// What must be the same afterwards, and whether somebody uses the TV: watches a channel, hears a station or has another app in front. Works on any version of the app.
 const KEPT = `(function () { var a = window.App && App.ctx, d = a && a.store.d;
-  return d ? { busy: !!document.querySelector('.player') || !!(a.bar && a.bar.on), favorites: d.favorites.length, pins: d.pins.length, settings: JSON.stringify(d.settings), home: JSON.stringify(d.home) } : null; })()`;
+  return d ? { busy: document.hidden || !!document.querySelector('.player') || !!(a.bar && a.bar.on), favorites: d.favorites.length, pins: d.pins.length, settings: JSON.stringify(d.settings), home: JSON.stringify(d.home) } : null; })()`;
 const READY = `(function () { return !!(window.App && App.Speed && App.Speed.ready()); })()`;
 
 async function until(tv, wait, expression) {
@@ -33,6 +33,15 @@ async function until(tv, wait, expression) {
     await wait(1000);
   }
   throw new Error('Live TV did not finish starting on the TV');
+}
+
+// What the person has now. Refuses when somebody uses the TV, or may do so: with Live TV closed, that can't be seen (anyway: the
+// person said it's free).
+async function freeTv(tv, anyway) {
+  const now = await tv.evaluate(KEPT, 30000, 4).catch(() => null);
+  if (!now && !anyway) throw Object.assign(new Error("Live TV isn't open on the TV, so somebody may be watching something else. Open it on Home, or ask them and add --anyway."), { who: 'human' });
+  if (now && now.busy) throw Object.assign(new Error('Somebody is watching or listening on this TV. Ask them, open Live TV on Home and stop the radio, then run this again.'), { who: 'human' });
+  return now;
 }
 
 // tv: { evaluate(expression, ms), reopen(), install(dir) }.
@@ -52,9 +61,8 @@ async function measure(tv, dir, { wait, log }) {
 
 // results: filled as it goes, so that a run that breaks off keeps what it measured.
 // versions: [{ name, build() → { dir, remove() } }], measured in this order. last: the normal app that stays on the TV.
-export async function speedRun(tv, versions, last, { wait, log, results = [] }) {
-  const before = await tv.evaluate(KEPT, 30000, 4).catch(() => null);   // null: not open
-  if (before && before.busy) throw Object.assign(new Error('Somebody is watching or listening on this TV. Ask them, go back to Home and stop the radio, then run this again.'), { who: 'human' });
+export async function speedRun(tv, versions, last, { wait, log, results = [], anyway }) {
+  const before = await freeTv(tv, anyway);
   let kept = before;
   try {
     for (const v of versions) {
@@ -73,8 +81,32 @@ export async function speedRun(tv, versions, last, { wait, log, results = [] }) 
   return results;
 }
 
+// Ideas tried on the TV without a build for each: ideas = [{ name, css, js }], next to the app as it is. part: one part of the tour.
+// Each starts from a fresh app. The browser's own record says what the time went to.
+export async function tryRun(tv, ideas, part, build, last, { wait, log, results = [], anyway }) {
+  await freeTv(tv, anyway);
+  try {
+    await tv.install(build().dir);
+    for (const idea of [{ name: 'as it is' }, ...ideas]) {
+      log(`Trying: ${idea.name}…`);
+      if (results.length) await tv.reopen();
+      await until(tv, wait, READY);
+      await wait(5000);
+      if (idea.css) await tv.evaluate(`(function () { var s = document.createElement('style'); s.textContent = ${JSON.stringify(idea.css)}; document.head.appendChild(s); })()`);
+      if (idea.js) await tv.evaluate(`(function () { ${idea.js} })()`);
+      const { value, work } = await tv.traced(`App.Speed.tour(${JSON.stringify(part)})`, 240000);
+      results.push({ version: idea.name, screens: value.screens, channels: value.channels, work: Object.fromEntries(Object.entries(work).slice(0, 25)) });
+    }
+  } finally {
+    log('Putting the normal app back…');
+    await tv.install(last().dir);
+  }
+  return results;
+}
+
 export function table(results) {
-  const rows = [['', ...results.map((r) => r.version)], ['Start after installing (ms)', ...results.map((r) => r.start.afterInstall)], ['Start, reopened (ms)', ...results.map((r) => r.start.usual)]];
+  const rows = [['', ...results.map((r) => r.version)]];
+  if (results[0].start) rows.push(['Start after installing (ms)', ...results.map((r) => r.start.afterInstall)], ['Start, reopened (ms)', ...results.map((r) => r.start.usual)]);
   for (const name of [...new Set(results.flatMap((r) => Object.keys(r.screens)))]) {
     const cell = (f) => results.map((r) => (r.screens[name] ? f(r.screens[name]) : '-'));
     rows.push([`${name}: press, usual / slowest (ms)`, ...cell((s) => `${s.usual} / ${s.slowest}`)], [`${name}: frames a second / longest stop (ms)`, ...cell((s) => `${s.fps} / ${s.stop}`)]);
