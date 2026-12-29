@@ -1638,3 +1638,24 @@ test('a pinned category shows its pin inside the badge', async ({ page }) => {
   const [b, i] = [await badge.boundingBox(), await badge.locator('svg').boundingBox()];
   expect(i.x >= b.x && i.x + i.width <= b.x + b.width && i.y >= b.y && i.y + i.height <= b.y + b.height).toBe(true);
 });
+
+// A slow TV repaints everything beside a card that shrinks under its neighbours, and a list whose layer comes and goes with
+// each scroll (measured in Chromium 53, webOS 4's engine: 146 screen tiles for one press on Countries, 12 like this).
+test('smooth on a slow TV: lists keep their layer, and the card that loses the focus shrinks above its neighbours', async ({ page }) => {
+  const kept = (sel) => page.evaluate((s) => getComputedStyle([...document.querySelectorAll('.screen')].filter((x) => x.offsetWidth).pop().querySelector(s)).willChange, sel);
+  const z = () => page.evaluate(() => [...document.querySelectorAll('.screen')].filter((x) => x.offsetWidth).pop()
+    .querySelectorAll('.tile.left').length + ':' + [...document.querySelectorAll('.tile.focused, .tile.left')].filter((t) => t.offsetWidth)
+    .map((t) => t.className.match(/focused|left/)[0] + ' ' + getComputedStyle(t).zIndex).sort().join());
+  expect(await kept('.rows-inner')).toBe('transform');
+  await press(page, 'ArrowRight');
+  expect(await z()).toBe('1:focused 2,left 1');
+  await press(page, 'ArrowRight', 'ArrowLeft');            // only the last one: it stays until the next move, no timer
+  expect(await z()).toBe('1:focused 2,left 1');
+  await page.evaluate(() => App.ctx.openCountries());
+  expect(await kept('.vgrid-inner')).toBe('transform');
+  await press(page, 'ArrowDown');                          // from "Yours & pinned" to A-Z
+  expect(await z()).toBe('1:focused 2,left 1');
+  await press(page, 'ArrowRight');
+  await press(page, 'ArrowRight', 'ArrowLeft');
+  expect(await page.locator('.screen:visible .cgrid .tile.left').count()).toBe(1);
+});

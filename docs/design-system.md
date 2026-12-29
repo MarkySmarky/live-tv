@@ -92,6 +92,9 @@ animation finishing. That setting stops everything in the stylesheet; a script t
 |---|---|---|---|
 | `app/styles.css` | `.menu` | `width` | The side menu opens over the page: one element, one short move, and nothing beside it is laid out again. |
 
+A list that scrolls keeps its layer (`will-change: transform`), and a tile that loses the focus shrinks above its neighbours
+(`UI.leave`, `.tile.left`). Without these, one press made webOS 4's engine repaint up to 12 times as much of the screen.
+
 Blur is never allowed, and neither is `backdrop-filter`. A blurred shadow is slow too: keep it off anything new that moves
 (not tested). Other filters only here:
 
