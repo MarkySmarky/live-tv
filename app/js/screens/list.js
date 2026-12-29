@@ -14,6 +14,7 @@
   // ----- Guide panel: numbered channel rows + a live preview of the focused one -----
   var PREVIEW = { left: 770, top: 170, width: 1120, height: 630 }; // screen px, the video's spot (.preview in styles.css)
   var LIST = { cols: 1, tileH: 92, rowGap: 8, colGap: 0, height: 844 };
+  var REST = 120; // ms without a move before the box beside the list follows
   var PAGE = 8; // rows per CH+/CH- page
 
   // p: the show that search found on this channel, told instead of the country.
@@ -80,22 +81,30 @@
   GuidePanel.prototype.refocus = function () { if (this.items.length) this.grid.refocus(); };
   GuidePanel.prototype.refreshRow = function (i) { this.grid.refreshTile(i); };
 
-  // Focus moved: drop the old preview at once, show the new channel's plate, tune after a rest.
+  // Focus moved: the old preview stops at once. The box follows when the focus rests: drawing it for every row passed
+  // took an LG from 59 frames a second to 20.
   GuidePanel.prototype.focusChanged = function () {
-    var ch = this.current();
+    var self = this, ch = this.current();
     clearTimeout(this.timer);
+    clearTimeout(this.warmTimer);
     if (!ch) return;
     if (this.previewing && this.previewing !== ch.id) this.hushPreview();
+    if (this.shown) this.timer = setTimeout(function () { self.rested(ch); }, REST);
+    else this.rested(ch);
+  };
+
+  // Show the channel's plate and name, and tune after a rest.
+  GuidePanel.prototype.rested = function (ch) {
+    this.shown = true;
     this.showInfo(ch);
     if (this.held()) return;
     if (this.previewing === ch.id) return;
     this.showState({ type: 'idle', channel: ch });
     var self = this, i = this.grid.index, items = this.items;
-    clearTimeout(this.warmTimer);
     this.warmTimer = setTimeout(function () {          // the focused channel and its neighbours
       if (self.ctx.warm) self.ctx.warm([items[i], items[i + 1], items[i - 1]]);
-    }, 150);
-    this.timer = setTimeout(function () { self.startPreview(); }, App.config.previewDelay || 750);
+    }, 150 - REST);
+    this.timer = setTimeout(function () { self.startPreview(); }, (App.config.previewDelay || 750) - REST);
   };
 
   GuidePanel.prototype.showInfo = function (ch) {
@@ -179,7 +188,9 @@
   GuidePanel.prototype.resumeAt = function (i) {
     if (!this.items.length) return;
     this.previewing = null;
+    this.shown = false;                                    // the box follows at once
     this.grid.setIndex(Math.max(0, Math.min(i, this.items.length - 1)));
+    if (!this.shown) this.rested(this.current());          // Signal's Home says nothing when the place is the same
     this.startPreview();
   };
 
