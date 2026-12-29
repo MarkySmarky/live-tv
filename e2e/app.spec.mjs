@@ -1069,8 +1069,8 @@ test('the clock is on every screen, level with the title, and gone in full scree
   await expect(clock).toHaveText(/^\d\d:\d\d$/);
   const hi = page.locator('.hero-hi'), card = await page.locator('.home .row').first().boundingBox(), hiBox = await hi.boundingBox();
   const date = await page.locator('#date').boundingBox();                          // under the clock, and level with the greeting together
-  expect(Math.abs(((await clock.boundingBox()).y + date.y + date.height) / 2 - await middle(hi))).toBeLessThan(2);
-  const box = await clock.boundingBox();
+  expect(Math.abs(((await clock.boundingBox()).y + date.y + date.height) / 2 - await middle(hi))).toBeLessThan(3);   // 2px up: the letters are level, not their boxes
+  const box = await page.locator('#top').boundingBox();
   expect(Math.abs(box.x + box.width - (card.x + card.width))).toBeLessThan(2);   // ends where the cards end
   expect((await page.locator('.home .rows').boundingBox()).y - (hiBox.y + hiBox.height)).toBeGreaterThan(30);   // the greeting keeps off the cards
   for (const s of ['search', 'favorites', 'countries', 'categories', 'settings']) {
