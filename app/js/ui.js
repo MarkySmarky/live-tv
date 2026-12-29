@@ -122,6 +122,7 @@
     if (ch.l) {
       var img = new Image();
       img.className = 'logo';
+      img.decoding = 'async';   // one far too large stopped an LG for half a second
       img.onload = function () { img.classList.add('loaded'); p.classList.add('has-logo'); };
       img.onerror = function () {
         // No bundled copy (preview, or a channel added since install): try the original once.
@@ -265,6 +266,15 @@
     return t;
   }
 
+  // The focus leaves a tile of box: it shrinks above its neighbours (docs/design-system.md, Motion).
+  function leave(box, tile) {
+    if (!tile) return;
+    if (box.left) box.left.classList.remove('left');
+    tile.classList.remove('focused');
+    tile.classList.add('left');
+    box.left = tile;
+  }
+
   // ---------- Rows: vertical list of horizontal carousels (home screen) ----------
   // rows: [{title, items: [{make(): Element, ok(), fav()}]}]
   function Rows(rows, onFocusChange) {
@@ -327,10 +337,7 @@
   };
 
   // The focus is elsewhere on the screen; focus(pos) brings it back.
-  Rows.prototype.blur = function () {
-    var old = this.pos && this.tracks[this.pos.r].children[this.pos.c];
-    if (old) old.classList.remove('focused');
-  };
+  Rows.prototype.blur = function () { if (this.pos) leave(this, this.tracks[this.pos.r].children[this.pos.c]); };
 
   Rows.prototype.unblur = function () { if (this.pos) this.tracks[this.pos.r].children[this.pos.c].classList.add('focused'); };
 
@@ -405,7 +412,7 @@
 
   VirtualGrid.prototype.setIndex = function (i) {
     if (i < 0 || i >= this.o.items.length) return;
-    if (this.live[this.index]) this.live[this.index].classList.remove('focused');
+    leave(this, this.live[this.index]);
     this.index = i;
     this.blurred = false;
     var rowH = this.rowH(), rowTop = Math.floor(i / this.o.cols) * rowH;
@@ -418,7 +425,7 @@
 
   VirtualGrid.prototype.blur = function () {
     this.blurred = true;  // focus is elsewhere on the screen: redrawn tiles stay plain
-    if (this.live[this.index]) this.live[this.index].classList.remove('focused');
+    leave(this, this.live[this.index]);
   };
   VirtualGrid.prototype.refocus = function () { this.setIndex(this.index < 0 ? 0 : this.index); };
 
@@ -480,6 +487,6 @@
   App.UI = {
     time: time, el: el, icon: icon, label: label, favBadge: favBadge, channelTile: channelTile, countryTile: countryTile, categoryTile: categoryTile,
     flagArt: flagArt, iconArt: iconArt, roundTile: roundTile,
-    actionTile: actionTile, plate: plate, stationPlate: stationPlate, disc: disc, waves: waves, where: where, flag: flag, title: title, spinner: spinner, loadbar: loadbar, flagUrl: flagUrl, logoSrc: logoSrc, initials: initials, Rows: Rows, VirtualGrid: VirtualGrid, toast: toast, hints: hints
+    actionTile: actionTile, plate: plate, stationPlate: stationPlate, disc: disc, waves: waves, where: where, flag: flag, title: title, spinner: spinner, loadbar: loadbar, flagUrl: flagUrl, logoSrc: logoSrc, initials: initials, Rows: Rows, VirtualGrid: VirtualGrid, leave: leave, toast: toast, hints: hints
   };
 })(window.App = window.App || {});

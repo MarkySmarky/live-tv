@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from '../scripts/build.mjs';
-import { evaluate } from '../scripts/devtools.mjs';
+import { evaluate, traced } from '../scripts/devtools.mjs';
 import { test, expect, station, radioBrowser } from './fixtures.mjs';
 
 test.beforeEach(async ({ page }) => {
@@ -61,7 +61,7 @@ test('the tour presses through the app by itself, silent, and leaves everything 
     setInterval(() => { if (!document.getElementById('video').muted && document.querySelector('.player')) window.__loud++; }, 50); });
   const before = await page.evaluate(() => JSON.stringify(App.ctx.store.d));
   const r = await page.evaluate(() => App.Speed.tour());
-  expect(Object.keys(r.screens).sort()).toEqual(['countries', 'dial', 'home', 'list', 'menu', 'player']);
+  expect(Object.keys(r.screens).sort()).toEqual(['countries', 'dial', 'home', 'list', 'list, held', 'menu', 'player']);
   for (const [name, s] of Object.entries(r.screens)) {
     expect(s.presses, name).toBeGreaterThan(3);
     expect(s.slowest, name).toBeGreaterThanOrEqual(s.usual);
@@ -71,6 +71,13 @@ test('the tour presses through the app by itself, silent, and leaves everything 
   expect(await page.evaluate(() => JSON.stringify(App.ctx.store.d))).toBe(before);
   expect(await page.evaluate(() => window.__loud)).toBe(0);
   await expect(page.locator('.home')).toBeVisible();
+});
+
+test('the live part waits for a picture before each press', async ({ page }) => {
+  await page.evaluate(() => { Object.defineProperty(App.ctx.tuner, 'state', { get: () => ({ type: 'playing' }), set() {} }); });   // whatever Home tunes to
+  const r = await page.evaluate(() => App.Speed.tour('live'));
+  expect(Object.keys(r.screens)).toEqual(['home']);
+  expect(r.screens.home.presses).toBe(8);
 });
 
 test('it draws nothing while a button is held: only afterwards', async ({ page }) => {
@@ -98,6 +105,9 @@ test('the numbers can be read from outside, through the browser\'s DevTools', as
     await page.goto(baseURL + '/com.family.livetv/');
     const base = `http://localhost:${port}`, match = 'com.family.livetv';
     expect(await evaluate(base, match, 'Promise.resolve({ title: document.title })')).toEqual({ title: 'Live TV' });
+    const { value, work } = await traced(base, match, 'new Promise(function (go) { document.body.textContent = "x"; setTimeout(function () { go(7); }, 200); })');
+    expect(value).toBe(7);
+    expect(work.Paint.times).toBeGreaterThan(0);
     await expect(evaluate(base, match, 'nothing.here')).rejects.toThrow(/On the TV: ReferenceError/);
     await expect(evaluate(base, 'another.app', '1', { tries: 1 })).rejects.toThrow(/not open/);
     await expect(evaluate(base, match, 'new Promise(function () {})', { timeout: 300 })).rejects.toThrow(/in time/);

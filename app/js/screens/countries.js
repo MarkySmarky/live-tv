@@ -73,7 +73,7 @@
     if (!this.mine.length) return;
     this.inMine = true;
     this.grid.blur();
-    if (this.mineEls[this.mi]) this.mineEls[this.mi].classList.remove('focused');
+    UI.leave(this, this.mineEls[this.mi]);
     this.mi = Math.max(0, i);
     this.mineEls[this.mi].classList.add('focused');
     this.track.style.transform = 'translateX(' + -Math.max(0, this.mi - COLS + 1) * 100 / COLS + '%)';
@@ -82,7 +82,7 @@
 
   Countries.prototype.focusGrid = function (i) {
     this.inMine = false;
-    if (this.mineEls[this.mi]) this.mineEls[this.mi].classList.remove('focused');
+    UI.leave(this, this.mineEls[this.mi]);
     this.grid.setIndex(i);
   };
 

@@ -17,7 +17,7 @@
     this.took = [];
   }
   var P = Full.prototype = Object.create(Home.prototype);
-  ['current', 'focusChanged', 'held', 'startPreview', 'stopPreview', 'hushPreview', 'onState', 'showState', 'stopButton',
+  ['current', 'focusChanged', 'rested', 'held', 'startPreview', 'stopPreview', 'hushPreview', 'onState', 'showState', 'stopButton',
     'stopRadio', 'radioChanged', 'showStation', 'showInfo'].forEach(function (k) { P[k] = Panel.prototype[k]; });
 
   P.still = function () {
@@ -65,7 +65,7 @@
     this.el.className = 'screen home' + this.look() + (store.choice('homeShow') === 'off' ? ' noshow' : '');
     this.showing = true;               // one change, however often the focus moves meanwhile
     Home.prototype.onShow.call(this);
-    this.showing = false;
+    this.showing = this.shown = false; // and the name comes at once
     ch = this.current();
     if (!ch) return;
     if (back || this.previewing === ch.id) { this.showInfo(ch); this.startPreview(); } else this.focusChanged();

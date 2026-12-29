@@ -8,21 +8,21 @@
 // Exit codes: 0 done · 2 waiting on the person at the TV (a "human" check failed) · 1 anything else.
 // Each brand's work is in platforms/<brand>/installer.mjs; the contract is in platforms/README.md.
 import { spawn } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import dgram from 'node:dgram';
 import net from 'node:net';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { evaluate } from './devtools.mjs';
-import { save, speedRun, table, versionsFor } from './speed.mjs';
+import { evaluate, traced } from './devtools.mjs';
+import { save, speedRun, table, tryRun, versionsFor } from './speed.mjs';
 import { brands as listBrands, readBrand, build as buildBrand } from './build.mjs';
 
 const REPO = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const USAGE = 'usage: tv find | doctor <brand> --tv <ip> | install <brand> --tv <ip> [--skip-catalog] [--speed] [--package-only] [--passphrase <code>] [--apk latest|<file>] [--port <n>] [--pair-port <n>] | speed <brand> --tv <ip> [--baseline <git ref>] | remote <brand> --tv <ip> <key…>   [--json]';
+const USAGE = 'usage: tv find | doctor <brand> --tv <ip> | install <brand> --tv <ip> [--skip-catalog] [--speed] [--package-only] [--passphrase <code>] [--apk latest|<file>] [--port <n>] [--pair-port <n>] | speed <brand> --tv <ip> [--baseline <git ref>] [--try <ideas.json> --part <home|live|menu|countries|list|dial|player>] [--anyway] | remote <brand> --tv <ip> <key…>   [--json]';
 
 export function parseArgs(argv) {
-  const opts = { json: false, skipCatalog: false, speed: false, baseline: '', tv: '', passphrase: '', apk: '', packageOnly: false, port: '', pairPort: '' };
+  const opts = { json: false, skipCatalog: false, speed: false, baseline: '', try: '', part: '', anyway: false, tv: '', passphrase: '', apk: '', packageOnly: false, port: '', pairPort: '' };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -30,6 +30,9 @@ export function parseArgs(argv) {
     else if (a === '--skip-catalog') opts.skipCatalog = true;
     else if (a === '--speed') opts.speed = true;
     else if (a === '--baseline') opts.baseline = argv[++i] || '';
+    else if (a === '--try') opts.try = argv[++i] || '';
+    else if (a === '--anyway') opts.anyway = true;
+    else if (a === '--part') opts.part = argv[++i] || '';
     else if (a === '--tv') opts.tv = argv[++i] || '';
     else if (a === '--passphrase') opts.passphrase = argv[++i] || '';
     else if (a === '--package-only') opts.packageOnly = true;
@@ -156,14 +159,19 @@ const freePort = () => new Promise((done, fail) => {
 });
 
 async function measureSpeed(inst, ctx, brand, say) {
+  const ideas = ctx.opts.try && JSON.parse(readFileSync(resolve(ctx.opts.try), 'utf8'));
   const page = await inst.inspect({ ...ctx, start }, await freePort()), results = [];
   try {
     const { list, last } = versionsFor(brand, ctx.opts.baseline);
-    await speedRun({
+    const tv = {
       evaluate: (expression, timeout, tries) => evaluate(page.base, page.match, expression, { timeout, tries }),
       reopen: () => inst.reopen(ctx),
+      traced: (expression, timeout) => traced(page.base, page.match, expression, { timeout }),
       install: (distDir) => inst.install({ ...ctx, distDir }),
-    }, list, last, { wait: (ms) => new Promise((r) => setTimeout(r, ms)), log: say, results });
+    };
+    const how = { wait: (ms) => new Promise((r) => setTimeout(r, ms)), log: say, results, anyway: ctx.opts.anyway };
+    if (ideas) await tryRun(tv, ideas, ctx.opts.part, list[0].build, last, how);
+    else await speedRun(tv, list, last, how);
     say('\n' + table(results));
     return { results, file: save(ctx.stateDir, results) };
   } catch (e) {

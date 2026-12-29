@@ -71,14 +71,14 @@
 
   // Before the app gets the press: from the button (its own time, when it has one) to the next picture on the screen.
   window.addEventListener('keydown', function (e) {
-    var t = now(), name = screenName();
+    var t = now(), name = screenName(), held = e.repeat ? ', held' : '';
     if (!name || !started) return;
     var waited = e.isTrusted && e.timeStamp > 0 ? t - e.timeStamp : 0;
     var from = waited > 0 && waited < 5000 ? t - waited : t;
     drawWhenQuiet();
     // In the next frame the app has had the press: one that opened the menu is the menu's.
     requestAnimationFrame(function () {
-      var s = statsOf(screenName() === 'menu' ? 'menu' : name);
+      var s = statsOf((screenName() === 'menu' ? 'menu' : name) + held);
       s.presses++;
       setTimeout(function () {
         s.times.push(now() - from);
@@ -117,7 +117,8 @@
   // The same presses every time, so that two versions can be compared: Home, the menu, countries, a long list with a held
   // button, the radio dial, and channels in full screen. Silent. What the person kept (favorites, recent, settings) is put back.
   var LEFT = 37, UP = 38, RIGHT = 39, DOWN = 40, STEP = 250;
-  function tour() {
+  // only: one part of it, by its name in `parts`.
+  function tour(only) {
     var ctx = App.ctx, store = ctx.store, kept = JSON.stringify(store.d), setMuted = ctx.tuner.setMuted, open = ctx.localCountry;
     if (touring || !started || !ctx.catalog) return Promise.reject(new Error('Live TV is still starting, or a tour is running'));
     touring = true;
@@ -137,7 +138,7 @@
     // Radio needs its list from the network: without it, there is no line for the dial.
     function dial() {
       ctx.show(new App.Screens.Stations(ctx, ctx.catalog.countryByCode[open]));
-      function there(n) { return screenName() === 'dial' ? presses(RIGHT, 10) : n && wait(500).then(function () { return there(n - 1); }); }
+      function there(n) { return screenName() === 'dial' ? presses(RIGHT, 20) : n && wait(500).then(function () { return there(n - 1); }); }
       return there(12);
     }
     function restore() {
@@ -147,23 +148,41 @@
       ctx.tuner.setMuted = setMuted;
       touring = false;
     }
+    // Only when asked for: along Home with a picture playing at each press, for a Home that has one.
+    function live(n) {
+      function playing(left) { return ctx.tuner.state.type === 'playing' || !left ? wait(1000) : wait(250).then(function () { return playing(left - 1); }); }
+      return n ? playing(40).then(function () { return presses(RIGHT, 1); }).then(function () { return live(n - 1); }) : Promise.resolve();
+    }
+    var parts = {
+      home: function () {
+        return presses(RIGHT, 8).then(function () { return presses(DOWN, 2); }).then(function () { return presses(UP, 2); });
+      },
+      menu: function () {
+        return toMenu(60)                                         // Home's own presses: back along the row
+          .then(function () { return presses(DOWN, 4); })
+          .then(function () { return presses(RIGHT, 1); });       // closes it
+      },
+      countries: function () {
+        ctx.openCountries();
+        return wait(800).then(function () { return presses(DOWN, 8); }).then(function () { ctx.back(); });
+      },
+      list: function () {
+        ctx.openList('country', open);
+        return wait(800).then(function () { return presses(DOWN, 10); }).then(function () { return hold(DOWN, 60); });
+      },
+      dial: dial,
+      player: function () {
+        var keys = App.Platform.keys, chup = Object.keys(keys).filter(function (k) { return keys[k] === 'chup'; })[0];
+        ctx.play(ctx.catalog.listFor('country', open), 0);
+        return wait(5000).then(function () { return presses(+chup, 4, 5000); })
+          .then(function () { return presses(RIGHT, 6); });          // along the channel bar
+      }
+    };
     ctx.goSection('home');
-    return wait(1000).then(function () { screens = {}; order = []; channels = []; })
-      .then(function () { return presses(RIGHT, 8); })
-      .then(function () { return presses(DOWN, 2); })
-      .then(function () { return presses(UP, 2); })
-      .then(function () { return toMenu(60); })                 // Home's own presses: back along the row
-      .then(function () { return presses(DOWN, 4); })
-      .then(function () { return presses(RIGHT, 1); })          // closes it
-      .then(function () { ctx.openCountries(); return wait(800); })
-      .then(function () { return presses(DOWN, 8); })
-      .then(function () { ctx.back(); ctx.openList('country', open); return wait(800); })
-      .then(function () { return presses(DOWN, 10); })
-      .then(function () { return hold(DOWN, 60); })
-      .then(function () { return dial(); })
-      .then(function () { ctx.play(ctx.catalog.listFor('country', open), 0); return wait(5000); })
-      .then(function () { var up = App.Platform.keys, key = Object.keys(up).filter(function (k) { return up[k] === 'chup'; })[0]; return presses(+key, 4, 5000); })
-      .then(function () { return wait(QUIET); })
+    var p = wait(1000).then(function () { screens = {}; order = []; channels = []; });
+    if (only === 'live') p = p.then(function () { return live(8); });
+    Object.keys(parts).forEach(function (name) { if (!only || only === name) p = p.then(parts[name]); });
+    return p.then(function () { return wait(QUIET); })
       .then(function () { var r = report(); restore(); draw(); return r; }, function (e) { restore(); throw e; });
   }
 
