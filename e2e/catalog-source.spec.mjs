@@ -1,6 +1,8 @@
 // The channel list comes straight from iptv-org, built on the TV in a background worker.
 import { test, expect, catalog } from './fixtures.mjs';
 
+test.use({ home: 'rows' });   // these walk over the Home with rows; full.spec.mjs has the other one
+
 // A tiny iptv-org API: one fresh channel.
 const RAW = {
   channels: [{ id: 'fresh.il', name: 'Fresh TV', country: 'IL', categories: ['news'], is_nsfw: false, closed: null }],

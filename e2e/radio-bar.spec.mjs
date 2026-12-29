@@ -1,6 +1,8 @@
 // The radio plays on while the person browses, with a player on Home and the Radio page (js/radio-bar.js).
 import { test, expect, press, station, radioBrowser } from './fixtures.mjs';
 
+test.use({ home: 'rows' });   // these walk over the Home with rows; full.spec.mjs has the other one
+
 const IL = ['Alef', 'Bet', 'Gimel', 'Dalet'].map((n) => station(n, { tags: 'news' }));
 const answer = (url) => url.endsWith('/servers') ? [{ name: 'a1.api.radio-browser.info' }] : url.includes('countrycode=IL') ? IL : [];
 

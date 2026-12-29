@@ -1,6 +1,8 @@
 import { appVersion } from '../scripts/release-notes.mjs';
 import { test, expect, press, catalog } from './fixtures.mjs';
 
+test.use({ home: 'rows' });   // these walk over the Home with rows; full.spec.mjs has the other one
+
 const focused = (page) => page.locator('.screen:visible .focused');
 const screenTitle = (page) => page.locator('.screen:visible h1');
 const browse = (page) => page.locator('.home .row.browse .tile .name');
