@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Build the app for one TV brand:  node scripts/build.mjs <brand>  →  dist/<brand>/
+// Build the app for one TV brand:  node scripts/build.mjs <brand> [--speed]  →  dist/<brand>/
 // = the shared app/ + platforms/<brand>/platform.js as js/platform.js + platforms/<brand>/files/*.
-import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+// --speed: with the speed readout (tools/speed), to measure a real TV.
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -23,7 +24,7 @@ export function readBrand(id, { root = REPO } = {}) {
   }
 }
 
-export function build(id, { outDir, root = REPO } = {}) {
+export function build(id, { outDir, root = REPO, speed = false } = {}) {
   const known = brands({ root });
   if (!known.includes(id)) throw new Error(`Unknown brand "${id}". Known: ${known.join(', ')}`);
   const out = resolve(root, outDir || join('dist', id));
@@ -32,12 +33,19 @@ export function build(id, { outDir, root = REPO } = {}) {
   cpSync(join(root, 'app'), out, { recursive: true, filter: (f) => !f.endsWith('.md') }); // app/AGENTS.md is for agents, not TVs
   cpSync(join(brandDir, 'platform.js'), join(out, 'js', 'platform.js'));
   if (existsSync(join(brandDir, 'files'))) cpSync(join(brandDir, 'files'), out, { recursive: true });
+  if (speed) {
+    cpSync(join(root, 'tools', 'speed', 'speed.js'), join(out, 'js', 'speed.js'));
+    const page = join(out, 'index.html'), main = '<script src="js/main.js"></script>', html = readFileSync(page, 'utf8');
+    if (!html.includes(main)) throw new Error('app/index.html: js/main.js is not where the speed readout expects it');
+    writeFileSync(page, html.replace(main, `<script src="js/speed.js"></script>\n  ${main}`));
+  }
   return out;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    console.log(build(process.argv[2] || ''));
+    const args = process.argv.slice(2), speed = args.includes('--speed');
+    console.log(build(args.find((a) => a !== '--speed') || '', { speed }));
   } catch (e) {
     console.error(e.message);
     process.exit(1);

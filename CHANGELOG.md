@@ -16,6 +16,10 @@ updating needs something from you, **minor** for something new, **patch** for fi
 - LG: a ready-made package, `LiveTV.ipk`, to install with an app instead of commands: [how](docs/install.md#with-an-app-no-commands).
 - LG TVs from 2018 and 2019 (webOS 4) can try the app. Experimental: it isn't tested on a real one yet.
 
+**For people who build it**
+- `npm run tv -- install <brand> --tv <ip> --speed` shows on the TV how fast the app is there: [how](tools/speed/README.md).
+- The speed checks also cover moving around Home and changing channels in full screen.
+
 ## 1.0.0
 
 The first numbered version.

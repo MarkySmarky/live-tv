@@ -17,7 +17,7 @@ export default [
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
   {
     // Runs on the TV: ES2016, classic scripts that share one global, App.
-    files: ['app/**/*.js', 'platforms/*/platform.js', 'tools/radio-test/page/*.js'],
+    files: ['app/**/*.js', 'platforms/*/platform.js', 'tools/radio-test/page/*.js', 'tools/speed/*.js'],
     languageOptions: { ecmaVersion: 2016, sourceType: 'script', globals: { ...globals.browser, App: 'readonly' } },
   },
   {

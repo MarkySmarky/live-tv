@@ -18,6 +18,9 @@ const LIMITS = {
   'slow frames while holding Down (ms)': 80,
   'switch theme (ms)': 80,
   'layouts per key press': 2.7,
+  'layouts per key press on Home': 1.3,
+  'change channel to the next frame (ms)': 80,
+  'layouts per channel change': 1.3,
   'page elements on Home': 180,
   'page elements in a long list': 755,
   'JS and CSS (KB)': 325,       // raised from 230 to 320 for radio, and to 325 for its dancing bars
@@ -70,12 +73,13 @@ test.beforeEach(async ({ page }) => {
   const json = bigCatalog();
   await page.route('**/data/catalog.json', (r) => r.fulfill({ json }));
   await page.addInitScript(() => {
-    window.__down = (repeat) => {
+    window.__press = (keyCode, repeat) => {
       const e = new Event('keydown', { bubbles: true, cancelable: true });
-      Object.defineProperty(e, 'keyCode', { value: 40 });
+      Object.defineProperty(e, 'keyCode', { value: keyCode });
       Object.defineProperty(e, 'repeat', { value: repeat });
       document.dispatchEvent(e);
     };
+    window.__down = (repeat) => window.__press(40, repeat);
   });
   cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN });
@@ -109,11 +113,7 @@ test('moving through a long list', async ({ page }) => {
 
   check('key press to the next frame (ms)', await medianOf(() => drawn(page, () => window.__down(false))));
 
-  const layouts = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'LayoutCount').value;
-  await cdp.send('Performance.enable');
-  const before = await layouts();
-  for (let i = 0; i < 20; i++) await drawn(page, () => window.__down(false));
-  check('layouts per key press', (await layouts() - before) / 20);
+  check('layouts per key press', await layoutsPer(page, () => window.__down(false)));
 
   const position = () => page.locator('.screen:visible .focused').innerText();
   const from = await position();
@@ -129,6 +129,43 @@ test('moving through a long list', async ({ page }) => {
     });
   }))));
   expect(await position()).not.toBe(from);        // it really moved
+});
+
+// Layouts per press while act runs 20 times, one drawn frame each.
+async function layoutsPer(page, act) {
+  const count = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'LayoutCount').value;
+  await cdp.send('Performance.enable');
+  const before = await count();
+  for (let i = 0; i < 20; i++) await drawn(page, act);
+  return (await count() - before) / 20;
+}
+
+test('moving around Home', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('livetv.v1', JSON.stringify({
+    favorites: Array.from({ length: 30 }, (_, i) => 'perf' + i * 6), recent: ['perf1', 'perf2', 'perf3', 'perf4'] })));
+  await launch(page);
+  await expect(page.locator('.home .row.favorites .tile')).toHaveCount(30);
+  await page.evaluate(() => { App.ctx.probe.warm = () => {}; });
+  const focused = () => page.locator('.home .tile.focused').innerText();
+  // Along Favorites, so the row scrolls under the focus on every press.
+  await page.evaluate(() => { while (document.querySelector('.home .row.recent .focused')) window.__press(38, false); });
+  const from = await focused();
+  const right = () => window.__press(39, false);
+  check('key press to the next frame (ms)', await medianOf(() => drawn(page, right)), 'Home');
+  check('layouts per key press on Home', await layoutsPer(page, right));
+  expect(await focused()).not.toBe(from);
+});
+
+test('changing channels in full screen', async ({ page }) => {
+  await launch(page);
+  await page.evaluate(() => App.ctx.play(App.ctx.catalog.listFor('country', 'IL'), 20));
+  await expect.poll(() => page.evaluate(() => App.ctx.tuner.state.type)).toBe('playing');
+  const next = () => window.__press(33, false);
+  check('change channel to the next frame (ms)', await medianOf(async () => {
+    await page.waitForTimeout(350);   // a quicker press only skips along, without tuning
+    return drawn(page, next);
+  }));
+  check('layouts per channel change', await layoutsPer(page, next));
 });
 
 // Themes only change colours, so each must be as fast as the first: the same limit for all.

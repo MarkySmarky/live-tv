@@ -17,8 +17,10 @@ function scripts(dir) {
   });
 }
 
-for (const file of scripts(root)) {
-  test(`ES2016 only: ${file.slice(root.length)}`, () => {
+const speedTool = new URL('../tools/speed/speed.js', import.meta.url).pathname;   // runs on the same TVs
+
+for (const file of [...scripts(root), speedTool]) {
+  test(`ES2016 only: ${file.replace(root, '')}`, () => {
     assert.doesNotThrow(() => parse(readFileSync(file, 'utf8'), { ecmaVersion: 2016, sourceType: 'script' }));
   });
 }
@@ -41,7 +43,7 @@ function tooNewNames(code) {
 }
 
 test('scripts call only what the oldest TV engine has', () => {
-  for (const file of scripts(root)) assert.deepEqual(tooNewNames(readFileSync(file, 'utf8')), [], file.slice(root.length));
+  for (const file of [...scripts(root), speedTool]) assert.deepEqual(tooNewNames(readFileSync(file, 'utf8')), [], file.slice(root.length));
   assert.deepEqual(tooNewNames("Object.entries(a); a.padStart(2); p.finally(f); new window.AbortController(); m.values(); a.before; '.append('"),
     ['Object.entries', '.padStart', '.finally', 'AbortController'], 'the check itself works');
 });

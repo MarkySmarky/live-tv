@@ -16,15 +16,16 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { brands as listBrands, readBrand, build as buildBrand } from './build.mjs';
 
 const REPO = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const USAGE = 'usage: tv find | doctor <brand> --tv <ip> | install <brand> --tv <ip> [--skip-catalog] [--package-only] [--passphrase <code>] [--apk latest|<file>] [--port <n>] [--pair-port <n>] | remote <brand> --tv <ip> <key…>   [--json]';
+const USAGE = 'usage: tv find | doctor <brand> --tv <ip> | install <brand> --tv <ip> [--skip-catalog] [--speed] [--package-only] [--passphrase <code>] [--apk latest|<file>] [--port <n>] [--pair-port <n>] | remote <brand> --tv <ip> <key…>   [--json]';
 
 export function parseArgs(argv) {
-  const opts = { json: false, skipCatalog: false, tv: '', passphrase: '', apk: '', packageOnly: false, port: '', pairPort: '' };
+  const opts = { json: false, skipCatalog: false, speed: false, tv: '', passphrase: '', apk: '', packageOnly: false, port: '', pairPort: '' };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') opts.json = true;
     else if (a === '--skip-catalog') opts.skipCatalog = true;
+    else if (a === '--speed') opts.speed = true;
     else if (a === '--tv') opts.tv = argv[++i] || '';
     else if (a === '--passphrase') opts.passphrase = argv[++i] || '';
     else if (a === '--package-only') opts.packageOnly = true;
@@ -77,6 +78,7 @@ export async function runVerb(argv, deps) {
     }
     if (!['doctor', 'install', 'remote'].includes(verb) || !brand) throw new Error(USAGE);
     if (opts.packageOnly && opts.apk) throw new Error('--package-only builds the APK; --apk installs one: use one of them');
+    if (opts.speed && opts.apk) throw new Error('--speed needs its own build; --apk installs a ready one: use one of them');
     const inst = await deps.loadInstaller(brand);
     if (!opts.tv && brand !== 'lg' && !opts.packageOnly) throw new Error(`--tv <ip> is required (find it with: npm run tv -- find)`);
     const ctx = {
@@ -95,7 +97,7 @@ export async function runVerb(argv, deps) {
     if (!opts.apk) { // --apk: a ready-made package, nothing to build
       if (!opts.skipCatalog) { say('Refreshing the channel list…'); await deps.refreshCatalog(); }
       say('Building…');
-      ctx.distDir = deps.build(brand);
+      ctx.distDir = deps.build(brand, { speed: opts.speed });
     }
     say('Installing…');
     await inst.install(ctx);
@@ -194,6 +196,6 @@ export function realDeps() {
       if (r.code !== 0) throw new Error('Could not refresh the channel list: ' + r.stderr.trim().split('\n').pop());
       await run(process.execPath, ['scripts/fetch-logos.mjs']); // best effort: missing logos show names
     },
-    build: (b) => buildBrand(b),
+    build: (b, more) => buildBrand(b, more),
   };
 }

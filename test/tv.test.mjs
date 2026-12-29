@@ -24,7 +24,7 @@ function setup({ checks = [], detect = null } = {}) {
       return installer;
     },
     refreshCatalog: async () => calls.push(['catalog']),
-    build: (b) => { calls.push(['build', b]); return '/dist/' + b; },
+    build: (b, more) => { calls.push(more && more.speed ? ['build', b, 'speed'] : ['build', b]); return '/dist/' + b; },
   };
   const json = () => { assert.equal(out.length, 1, 'exactly one write to stdout'); return JSON.parse(out[0]); };
   return { deps, out, calls, json };
@@ -76,6 +76,19 @@ test('install --apk skips the catalog refresh and the build', async () => {
   const s = setup({ checks: [ok('a')] });
   assert.equal(await runVerb(['install', 'fake', '--tv', '10.0.0.5', '--apk', 'latest', '--json'], s.deps), 0);
   assert.deepEqual(s.calls.map((c) => c[0]), ['install']);
+});
+
+test('install --speed builds the app with the speed readout, and only then', async () => {
+  const s = setup({ checks: [ok('a')] });
+  assert.equal(await runVerb(['install', 'fake', '--tv', '10.0.0.5', '--speed', '--json'], s.deps), 0);
+  assert.deepEqual(s.calls, [['catalog'], ['build', 'fake', 'speed'], ['install', '10.0.0.5']]);
+});
+
+test('--speed and --apk are refused together: a ready APK has no readout', async () => {
+  const s = setup({ checks: [ok('a')] });
+  assert.equal(await runVerb(['install', 'fake', '--tv', '10.0.0.5', '--speed', '--apk', 'latest', '--json'], s.deps), 1);
+  assert.match(s.json().error, /--speed/);
+  assert.deepEqual(s.calls, []);
 });
 
 test('install --skip-catalog does not refresh the channel list', async () => {
