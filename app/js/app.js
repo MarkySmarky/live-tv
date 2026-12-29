@@ -31,6 +31,7 @@
   function tick() {
     var now = new Date();
     UI.time(document.getElementById('clock'), now, ctx.store.setting('h12'));
+    document.getElementById('date').className = ctx.store.setting('h12') ? 'h12' : '';
     document.getElementById('date').textContent = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
     document.body.className = App.Format.sky(ctx.store.choice('light'), now) +
       (ctx.store.choice('motion') === 'off' ? ' still' : '') + (ctx.store.choice('hints') === 'off' ? ' nohints' : '');

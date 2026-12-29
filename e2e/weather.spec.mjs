@@ -56,6 +56,21 @@ for (const font of ['Arial Narrow, Liberation Sans Narrow, sans-serif', 'DejaVu 
   });
 }
 
+// Digits differ in width on a TV ("1" is narrow), and a date can be short: "Fri 1 Jan".
+for (const [h12, times] of [[false, ['11:1', '20:44']], [true, ['1:1<small> PM</small>', '12:44<small> PM</small>']]]) {
+  test('the weather stays still as the minutes change, also beside a short date, ' + (h12 ? '12' : '24') + '-hour clock', async ({ page }) => {
+    await open(page, { h12 });
+    await expect(line(page)).toHaveText('18°Haifa');
+    await page.addStyleTag({ content: 'body { font-family: Arial Narrow, Liberation Sans Narrow, sans-serif !important; }' });
+    const lefts = await page.evaluate((list) => list.map((t) => {
+      document.getElementById('date').textContent = 'Fri 1 Jan';
+      document.getElementById('clock').innerHTML = t;
+      return document.querySelector('#weather').getBoundingClientRect().left;
+    }), times);
+    expect(lefts[0]).toBe(lefts[1]);
+  });
+}
+
 test('now and the next days, off everything else; the radio\'s player takes the days\' place', async ({ page }) => {
   await radioBrowser(page, (url) => (url.endsWith('/servers') ? [{ name: 'a1.api.radio-browser.info' }] : [station('One'), station('Two')]));
   await open(page, { weather: 'widget', h12: true }, { place: { city: 'Llanfairpwllgwyngyllgogerychwyrndrobwll' }, current: { temperature_2m: -18.4 } });
