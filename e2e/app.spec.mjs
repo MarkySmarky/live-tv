@@ -1068,10 +1068,11 @@ test('the clock is on every screen, level with the title, and gone in full scree
   const middle = async (l) => { const b = await l.boundingBox(); return b.y + b.height / 2; };
   await expect(clock).toHaveText(/^\d\d:\d\d$/);
   const hi = page.locator('.hero-hi'), card = await page.locator('.home .row').first().boundingBox(), hiBox = await hi.boundingBox();
-  expect(Math.abs(await middle(clock) - await middle(hi))).toBeLessThan(2);
+  const date = await page.locator('#date').boundingBox();                          // under the clock, and level with the greeting together
+  expect(Math.abs(((await clock.boundingBox()).y + date.y + date.height) / 2 - await middle(hi))).toBeLessThan(2);
   const box = await clock.boundingBox();
   expect(Math.abs(box.x + box.width - (card.x + card.width))).toBeLessThan(2);   // ends where the cards end
-  expect((await page.locator('.home .rows').boundingBox()).y - (hiBox.y + hiBox.height)).toBeGreaterThan(30);   // the date keeps off the cards
+  expect((await page.locator('.home .rows').boundingBox()).y - (hiBox.y + hiBox.height)).toBeGreaterThan(30);   // the greeting keeps off the cards
   for (const s of ['search', 'favorites', 'countries', 'categories', 'settings']) {
     await page.evaluate((name) => window.App.ctx.goSection(name), s);
     await expect(clock).toBeVisible();
