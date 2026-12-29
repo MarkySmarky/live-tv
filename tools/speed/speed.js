@@ -18,12 +18,16 @@
   function usual(list) { return list.slice().sort(function (a, b) { return a - b; })[Math.floor(list.length / 2)] || 0; }
   function most(list) { return Math.max.apply(null, list.concat(0)); }
 
-  // The screen on top: 'home', 'list', 'player'… (its last class name).
+  // Named by class. A screen has more of them (.screen.list.dial, and what it is doing now), so the closest name comes first.
+  var NAMES = ['dial', 'search', 'stage', 'player', 'settings', 'themes-screen', 'countries-screen', 'categories-screen', 'legal', 'home', 'list'];
+
+  // The screen on top: 'home', 'list', 'player'…, or 'menu' when that is open over it. '' while the app starts.
   function screenName() {
     var root = document.getElementById('app'), el = root && root.lastElementChild;
     if (!el) return '';
-    var name = el.className.split(' ').pop().replace('-screen', ''), title = el.querySelector('h1');
-    return name === 'home' && title && title.textContent === 'Radio' ? 'radio' : name;   // Radio looks like Home
+    if (document.querySelector('.menu.open')) return 'menu';
+    var name = NAMES.filter(function (n) { return el.classList.contains(n); })[0] || 'other', title = el.querySelector('h1');
+    return name === 'home' && title && title.textContent === 'Radio' ? 'radio' : name.replace('-screen', '');   // Radio looks like Home
   }
 
   function statsOf(name) {
@@ -67,17 +71,22 @@
     var t = now(), name = screenName();
     if (!name || !started) return;
     var waited = e.isTrusted && e.timeStamp > 0 ? t - e.timeStamp : 0;
-    var from = waited > 0 && waited < 5000 ? t - waited : t, s = statsOf(name);
-    s.presses++;
+    var from = waited > 0 && waited < 5000 ? t - waited : t;
+    drawWhenQuiet();
+    // In the next frame the app has had the press: one that opened the menu is the menu's.
     requestAnimationFrame(function () {
+      var s = statsOf(screenName() === 'menu' ? 'menu' : name);
+      s.presses++;
       setTimeout(function () {
         s.times.push(now() - from);
         if (s.times.length > KEEP) s.times.shift();
       }, 0);
+      watchUntil = t + WATCH;
+      if (watched) { watched = s; return; }
+      watched = s;
+      lastFrame = t;
+      frame();
     });
-    watchUntil = t + WATCH;
-    if (!watched) { watched = s; lastFrame = t; requestAnimationFrame(frame); } else watched = s;
-    drawWhenQuiet();
   }, true);
 
   // A TV channel, from the moment the app starts it until it plays. Trying its other sources is part of the wait.

@@ -25,7 +25,7 @@ ready-made APK won't take a build from this computer (another signing key): don'
 | Line | Meaning |
 |---|---|
 | Start | From opening the page to the first screen. The TV's own time to open the app isn't in it. |
-| `home`, `list`, `player`… | For each screen: from a press to the next picture (usual and slowest of the last 200), how many frames a second were drawn while things moved, and the longest time without a new frame. |
+| `home`, `menu`, `player`… | For each screen, and the side menu: from a press to the next picture (usual and slowest of the last 200), how many frames a second were drawn while things moved, and the longest time without a new frame. |
 | Channels | From starting a channel to its picture, previews included. Mostly the station and the network. |
 
 A press under 100 ms feels instant. 60 frames a second is as smooth as a TV gets. The box is drawn only when the remote has

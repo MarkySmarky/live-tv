@@ -40,6 +40,17 @@ test('Radio has its own line, though it is drawn like Home', async ({ page }) =>
   await expect(line(page, 'home')).toHaveCount(0);
 });
 
+test('the menu has its own line, and a screen keeps its name whatever it is doing', async ({ page }) => {
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowDown');
+  await expect(line(page, 'menu')).toContainText('2 presses,');    // opening it counts as the menu's
+  await expect(line(page, 'home')).toHaveCount(0);
+  await page.keyboard.press('ArrowRight');
+  await page.evaluate(() => { App.ctx.goSection('search'); document.querySelector('.screen.search').classList.add('in-list', 'tuning'); });
+  await page.keyboard.press('ArrowDown');
+  await expect(line(page, 'search')).toContainText('1 press,');
+});
+
 test('it draws nothing while a button is held: only afterwards', async ({ page }) => {
   await page.waitForTimeout(900);
   const changed = await page.evaluate(() => new Promise((done) => {
