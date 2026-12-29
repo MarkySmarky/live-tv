@@ -11,7 +11,6 @@
     this.el.removeChild(this.header);
     this.pstate = this.el.appendChild(UI.el('div', 'pstate'));
     this.info = this.el.appendChild(UI.el('div', 'full-info'));
-    this.spot = null;                  // the whole screen
     this.items = [];                   // the focused channel's row
     this.grid = { index: 0 };          // what GuidePanel asks of its list
     this.took = [];
@@ -63,6 +62,7 @@
   P.onShow = function () {
     var back = this.follow, store = this.ctx.store, ch;
     this.el.className = 'screen home' + this.look() + (store.choice('homeShow') === 'off' ? ' noshow' : '');
+    this.spot = App.cover;
     this.showing = true;               // one change, however often the focus moves meanwhile
     Home.prototype.onShow.call(this);
     this.showing = this.shown = false; // and the name comes at once

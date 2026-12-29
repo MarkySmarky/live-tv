@@ -7,7 +7,7 @@
   --edge: inset 0 0 0 1px rgba(var(--ink), 0.08); }  /* panels: a thin light edge */
 html, body {
   touch-action: none;  /* swipes are ours (app.js), not the browser's to pan with */
-  min-width: 1920px; height: 1080px; overflow: hidden;
+  min-width: 1920px; min-height: 1080px; overflow: hidden;
   /* The opening screen's light, held still behind every screen (moving it would slow scrolling). */
   background: var(--night) var(--base);
   color: var(--text);
@@ -15,7 +15,7 @@ html, body {
   cursor: default;
 }
 
-body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wider screen (main.js) */
+body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* centred on a wider screen (main.js) */
 
 /* The one <video> sits behind the (transparent) screens. */
 #video-layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 0; overflow: hidden; }
@@ -857,3 +857,23 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .still .loadbar i { animation: loadsweep 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite !important; }
 .still #splash .loadbar { opacity: 1; }
 .nohints #hints { display: none; }
+
+/* ---------- Other shapes: wider or taller than 16:9 (main.js) ----------
+   The page stays 1920x1080, in the middle. What lies behind it goes on to the screen's edges. An ordinary TV has none of this. */
+[data-shape] { height: 100%; --side: calc((100vw - 1920px) / 2); --above: calc((100vh - 1080px) / 2); }
+[data-shape] body { top: var(--above); background: none; overflow: visible; }
+[data-shape] #video-layer { overflow: visible; }
+[data-shape] #splash, [data-shape] .rest-cover, [data-shape] .player .state, [data-shape] .full .pstate, [data-shape] .home::before {
+  left: calc(-1 * var(--side)); top: calc(-1 * var(--above)); width: calc(1920px + 2 * var(--side)); height: calc(1080px + 2 * var(--above)); }
+[data-shape] #splash::before { height: 100%; }
+[data-shape] .player { box-shadow: 0 0 0 3000px var(--base); }  /* dark around the picture, in Daylight too */
+[data-shape] .menu { left: calc(-1 * var(--side)); top: calc(-1 * var(--above)); width: calc(130px + var(--side)); height: calc(1080px + 2 * var(--above));
+  border: solid transparent; border-width: var(--above) 0 var(--above) var(--side); background-origin: border-box; }
+[data-shape] .menu.open { width: calc(420px + var(--side)); }
+[data-shape] #hints, [data-shape] .player .strip { left: calc(-1 * var(--side)); width: calc(1920px + 2 * var(--side)); bottom: calc(-1 * var(--above));
+  border: solid transparent; border-width: 0 var(--side) var(--above); }
+[data-shape] #hints { height: calc(64px + var(--above)); }
+[data-shape] #top.full ~ #hints { left: 0; bottom: 0; width: 1920px; height: 64px; }
+[data-shape] .dial::before { width: calc(1790px + var(--side)); }
+[data-shape] .full .rows { left: calc(-1 * var(--side)); width: calc(1920px + 2 * var(--side)); padding-left: var(--side); }
+[data-shape] .full .pstate .mid { left: calc(700px + var(--side)); top: calc(200px + var(--above)); }

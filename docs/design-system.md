@@ -30,6 +30,7 @@ and `platforms/` use the variables and never write a colour themselves.
 | Logos | `--plate`, `--plate-lit`, `--plate-row`, `--plate-bar`, `--plate-focus`, `--plate-line`, `--logo-line` | What is behind a logo. The same in every theme, because logos are drawn for a light background. |
 | Fixed meaning | `--failed`, `--on-failed`, `--yellow` | An off-air badge and the remote's yellow button. The same in every theme. `--blue` and `--live` are too. |
 | Light | `--light`, `--deep`, `--sun` | The light behind Home and the loading screen: its colour, its darker colour, and where it comes from (`--sun` is a position, so it is in `app/styles.css`). |
+| Other shapes | `--side`, `--above` | On a screen wider or taller than 16:9 (`[data-shape]`): what is left beside the page and above it. Backgrounds go on to the screen's edges with them; words and cards stay on the 1920x1080 page. |
 | Frame | `--ring-from`, `--ring-to` | The icon's line round the picture on The Screen, Signal's Home. The same in every theme. |
 | App icon | `--icon-top`, `--icon-bottom`, `--icon-glow`, `--icon-glow-2`, `--icon-from`, `--icon-to`, `--icon-screen` | The app's icon on the loading screen, in the menu and on Signal's Home: its tile, the glow in the corner, its line, and the screen inside. The radio's bars wear the line's two colours. The icon in the TV's own list is a picture and stays as it is. |
 

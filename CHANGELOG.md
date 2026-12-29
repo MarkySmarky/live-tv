@@ -10,6 +10,8 @@ updating needs something from you, **minor** for something new, **patch** for fi
 - A new Home, like TV: the channel you're on plays across the whole screen, silent, with its name and programme, and one row of
   channels below. Left opens the menu. In Settings: the picture moving or still, its sound, the programme, the menu always
   shown, or the Home with rows as before. A TV that gets slow with the picture moving gets a still one by itself.
+- Every shape of screen: on one wider or taller than a TV (a car's, a projector), Home's picture fills it, the app stands in the
+  middle, and the menu and the hints go on to the edges.
 - Faster: Home shows before the full channel list is read, the opening screen holds still, the side menu opens at once, and
   moving around Home draws much less.
 - A new top on Home: the greeting, the weather, the time and the date in one size, instead of a huge clock. Settings chooses

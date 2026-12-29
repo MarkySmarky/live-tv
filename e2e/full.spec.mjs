@@ -229,3 +229,35 @@ test('Daylight stays dark around the picture on Home, and is light with a still 
   await page.evaluate(() => { App.ctx.store.setChoice('homePicture', 'still'); App.ctx.openCountries(); App.ctx.back(); });
   for (const sel of ['.full .title', '#clock', '#hints']) expect(lightness(await colour(page, sel)), sel).toBeLessThan(120);
 });
+
+// 4K and 720p TVs are the ordinary shape; a car's screen and a cinema TV are wider, a projector and an older monitor taller.
+for (const [w, h] of [[3840, 2160], [1280, 720], [2560, 1080], [1920, 720], [1280, 800], [1024, 768]]) {
+  test.describe(`on a ${w}x${h} screen`, () => {
+    test.use({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+    test('the picture reaches every edge, and so does what lies behind the other screens', async ({ page }) => {
+      await open(page);
+      await expect(state(page)).toHaveClass(/playing/);
+      const past = (sel) => page.evaluate((s) => {               // how far short of the screen's edges it stops
+        const r = [...document.querySelectorAll(s)].filter((e) => e.offsetWidth).pop().getBoundingClientRect();
+        return { left: Math.round(r.left), top: Math.round(r.top), right: Math.round(innerWidth - r.right), bottom: Math.round(innerHeight - r.bottom) };
+      }, sel);
+      const near = (n) => expect(Math.abs(n)).toBeLessThanOrEqual(2);
+      for (const sel of ['#video', '.full .pstate']) Object.values(await past(sel)).forEach(near);
+      expect(await page.evaluate(() => Math.abs(innerWidth / innerHeight - screen.width / screen.height))).toBeLessThan(0.01);   // nothing makes the page wider
+      const ordinary = w * 9 === h * 16;
+      expect(await page.evaluate(() => [document.documentElement.hasAttribute('data-shape'), getComputedStyle(document.getElementById('video')).objectFit]))
+        .toEqual(ordinary ? [false, 'contain'] : [true, 'cover']);
+      for (const sel of ['#top', '.full-info', '.full .focused', '#hints .hint:last-child']) {   // and nothing on it is cut off
+        for (const n of Object.values(await past(sel))) expect(n, sel).toBeGreaterThan(8);
+      }
+      await page.evaluate(() => App.ctx.openCountries());
+      const menu = await past('#menu'), hints = await past('#hints');
+      [menu.left, menu.top, menu.bottom, hints.left, hints.right, hints.bottom].forEach(near);
+      await page.evaluate(() => App.ctx.back());
+      await press(page, 'Enter');                                // full screen: the whole picture, nothing cut off
+      const v = await page.locator('#video').boundingBox();
+      expect(Math.abs(v.width / v.height - 16 / 9)).toBeLessThan(0.01);
+      expect(await page.locator('#video').evaluate((e) => getComputedStyle(e).objectFit)).toBe('contain');
+    });
+  });
+}
