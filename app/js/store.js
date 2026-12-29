@@ -14,6 +14,7 @@
     preview: ['sound', 'silent', 'off'], barSeconds: [6, 3, 10], chUp: ['next', 'previous'],
     startOn: ['home', 'last', 'favorites'], light: ['sun', 'evening', 'plain'], offAir: ['show', 'hide'],
     history: ['on', 'off'], motion: ['on', 'off'], hints: ['on', 'off'],
+    weather: ['top', 'widget', 'off'], degrees: ['auto', 'c', 'f'],
     theme: ['sunset', 'signal', 'ocean', 'aurora', 'velvet', 'black', 'daylight']  // the same ids as theme.js (tested)
   };
 
@@ -206,6 +207,12 @@
     return typeof c === 'string' && /^[A-Z]{2}$/.test(c) ? c : '';
   };
   Store.prototype.setCountry = function (code) { this.d.settings.country = code; this.save(); };
+  // The weather's place picked in Settings: { n, c, lat, lon }, or null for where the TV is.
+  Store.prototype.place = function () {
+    var p = this.d.settings.place;
+    return p && typeof p.lat === 'number' && typeof p.lon === 'number' ? p : null;
+  };
+  Store.prototype.setPlace = function (p) { this.d.settings.place = p; this.save(); };
   Store.prototype.clearOffAir = function () { this.d.failed = {}; this.d.urlFail = {}; this.d.good = {}; this.save(); };
   Store.prototype.clearFavorites = function () { this.d.favorites = []; this.dropStations(); this.save(); };
 

@@ -152,4 +152,5 @@ watching these streams is allowed. The app says this too: Settings → *Legal an
 [MIT](LICENSE) for this project's code. The channel data the TV downloads comes from
 [iptv-org](https://github.com/iptv-org), released under the
 [Unlicense](https://github.com/iptv-org/iptv/blob/master/LICENSE). The radio station data comes from
-[Radio Browser](https://api.radio-browser.info), which says it is in the public domain.
+[Radio Browser](https://api.radio-browser.info), which says it is in the public domain. The weather comes from
+[Open-Meteo](https://open-meteo.com), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

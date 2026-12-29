@@ -6,6 +6,12 @@ updating needs something from you, **minor** for something new, **patch** for fi
 
 ## Unreleased
 
+**On the TV**
+- The weather on Home: by the clock, or a widget with the next days. Settings chooses which, the town, and Celsius or Fahrenheit.
+
+**For people who build it**
+- The package a TV gets has no comment lines, so there is less to read at every start. The size limit went down with it.
+
 ## 1.1.0
 
 **On the TV**

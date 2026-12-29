@@ -1053,7 +1053,7 @@ test('Settings, About: the version, the channel list\'s date, and the legal page
 test('Settings: 12-hour clock changes the clock on Home', async ({ page }) => {
   await openSettings(page);
   await expect(page.locator('.screen:visible .setting .sname')).toHaveText(
-    ['Preview in channel lists', 'Show the channel name for', 'CH+ button goes to', 'When the app opens, show', 'Favorites row', 'Recent row', 'Browse row', 'Background light', 'Reset home rows', 'Your country', "Channels that didn't play", 'Update the channel list', 'Try failed channels again',
+    ['Preview in channel lists', 'Show the channel name for', 'CH+ button goes to', 'When the app opens, show', 'Favorites row', 'Recent row', 'Browse row', 'Background light', 'Weather', 'Weather for', 'Temperature in', 'Reset home rows', 'Your country', "Channels that didn't play", 'Update the channel list', 'Try failed channels again',
       'Remember what I watch', 'Clear history', 'Clear favorites', 'Theme', 'Clock', 'Animations', 'Button hints', 'Version', 'Channel list', 'Legal and privacy']);
   await toSetting(page, 'Clock');
   await press(page, 'Enter');

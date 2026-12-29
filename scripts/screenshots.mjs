@@ -44,7 +44,8 @@ async function capture(browser, dir) {
   await page.clock.setFixedTime(new Date(2026, 0, 15, 20, 30));
   await page.addInitScript(mediaStub);
   await page.addInitScript(({ favorites, recent }) => {
-    if (!localStorage.getItem('livetv.v1')) localStorage.setItem('livetv.v1', JSON.stringify({ settings: { autoPinned: 'DE' }, pins: [{ type: 'country', id: 'DE' }], favorites, recent }));
+    if (!localStorage.getItem('livetv.v1')) localStorage.setItem('livetv.v1', JSON.stringify({ settings: { autoPinned: 'DE', place: { n: 'Berlin', c: 'DE', lat: 52.52, lon: 13.41 } }, pins: [{ type: 'country', id: 'DE' }], favorites, recent }));
+    localStorage.setItem('livetv.weather', JSON.stringify({ at: Date.now(), key: '52.52,13.41', w: { t: 3, code: 2, day: false, days: [] } }));
     window.addEventListener('DOMContentLoaded', () => { App.config.minChannels = 1; });
   }, { favorites: demo.favorites, recent: demo.recent });
   await page.route((url) => url.hostname !== 'localhost', (r) => r.abort());
