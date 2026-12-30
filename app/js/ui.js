@@ -219,15 +219,11 @@
     return t;
   }
 
-  // A country's flag; its code until the flag loads.
+  // A country's flag; its code when the flag can't be had.
   function flagArt(country) {
-    var art = el('div', 'art');
-    var code = el('div', 'initials', country.code);
-    art.appendChild(code);
-    var img = new Image();
+    var art = el('div', 'art'), img = new Image();
     img.className = 'flag-art';   // .flag is the one beside a name
-    img.onload = function () { code.style.display = 'none'; };
-    img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); };
+    img.onerror = function () { art.innerHTML = ''; art.appendChild(el('div', 'initials', country.code)); };
     img.src = flagUrl(country.code);
     art.appendChild(img);
     return art;
