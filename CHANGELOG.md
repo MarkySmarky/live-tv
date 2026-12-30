@@ -27,6 +27,9 @@ updating needs something from you, **minor** for something new, **patch** for fi
   after show as picture cards by themselves, and the picture stays visible behind.
 - The channels of a country or a category, and Favorites, stand over the whole screen too: the channel you're on plays behind
   them, each has its logo and what is on now, and the name and the programme are low on the right.
+- Logos are larger and fill every card alike, large or small. White logos show on their light cards, and the white boxes and
+  empty room around many are gone. Of several logos a channel has, the app takes one that is sharp and light enough for a TV.
+  The first install after this fetches all logos again, so it takes longer.
 - Every shape of screen: on one wider or taller than a TV (a car's, a projector), Home's picture fills it, the app stands in the
   middle, and the menu and the hints go on to the edges.
 - A new top on Home: the greeting, the weather, the time and the date in one size, instead of a huge clock. Settings chooses

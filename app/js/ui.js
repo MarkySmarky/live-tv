@@ -116,14 +116,22 @@
 
   // Logo on a light plate (white logos get a thin dark outline); initials until the logo loads.
   // named: no logo shows the whole name as type (imgur refuses TV browsers, so this is common).
-  function plate(ch, cls, named) {
+  // min: a logo smaller than this many px is none. On a card with the name, a browser tab's icon is none either.
+  function plate(ch, cls, named, min) {
     var p = el('div', 'plate' + (cls ? ' ' + cls : '') + (ch.r ? ' sq' : ''));   // sq: station logos are square
     p.appendChild(el('div', 'initials', named ? ch.n : initials(ch.n)));
     if (App.isPublicPicture(ch.l)) {   // a list kept from before may still name a local one
       var img = new Image();
       img.className = 'logo';
       img.decoding = 'async';   // one far too large stopped an LG for half a second
-      img.onload = function () { img.classList.add('loaded'); p.classList.add('has-logo'); };
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight, drawn = /svg/i.test(img.src);
+        if (!drawn && Math.max(w, h) < (min || (named ? 48 : 0))) { p.removeChild(img); return; }
+        // It fills its part of the plate (.plate .logo), but a small one grows only this much: more blurs.
+        if (!drawn) { img.style.maxWidth = w * 1.5 + 'px'; img.style.maxHeight = h * 1.5 + 'px'; }
+        img.classList.add('loaded');
+        p.classList.add('has-logo');
+      };
       img.onerror = function () {
         // No bundled copy (preview, or a channel added since install): try the original once.
         if (img.src.indexOf('data/logos/') >= 0) { img.src = ch.l; return; }
@@ -137,12 +145,9 @@
 
   // A station's logo, or a drawn radio when it has none (names are long) or one too small to look at (min: px).
   function stationPlate(ch, cls, min) {
-    var p = plate(ch, cls), img = p.querySelector('.logo'), none = p.querySelector('.initials');
+    var p = plate(ch, cls, false, min), none = p.querySelector('.initials');
     none.textContent = '';
     none.appendChild(icon('radio'));
-    if (img && min) img.addEventListener('load', function () {
-      if (img.naturalWidth < min) { p.classList.remove('has-logo'); if (img.parentNode) p.removeChild(img); }
-    });
     return p;
   }
   // Where TV has a picture, radio has this: the station's logo with rings around it, which ripple while it connects.

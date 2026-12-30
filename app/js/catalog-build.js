@@ -42,9 +42,18 @@ function rankStream(stream) {
 function pickLogo(logos) {
   if (!logos || !logos.length) return '';
   const usable = logos.filter((l) => l.in_use && !BAD_LOGO_FORMATS.has(l.format) && App.isPublicUrl(l.url));
-  const channelLevel = usable.find((l) => !l.feed);
-  const chosen = channelLevel || usable[0];
-  return chosen ? chosen.url : '';
+  const channelLevel = usable.filter((l) => !l.feed);
+  const best = (channelLevel.length ? channelLevel : usable).reduce((a, b) => (!a || logoScore(b) > logoScore(a) ? b : a), null);
+  // Wikimedia makes these in steps: 500 is sharp on the largest card, and a TV reads and draws it much faster than 960.
+  return best ? best.url.replace(/^(https:\/\/upload\.wikimedia\.org\/.*\/thumb\/.*\/)(960|1280|1920|3840)px-/, '$1500px-') : '';
+}
+
+// Sharp on the largest card and not too heavy for a TV: 3. Too heavy: 2. Size unknown: 1. Too small: less, by its size.
+function logoScore(l) {
+  if (l.format === 'SVG') return 3;
+  if (!l.width || !l.height) return 1;
+  if (l.width < 300 && l.height < 150) return Math.max(l.width / 300, l.height / 150);
+  return l.width * l.height > 2e6 ? 2 : 3;
 }
 
 function bump(obj, key) {

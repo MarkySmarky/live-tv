@@ -94,6 +94,29 @@ test('a channel keeps its other names, so search can find them; without any, the
   assert.ok(!('an' in catalog.channels.find((c) => c.id === 'KidsUS.us')));
 });
 
+test('of several logos, the first that is sharp on the largest card and not too heavy for a TV; without one, the largest', () => {
+  const pick = (...logos) => {
+    const f = fixture();
+    f.logos = logos.map(([url, width, height, format = 'PNG']) => ({ channel: 'Kan11.il', feed: null, in_use: true, format, url: 'https://l.tv/' + url, width, height }));
+    return buildCatalog(f).catalog.channels.find((c) => c.id === 'Kan11.il').l.replace('https://l.tv/', '');
+  };
+  assert.equal(pick(['tiny', 54, 21], ['good', 512, 512], ['later', 600, 600]), 'good');
+  assert.equal(pick(['good', 512, 256], ['larger', 1000, 500]), 'good', 'the list\'s own order, when the first is good');
+  assert.equal(pick(['huge', 4000, 3000], ['good', 400, 300]), 'good');
+  assert.equal(pick(['tiny', 54, 21], ['small', 120, 60]), 'small');
+  assert.equal(pick(['tiny', 54, 21], ['drawn', 20, 20, 'SVG']), 'drawn');
+  assert.equal(pick(['tiny', 54, 21], ['huge', 4000, 3000]), 'huge');
+});
+
+test('a Wikimedia logo is asked for in a size a TV needs', () => {
+  const f = fixture(), url = (px) => `https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/A.svg/${px}px-A.svg.png`;
+  f.logos = [{ channel: 'Kan11.il', feed: null, in_use: true, format: 'PNG', url: url(960), width: 960, height: 400 }];
+  const l = () => buildCatalog(f).catalog.channels.find((c) => c.id === 'Kan11.il').l;
+  assert.equal(l(), url(500));
+  f.logos[0].url = url(250);
+  assert.equal(l(), url(250));
+});
+
 test('channel without a usable logo gets empty string', () => {
   const { catalog } = buildCatalog(fixture());
   assert.equal(catalog.channels.find((c) => c.id === 'KidsUS.us').l, '');
