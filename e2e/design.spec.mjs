@@ -286,7 +286,7 @@ function prepare(now) {
 }
 
 test('every screen and every coloured style works in all seven themes', async ({ page }) => {
-  test.setTimeout(120000);   // for a slow CI machine; here it takes seconds
+  test.setTimeout(240000);   // 110 states in seven themes: a minute here, twice that on a slow CI machine
   const gate = new Gate();
   await gate.walk(page);
   const problems = await gate.problems(page);
