@@ -5,10 +5,10 @@ import vm from 'node:vm';
 // platform: also run that TV brand's adapter, platforms/<platform>/platform.js (it sets App.Platform).
 // globals: what else the page would have, such as a fetch that answers for a site.
 export function loadApp(files, { platform, globals } = {}) {
-  const ctx = { console, ...globals };
+  const ctx = { console, URL, ...globals };
   ctx.window = ctx;
   vm.createContext(ctx);
-  const paths = files.map((f) => '../app/js/' + f);
+  const paths = ['address.js', ...files].map((f) => '../app/js/' + f);   // nearly every file asks it which addresses are allowed
   if (platform) paths.push('../platforms/' + platform + '/platform.js');
   for (const p of paths) {
     vm.runInContext(readFileSync(new URL(p, import.meta.url), 'utf8'), ctx, { filename: p.slice(3) });

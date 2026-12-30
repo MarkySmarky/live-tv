@@ -16,8 +16,8 @@ const names = (r) => r.catalog.channels.map((c) => c.n);
 
 // ---------- trimming ----------
 test('a station has the shape of a TV channel, marked as radio', () => {
-  const r = build([raw({ stationuuid: 'x', name: '  Kol   Test ', favicon: 'https://i/x.png', tags: 'News,israel' })]);
-  assert.deepEqual(r.catalog.channels, [{ id: 'rb:x', r: 1, n: 'Kol Test', c: 'IL', k: ['news'], l: 'https://i/x.png',
+  const r = build([raw({ stationuuid: 'x', name: '  Kol   Test ', favicon: 'https://i.tv/x.png', tags: 'News,israel' })]);
+  assert.deepEqual(r.catalog.channels, [{ id: 'rb:x', r: 1, n: 'Kol Test', c: 'IL', k: ['news'], l: 'https://i.tv/x.png',
     s: [{ u: `https://s${next}.test/live`, q: '128 kbps' }] }]);
   assert.deepEqual(r.catalog.countries, [{ code: 'IL', name: 'Israel', flag: '', count: 1 }]);
   assert.deepEqual(r.catalog.categories, [{ id: 'news', name: 'News and talk', count: 1 }]);
@@ -44,14 +44,14 @@ test('the order of the answer (most played first) is kept', () => {
 test('the same stream listed twice is one station with its other addresses as fallbacks', () => {
   const r = build([
     raw({ stationuuid: 'a', name: 'Gal', url_resolved: 'http://h.test/gal_mp3' }),
-    raw({ stationuuid: 'b', name: '\u05d2\u05dc', url_resolved: 'https://h.test/gal_mp3?from=x', favicon: 'https://i/g.png' }),
+    raw({ stationuuid: 'b', name: '\u05d2\u05dc', url_resolved: 'https://h.test/gal_mp3?from=x', favicon: 'https://i.tv/g.png' }),
     raw({ stationuuid: 'c', name: 'Gal again', url_resolved: 'http://h.test/gal_mp3' }),
     raw({ stationuuid: 'd', name: 'Net', url_resolved: 'https://1.live.streamtheworld.com/NET.mp3' }),
     raw({ stationuuid: 'e', name: 'Net 1', url_resolved: 'https://2.live.streamtheworld.com/NET.mp3?dist=y' }),
   ]);
   assert.deepEqual(names(r), ['Gal', 'Net']);
   assert.deepEqual(r.catalog.channels[0].s.map((s) => s.u), ['http://h.test/gal_mp3', 'https://h.test/gal_mp3?from=x']);
-  assert.equal(r.catalog.channels[0].l, 'https://i/g.png', 'a logo from any of them');
+  assert.equal(r.catalog.channels[0].l, 'https://i.tv/g.png', 'a logo from any of them');
   assert.deepEqual(r.catalog.channels[0].a, ['rb:b', 'rb:c'], 'the other ids are remembered');
   assert.equal(r.report.merged, 3);
 });
@@ -264,7 +264,7 @@ test('a saved station keeps its id when another copy of it comes first, and gets
 });
 
 // ---------- favorites and recent stations ----------
-const ST = (id) => ({ id: 'rb:' + id, r: 1, n: 'Radio ' + id, c: 'IL', k: ['news'], l: '', s: [{ u: 'https://s/' + id, q: '' }], a: ['rb:z' + id] });
+const ST = (id) => ({ id: 'rb:' + id, r: 1, n: 'Radio ' + id, c: 'IL', k: ['news'], l: '', s: [{ u: 'https://s.tv/' + id, q: '' }], a: ['rb:z' + id] });
 const TV = { countries: [], categories: [], channels: [{ id: 'kan.il', n: 'Kan', c: 'IL', k: [], s: [] }] };
 const now = (storage) => new App.Store(storage, null, (fn) => fn());
 
@@ -273,7 +273,7 @@ test('favorites mix channels and stations in the order chosen, with no radio lis
   s.toggleFav(ST('a')); s.toggleFav('kan.il'); s.toggleFav(ST('b'));
   const again = now(storage), cat = new App.Catalog(TV, again);
   assert.deepEqual(plain(cat.listFor('favorites').map((c) => c.n)), ['Radio a', 'Kan', 'Radio b']);
-  assert.equal(cat.channel('rb:a').s[0].u, 'https://s/a');
+  assert.equal(cat.channel('rb:a').s[0].u, 'https://s.tv/a');
   assert.equal(again.station('rb:a').a, undefined, 'only what is needed to show and play it');
   assert.equal(again.toggleFav(ST('a')), false);
   assert.equal(again.station('rb:a'), null, 'the copy goes with the favorite');

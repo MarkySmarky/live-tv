@@ -52,7 +52,7 @@ async function capture(browser, dir) {
   await page.route('**/data/catalog.json', (r) => r.fulfill({ json: demo.catalog }));
   await page.route('https://img.demo/**', (r) => image(r, demo.images[r.request().url().split('/').pop()]));
   await page.route('https://flagcdn.com/**', (r) => image(r, demo.flag));
-  await page.route('https://s/**', (r) => r.fulfill({ headers: cors, contentType: 'application/vnd.apple.mpegurl', body: '#EXTM3U\n#EXTINF:6,\na.ts\n' }));
+  await page.route('https://s.tv/**', (r) => r.fulfill({ headers: cors, contentType: 'application/vnd.apple.mpegurl', body: '#EXTM3U\n#EXTINF:6,\na.ts\n' }));
   await page.route(/radio-browser\.info/, (r) => {
     const url = r.request().url();
     r.fulfill({ headers: cors, json: url.endsWith('/servers') ? [{ name: 'a1.api.radio-browser.info' }]

@@ -4,6 +4,7 @@
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { plain } from '../../scripts/plain.mjs';
 
 const TOOLS = '3.2.6'; // Dependabot doesn't see this one: look for a newer @webos-tools/cli now and then.
 const toolsDir = (ctx) => join(ctx.stateDir, 'tools');
@@ -15,10 +16,10 @@ export async function detect(ip, net) {
   const answers = (await net.ssdp()).filter((h) => h.ip === ip && /webos/i.test(h.headers));
   for (const a of answers) {
     const loc = (a.headers.match(/^location:\s*(\S+)/im) || [])[1];
-    if (!loc) continue;
+    if (!URL.canParse(loc || '') || new URL(loc).hostname !== ip) continue;   // a TV describes itself: never follow it elsewhere
     const d = await net.http(loc);
     if (d.status === 200 && /webos-second-screen/.test(d.body)) {
-      return { brand: 'lg', ip, model: tag(d.body, 'modelNumber'), name: tag(d.body, 'friendlyName'), notes: {} };
+      return { brand: 'lg', ip, model: plain(tag(d.body, 'modelNumber')), name: plain(tag(d.body, 'friendlyName')), notes: {} };
     }
   }
   if (answers.length || (await net.tcpOpen(ip, 3000) && await net.tcpOpen(ip, 9922))) {
@@ -26,6 +27,13 @@ export async function detect(ip, net) {
   }
   return null;
 }
+
+export const safety = {
+  shared: 'LG removes the app when Developer Mode ends, so Developer Mode has to stay on, with a connection for developers open to ' +
+    'the whole network. On an internal office network, better not to install it on an LG TV: give the TV a network of its own first.',
+  after: 'On the TV, open the Developer Mode app and turn Key Server off: until then, anyone on the network can ask the TV for its key. ' +
+    'Leave Dev Mode Status on: turning that off deletes Live TV and its favorites.',
+};
 
 const APP_ID = 'com.family.livetv';
 const DEVICE = () => process.env.DEVICE || 'tv';

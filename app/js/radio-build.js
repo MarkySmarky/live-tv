@@ -23,6 +23,7 @@
   function dropReason(st) {
     if (st.lastcheckok !== 1) return 'broken';
     if (!/^https?:\/\//.test(st.url_resolved || '')) return 'not_http';
+    if (!App.isPublicUrl(st.url_resolved)) return 'local_address';
     if (/H\.264/.test(st.codec)) return 'video';
     if (!st.hls && !/^(MP3|AAC\+?)$/.test(st.codec)) return 'format';
     if (/\b(porn|xxx|erotic|sex|nsfw)\b/i.test(st.tags + ' ' + st.name)) return 'adult';
@@ -44,6 +45,7 @@
     var name = st.name.toLowerCase().replace(/\b(\d+ ?k(bps)?|mp3|aac|hls|hd|hq|live|stream)\b/g, '').replace(/[\s!-\/:-@\[-`{-~]+/g, '');
     return site && name ? site + ' ' + name : '';
   }
+  function logo(st) { return App.isPublicPicture(st.favicon) ? st.favicon : ''; }
   function cleanName(name) {
     var n = name.replace(/\s+/g, ' ').trim();
     return (n.replace(/^[\s!-\/:-@\[-`{-~]+/, '') || n).slice(0, 80);
@@ -60,12 +62,12 @@
       var ch = seen[keys[0]] || seen[keys[1]];
       if (ch) {
         if (!ch.s.some(function (s) { return s.u === source.u; })) ch.s.push(source);
-        ch.l = ch.l || st.favicon || '';
+        ch.l = ch.l || logo(st);
         (ch.a = ch.a || []).push(id);
         report.merged++;
       } else {
         var tags = (st.tags || '').toLowerCase();
-        ch = { id: id, r: 1, n: cleanName(st.name), c: o.code, k: GENRES.filter(function (g) { return g[2].test(tags); }).map(function (g) { return g[0]; }), l: st.favicon || '', s: [source] };
+        ch = { id: id, r: 1, n: cleanName(st.name), c: o.code, k: GENRES.filter(function (g) { return g[2].test(tags); }).map(function (g) { return g[0]; }), l: logo(st), s: [source] };
         ch.k.forEach(function (k) { count[k] = (count[k] || 0) + 1; });
         out.push(ch);
       }

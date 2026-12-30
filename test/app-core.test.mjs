@@ -301,46 +301,46 @@ test('stream memory: the URL that worked per channel survives a restart', () => 
   const storage = memoryStorage();
   const s = new App.Store(storage);
   assert.equal(s.goodUrl('kan'), null);
-  s.setGoodUrl('kan', 'https://k/2.m3u8');
-  assert.equal(new App.Store(storage).goodUrl('kan'), 'https://k/2.m3u8');
+  s.setGoodUrl('kan', 'https://k.tv/2.m3u8');
+  assert.equal(new App.Store(storage).goodUrl('kan'), 'https://k.tv/2.m3u8');
 });
 
 test('stream memory: failures expire by kind', () => {
   let t = 0;
   const storage = memoryStorage();
   const s = new App.Store(storage, () => t);
-  s.urlFailed('https://x/dead', 'dead');
-  s.urlFailed('https://x/geo', 'forbidden');
-  s.urlFailed('https://x/slow', 'transient');
-  s.urlFailed('https://x/vid', 'video');
+  s.urlFailed('https://x.tv/dead', 'dead');
+  s.urlFailed('https://x.tv/geo', 'forbidden');
+  s.urlFailed('https://x.tv/slow', 'transient');
+  s.urlFailed('https://x.tv/vid', 'video');
   t = 29 * 60 * 1000;
-  assert.equal(s.urlFailure('https://x/slow'), 'transient');
+  assert.equal(s.urlFailure('https://x.tv/slow'), 'transient');
   t = 31 * 60 * 1000;
-  assert.equal(s.urlFailure('https://x/slow'), null);
-  assert.equal(s.urlFailure('https://x/vid'), null);
-  assert.equal(s.urlFailure('https://x/dead'), 'dead');
+  assert.equal(s.urlFailure('https://x.tv/slow'), null);
+  assert.equal(s.urlFailure('https://x.tv/vid'), null);
+  assert.equal(s.urlFailure('https://x.tv/dead'), 'dead');
   t = 25 * 3600 * 1000;
-  assert.equal(s.urlFailure('https://x/dead'), null);
-  assert.equal(s.urlFailure('https://x/geo'), 'forbidden');
+  assert.equal(s.urlFailure('https://x.tv/dead'), null);
+  assert.equal(s.urlFailure('https://x.tv/geo'), 'forbidden');
   t = 8 * 24 * 3600 * 1000;
-  assert.equal(s.urlFailure('https://x/geo'), null);
-  assert.equal(new App.Store(storage, () => t).urlFailure('https://x/geo'), null);
+  assert.equal(s.urlFailure('https://x.tv/geo'), null);
+  assert.equal(new App.Store(storage, () => t).urlFailure('https://x.tv/geo'), null);
 });
 
 test('stream memory: a URL that fails stops being the good one; one that plays is forgiven', () => {
   const s = new App.Store(memoryStorage());
-  s.setGoodUrl('kan', 'https://k/1.m3u8');
-  s.urlFailed('https://k/1.m3u8', 'video');
+  s.setGoodUrl('kan', 'https://k.tv/1.m3u8');
+  s.urlFailed('https://k.tv/1.m3u8', 'video');
   assert.equal(s.goodUrl('kan'), null);
-  s.setGoodUrl('kan', 'https://k/1.m3u8');
-  assert.equal(s.urlFailure('https://k/1.m3u8'), null);
+  s.setGoodUrl('kan', 'https://k.tv/1.m3u8');
+  assert.equal(s.urlFailure('https://k.tv/1.m3u8'), null);
 });
 
 test('stream memory: expired entries are dropped when the app starts', () => {
   let t = 0;
   const storage = memoryStorage();
   const s = new App.Store(storage, () => t);
-  s.urlFailed('https://x/slow', 'transient');
+  s.urlFailed('https://x.tv/slow', 'transient');
   t = 3600 * 1000;
   new App.Store(storage, () => t).setGoodUrl('a', 'https://a');
   assert.ok(!storage.dump()['livetv.v1'].includes('x/slow'));

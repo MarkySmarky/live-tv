@@ -16,6 +16,11 @@ test('wrapper configures the WebView and bridge', () => {
   }
 });
 
+test('the WebView cannot read the device\'s files or leave the app\'s page', () => {
+  for (const s of ['setAllowFileAccess(false)', 'setAllowContentAccess(false)']) assert.ok(java.includes(s), `missing ${s}`);
+  assert.match(java, /public boolean shouldOverrideUrlLoading\(WebView view, WebResourceRequest request\) \{\s*return true;/);
+});
+
 test('an empty <video> shows nothing: without a poster from the wrapper, the WebView draws a big play sign', () => {
   assert.match(java, /public Bitmap getDefaultVideoPoster\(\) \{\s*return Bitmap\.createBitmap\(1, 1, Bitmap\.Config\.ARGB_8888\);/);
 });

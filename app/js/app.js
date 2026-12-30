@@ -251,8 +251,8 @@
     if (!App.config.useWorker || typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined') {
       return Promise.resolve(null);
     }
-    return App.loadText('js/catalog-build.js').then(function (script) {
-      return { Worker: Worker, Blob: Blob, URL: URL, script: script };
+    return Promise.all([App.loadText('js/address.js'), App.loadText('js/catalog-build.js')]).then(function (files) {
+      return { Worker: Worker, Blob: Blob, URL: URL, script: files.join('\n;') };
     }).catch(function () { return null; });
   }
 

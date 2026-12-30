@@ -61,9 +61,9 @@ function fakeClock(onAdvance) {
   };
 }
 
-const A = { id: 'a', n: 'A', s: [{ u: 'https://a/1.m3u8' }, { u: 'https://a/2.m3u8' }] };
-const B = { id: 'b', n: 'B', s: [{ u: 'https://b/1.m3u8' }, { u: 'https://b/2.m3u8' }] };
-const ONE = { id: 'one', n: 'One', s: [{ u: 'https://one/1.m3u8' }] };
+const A = { id: 'a', n: 'A', s: [{ u: 'https://a.tv/1.m3u8' }, { u: 'https://a.tv/2.m3u8' }] };
+const B = { id: 'b', n: 'B', s: [{ u: 'https://b.tv/1.m3u8' }, { u: 'https://b.tv/2.m3u8' }] };
+const ONE = { id: 'one', n: 'One', s: [{ u: 'https://one.tv/1.m3u8' }] };
 
 function setup() {
   const video = fakeVideo(), clock = fakeClock((ms) => { if (video.running) video.currentTime += ms / 1000; }), states = [];
@@ -75,7 +75,7 @@ function setup() {
 test('tunes the first source and reports tuning 1 of N', () => {
   const { video, states, tuner, listener } = setup();
   tuner.tune(A, listener);
-  assert.equal(video.getAttribute('src'), 'https://a/1.m3u8');
+  assert.equal(video.getAttribute('src'), 'https://a.tv/1.m3u8');
   assert.deepEqual(states, ['tuning:1']);
   assert.equal(tuner.state.total, 2);
 });
@@ -84,7 +84,7 @@ test('error moves to the next source', () => {
   const { video, states, tuner, listener } = setup();
   tuner.tune(A, listener);
   video.fire('error');
-  assert.equal(video.getAttribute('src'), 'https://a/2.m3u8');
+  assert.equal(video.getAttribute('src'), 'https://a.tv/2.m3u8');
   assert.deepEqual(states, ['tuning:1', 'tuning:2']);
   assert.equal(video.loads, 2);
 });
@@ -96,7 +96,7 @@ test('a source that never starts times out to the next', () => {
   assert.deepEqual(states, ['tuning:1']);
   clock.tick(1);
   assert.deepEqual(states, ['tuning:1', 'tuning:2']);
-  assert.equal(video.getAttribute('src'), 'https://a/2.m3u8');
+  assert.equal(video.getAttribute('src'), 'https://a.tv/2.m3u8');
 });
 
 test('all sources failing ends off-air with src cleared', () => {
@@ -149,11 +149,11 @@ test('stuck 10s reconnects the same source, then tries the next', () => {
   assert.equal(video.loads, 1);
   clock.tick(10000);
   assert.equal(states.at(-1), 'buffering:Reconnecting…');
-  assert.equal(video.getAttribute('src'), 'https://a/1.m3u8');
+  assert.equal(video.getAttribute('src'), 'https://a.tv/1.m3u8');
   assert.equal(video.loads, 2);
   clock.tick(10000);
   assert.equal(states.at(-1), 'buffering:Trying source 2 of 2…');
-  assert.equal(video.getAttribute('src'), 'https://a/2.m3u8');
+  assert.equal(video.getAttribute('src'), 'https://a.tv/2.m3u8');
   video.fire('playing');
   assert.equal(states.at(-1), 'playing:');
 });
@@ -177,10 +177,10 @@ test('events from an abandoned channel are ignored', () => {
   clock.tick(600); // A's start timeout (t=1000) fires here and must do nothing
   assert.deepEqual(statesA, ['tuning:1']);
   assert.deepEqual(statesB, ['tuning:1']);
-  assert.equal(video.getAttribute('src'), 'https://b/1.m3u8');
+  assert.equal(video.getAttribute('src'), 'https://b.tv/1.m3u8');
   clock.tick(400); // B's own timeout (t=1500)
   assert.deepEqual(statesB, ['tuning:1', 'tuning:2']);
-  assert.equal(video.getAttribute('src'), 'https://b/2.m3u8');
+  assert.equal(video.getAttribute('src'), 'https://b.tv/2.m3u8');
   void listener;
 });
 
@@ -357,7 +357,7 @@ test('falling out of the live window jumps back in', () => {
 
 // ----- probing before tuning -----
 const tick = () => new Promise((r) => setImmediate(r));
-const THREE = { id: 'three', n: 'Three', s: [{ u: 'https://t/1.m3u8' }, { u: 'https://t/2.m3u8' }, { u: 'https://t/3.m3u8' }] };
+const THREE = { id: 'three', n: 'Three', s: [{ u: 'https://t.tv/1.m3u8' }, { u: 'https://t.tv/2.m3u8' }, { u: 'https://t.tv/3.m3u8' }] };
 
 function fakeProbe(known) {
   const calls = [];
@@ -387,8 +387,8 @@ test('fast start: the first URL goes to <video> at once while every URL is check
   const t = probed();
   t.tuner.tune(THREE, t.listener);
   assert.deepEqual(t.states, ['tuning:1/3']);
-  assert.deepEqual(t.played, ['https://t/1.m3u8'], 'no waiting for the check');
-  assert.deepEqual(t.probe.calls[0].urls, ['https://t/1.m3u8', 'https://t/2.m3u8', 'https://t/3.m3u8']);
+  assert.deepEqual(t.played, ['https://t.tv/1.m3u8'], 'no waiting for the check');
+  assert.deepEqual(t.probe.calls[0].urls, ['https://t.tv/1.m3u8', 'https://t.tv/2.m3u8', 'https://t.tv/3.m3u8']);
   assert.equal(t.probe.calls[0].ms, 4000);
 });
 
@@ -397,7 +397,7 @@ test('fast start: a URL the check finds dead or blocked is dropped at once for a
   t.tuner.tune(THREE, t.listener);
   t.probe.calls[0].answer(['dead', 'forbidden', 'alive']);
   await tick();
-  assert.deepEqual(t.played, ['https://t/1.m3u8', 'https://t/3.m3u8']);
+  assert.deepEqual(t.played, ['https://t.tv/1.m3u8', 'https://t.tv/3.m3u8']);
   assert.equal(t.states.at(-1), 'tuning:2/2');
 });
 
@@ -405,7 +405,7 @@ test('fast start: the first answer is enough: a dead URL is dropped before slow 
   const t = probed();
   t.tuner.tune(THREE, t.listener);
   t.probe.calls[0].partial(['dead', 'pending', 'pending']);
-  assert.equal(t.video.getAttribute('src'), 'https://t/2.m3u8');
+  assert.equal(t.video.getAttribute('src'), 'https://t.tv/2.m3u8');
 });
 
 test('fast start: a URL the check is unsure of keeps its chance', async () => {
@@ -413,7 +413,7 @@ test('fast start: a URL the check is unsure of keeps its chance', async () => {
   t.tuner.tune(THREE, t.listener);
   t.probe.calls[0].answer(['unknown', 'alive', 'alive']);
   await tick();
-  assert.deepEqual(t.played, ['https://t/1.m3u8']);
+  assert.deepEqual(t.played, ['https://t.tv/1.m3u8']);
 });
 
 test('fast start: a server error is left for a URL the check found alive', async () => {
@@ -421,7 +421,7 @@ test('fast start: a server error is left for a URL the check found alive', async
   t.tuner.tune(THREE, t.listener);
   t.probe.calls[0].answer(['transient', 'unknown', 'alive']);
   await tick();
-  assert.equal(t.video.getAttribute('src'), 'https://t/3.m3u8');
+  assert.equal(t.video.getAttribute('src'), 'https://t.tv/3.m3u8');
 });
 
 test('fast start: fallbacks follow the check: alive, then unsure, then server errors', async () => {
@@ -429,11 +429,11 @@ test('fast start: fallbacks follow the check: alive, then unsure, then server er
   t.tuner.tune(THREE, t.listener);
   t.probe.calls[0].answer(['unknown', 'transient', 'alive']);
   await tick();
-  assert.equal(t.video.getAttribute('src'), 'https://t/1.m3u8');
+  assert.equal(t.video.getAttribute('src'), 'https://t.tv/1.m3u8');
   t.video.fire('error');
-  assert.equal(t.video.getAttribute('src'), 'https://t/3.m3u8');
+  assert.equal(t.video.getAttribute('src'), 'https://t.tv/3.m3u8');
   t.video.fire('error');
-  assert.equal(t.video.getAttribute('src'), 'https://t/2.m3u8');
+  assert.equal(t.video.getAttribute('src'), 'https://t.tv/2.m3u8');
 });
 
 test('fast start: an unchecked URL gets 12 s to start, one the check found alive 8 s', async () => {
@@ -441,13 +441,13 @@ test('fast start: an unchecked URL gets 12 s to start, one the check found alive
   t.tuner.tune(THREE, t.listener);
   t.probe.calls[0].answer(['dead', 'alive', 'unknown']);
   await tick();
-  assert.equal(t.video.getAttribute('src'), 'https://t/2.m3u8');
+  assert.equal(t.video.getAttribute('src'), 'https://t.tv/2.m3u8');
   t.clock.tick(7999);
-  assert.equal(t.video.getAttribute('src'), 'https://t/2.m3u8');
+  assert.equal(t.video.getAttribute('src'), 'https://t.tv/2.m3u8');
   t.clock.tick(1);
-  assert.equal(t.video.getAttribute('src'), 'https://t/3.m3u8');
+  assert.equal(t.video.getAttribute('src'), 'https://t.tv/3.m3u8');
   t.clock.tick(11999);
-  assert.equal(t.video.getAttribute('src'), 'https://t/3.m3u8');
+  assert.equal(t.video.getAttribute('src'), 'https://t.tv/3.m3u8');
   t.clock.tick(1);
   assert.equal(t.states.at(-1), 'offair:down');
 });
@@ -475,7 +475,7 @@ test('fast start: an answer for a channel the viewer already left is ignored', a
   t.tuner.tune(A, t.listener);
   t.probe.calls[0].answer(['dead', 'dead', 'dead']);
   await tick();
-  assert.equal(t.video.getAttribute('src'), 'https://a/1.m3u8');
+  assert.equal(t.video.getAttribute('src'), 'https://a.tv/1.m3u8');
   assert.equal(t.states.at(-1), 'tuning:1/2');
 });
 
@@ -485,7 +485,7 @@ test('fast start: once the picture plays, a late answer never switches it', asyn
   t.video.fire('playing');
   t.probe.calls[0].answer(['forbidden', 'alive', 'alive']);
   await tick();
-  assert.equal(t.video.getAttribute('src'), 'https://t/1.m3u8');
+  assert.equal(t.video.getAttribute('src'), 'https://t.tv/1.m3u8');
   assert.equal(t.states.at(-1), 'playing:');
 });
 
@@ -493,23 +493,23 @@ test('fast start: a probe that never answers changes nothing: <video> tries in c
   const t = probed();
   t.tuner.tune(THREE, t.listener);
   t.clock.tick(12000);
-  assert.deepEqual(t.played, ['https://t/1.m3u8', 'https://t/2.m3u8']);
+  assert.deepEqual(t.played, ['https://t.tv/1.m3u8', 'https://t.tv/2.m3u8']);
 });
 
 test('fast start: answers already known (warmed neighbours) pick the first URL before loading', () => {
   const video = fakeVideo(), states = [], played = [];
   const load = video.load;
   video.load = () => { if (video.getAttribute('src')) played.push(video.getAttribute('src')); load(); };
-  const probe = fakeProbe({ 'https://t/1.m3u8': { url: 'https://t/1.m3u8', kind: 'dead' }, 'https://t/2.m3u8': { url: 'https://t/2.m3u8', kind: 'alive', target: 4 } });
+  const probe = fakeProbe({ 'https://t.tv/1.m3u8': { url: 'https://t.tv/1.m3u8', kind: 'dead' }, 'https://t.tv/2.m3u8': { url: 'https://t.tv/2.m3u8', kind: 'alive', target: 4 } });
   const tuner = new App.Tuner(video, { probeMs: 4000, probedStartMs: 8000, startTimeout: 12000, timers: fakeClock(), probe });
   tuner.tune(THREE, (st) => states.push(st.type));
-  assert.deepEqual(played, ['https://t/2.m3u8']);
+  assert.deepEqual(played, ['https://t.tv/2.m3u8']);
 });
 
 test('fast start: every URL already known dead is off-air without loading anything', () => {
   const video = fakeVideo(), states = [];
   const dead = (u) => ({ url: u, kind: 'dead' });
-  const probe = fakeProbe({ 'https://a/1.m3u8': dead('https://a/1.m3u8'), 'https://a/2.m3u8': dead('https://a/2.m3u8') });
+  const probe = fakeProbe({ 'https://a.tv/1.m3u8': dead('https://a.tv/1.m3u8'), 'https://a.tv/2.m3u8': dead('https://a.tv/2.m3u8') });
   const tuner = new App.Tuner(video, { probeMs: 4000, timers: fakeClock(), probe });
   tuner.tune(A, (st) => states.push(st.type + ':' + (st.reason || '')));
   assert.deepEqual(states, ['offair:gone']);
@@ -534,33 +534,33 @@ function remembering(mem, withProbe) {
 }
 
 test('memory: the URL that worked last time is tried first', () => {
-  const t = remembering(memory({ three: 'https://t/3.m3u8' }));
+  const t = remembering(memory({ three: 'https://t.tv/3.m3u8' }));
   t.tuner.tune(THREE, t.listener);
-  assert.equal(t.video.getAttribute('src'), 'https://t/3.m3u8');
+  assert.equal(t.video.getAttribute('src'), 'https://t.tv/3.m3u8');
 });
 
 test('memory: URLs that failed recently go last', () => {
-  const t = remembering(memory({}, { 'https://t/1.m3u8': 'video' }));
+  const t = remembering(memory({}, { 'https://t.tv/1.m3u8': 'video' }));
   t.tuner.tune(THREE, t.listener);
-  assert.equal(t.video.getAttribute('src'), 'https://t/2.m3u8');
+  assert.equal(t.video.getAttribute('src'), 'https://t.tv/2.m3u8');
   t.video.fire('error');
-  assert.equal(t.video.getAttribute('src'), 'https://t/3.m3u8');
+  assert.equal(t.video.getAttribute('src'), 'https://t.tv/3.m3u8');
   t.video.fire('error');
-  assert.equal(t.video.getAttribute('src'), 'https://t/1.m3u8');
+  assert.equal(t.video.getAttribute('src'), 'https://t.tv/1.m3u8');
 });
 
 test('memory: the remembered URL starts at once; the check orders the fallbacks, memory breaks ties', async () => {
-  const t = remembering(memory({ three: 'https://t/3.m3u8' }), true);
+  const t = remembering(memory({ three: 'https://t.tv/3.m3u8' }), true);
   t.tuner.tune(THREE, t.listener);
-  assert.equal(t.video.getAttribute('src'), 'https://t/3.m3u8');
+  assert.equal(t.video.getAttribute('src'), 'https://t.tv/3.m3u8');
   const asked = t.probe.calls[0].urls;
-  assert.equal(asked[0], 'https://t/3.m3u8', 'the remembered URL is checked as the first choice');
-  const kinds = { 'https://t/1.m3u8': 'unknown', 'https://t/2.m3u8': 'alive', 'https://t/3.m3u8': 'unknown' };
+  assert.equal(asked[0], 'https://t.tv/3.m3u8', 'the remembered URL is checked as the first choice');
+  const kinds = { 'https://t.tv/1.m3u8': 'unknown', 'https://t.tv/2.m3u8': 'alive', 'https://t.tv/3.m3u8': 'unknown' };
   t.probe.calls[0].answer(asked.map((u) => kinds[u]));
   await tick();
-  assert.equal(t.video.getAttribute('src'), 'https://t/3.m3u8', 'unsure is no reason to leave it');
+  assert.equal(t.video.getAttribute('src'), 'https://t.tv/3.m3u8', 'unsure is no reason to leave it');
   t.video.fire('error');
-  assert.equal(t.video.getAttribute('src'), 'https://t/2.m3u8', 'alive before unsure');
+  assert.equal(t.video.getAttribute('src'), 'https://t.tv/2.m3u8', 'alive before unsure');
 });
 
 test('memory: playing records the good URL; failures are recorded with their kind', async () => {
@@ -571,7 +571,7 @@ test('memory: playing records the good URL; failures are recorded with their kin
   await tick();
   t.video.fire('error');                                  // 2 fails in <video>
   t.video.fire('playing');                                // 3 plays
-  assert.deepEqual(mem.log, ['forbidden https://t/1.m3u8', 'video https://t/2.m3u8', 'good https://t/3.m3u8']);
+  assert.deepEqual(mem.log, ['forbidden https://t.tv/1.m3u8', 'video https://t.tv/2.m3u8', 'good https://t.tv/3.m3u8']);
 });
 
 // ----- watchdog: the picture's clock, not the TV's events -----
@@ -640,7 +640,7 @@ test('watchdog: when the server stops publishing, go to the next URL without rel
   video.fire('playing');
   video.fire('waiting');
   clock.tick(10600);                // the live window never moved
-  assert.equal(video.getAttribute('src'), 'https://a/2.m3u8');
+  assert.equal(video.getAttribute('src'), 'https://a.tv/2.m3u8');
   assert.ok(!states.includes('buffering:Reconnecting…'), states.join());
 });
 
@@ -653,7 +653,7 @@ test('watchdog: a live window that keeps moving is reloaded first, as before', (
   video.window = [10, 40];
   clock.tick(10600);
   assert.equal(states.at(-1), 'buffering:Reconnecting…');
-  assert.equal(video.getAttribute('src'), 'https://a/1.m3u8');
+  assert.equal(video.getAttribute('src'), 'https://a.tv/1.m3u8');
 });
 
 test('a network error while watching reconnects once before trying the next URL', () => {
@@ -662,9 +662,9 @@ test('a network error while watching reconnects once before trying the next URL'
   video.fire('playing');
   video.fire('error');
   assert.equal(states.at(-1), 'buffering:Reconnecting…');
-  assert.equal(video.getAttribute('src'), 'https://a/1.m3u8');
+  assert.equal(video.getAttribute('src'), 'https://a.tv/1.m3u8');
   video.fire('error');
-  assert.equal(video.getAttribute('src'), 'https://a/2.m3u8');
+  assert.equal(video.getAttribute('src'), 'https://a.tv/2.m3u8');
 });
 
 test("a live stream that 'ends' is reconnected", () => {
@@ -760,7 +760,7 @@ test('diagnostics: the tuner logs what it decided, with the channel and host', a
   assert.ok(evs.includes('nudge'), evs.join());
   assert.equal(entries[1].ch, 'three');
   assert.equal(entries[1].d, 'dead 300ms, alive 420ms, forbidden 900ms');
-  assert.equal(entries[2].host, 't');
+  assert.equal(entries[2].host, 't.tv');
 });
 
 // ----- seen on the TV (2026-12-18 diagnostics): our own seeks set off 'waiting' loops -----
@@ -887,7 +887,7 @@ test('hush pauses the stream and stops reporting, without freeing the decoder', 
 });
 
 // ----- audio mode: a channel marked `r` is sound only -----
-const RADIO = { id: 'radio', n: 'Radio', r: 1, s: [{ u: 'https://r/live' }] };
+const RADIO = { id: 'radio', n: 'Radio', r: 1, s: [{ u: 'https://r.tv/live' }] };
 
 async function radio(win) {
   const t = probed();
@@ -939,7 +939,7 @@ test('audio: a silent station is not nudged; it reconnects after 10 s', async ()
   assert.equal(t.states.at(-1), 'buffering:Buffering…');
   t.clock.tick(600);
   assert.equal(t.states.at(-1), 'buffering:Reconnecting…');
-  assert.deepEqual(t.played, ['https://r/live', 'https://r/live']);
+  assert.deepEqual(t.played, ['https://r.tv/live', 'https://r.tv/live']);
 });
 
 // LG webOS 5, 2026-12-24: an endless MP3 played, but took 10.6 s to start; a TV channel's 8 s would give up on it.

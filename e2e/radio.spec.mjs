@@ -16,7 +16,7 @@ test('TV starts and plays without asking for radio, and while radio hangs', asyn
   await page.evaluate(() => { App.ctx.radio.load('IL'); });          // never answered
   await expect.poll(() => asked.length).toBe(1);
   await page.evaluate(() => App.ctx.play(App.ctx.catalog.listFor('country', 'IL'), 0));
-  await expect.poll(() => page.evaluate(() => window.__played)).toContain('https://s/kan-ok.m3u8');
+  await expect.poll(() => page.evaluate(() => window.__played)).toContain('https://s.tv/kan-ok.m3u8');
   expect(errors).toEqual([]);
 });
 
