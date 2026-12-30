@@ -83,7 +83,7 @@
     var list = [this.choiceItem('Home', 'homeLayout', 'Home layout', { full: 'Full picture', rows: 'Rows' }, function () { self.build(); })];
     if (store.choice('homeLayout') === 'rows') return list;
     return list.concat(
-      this.choiceItem('Home', 'homePicture', 'Picture on Home', { auto: 'Automatic' + (store.setting('slowHome') ? ' (still on this TV)' : ''), live: 'Moving', still: 'Still' }),
+      this.choiceItem('Home', 'homePicture', 'Picture on Home', { auto: 'Automatic' + (store.setting('slowPicture') ? ' (still on this TV)' : ''), live: 'Moving', still: 'Still' }),
       this.choiceItem('Home', 'homeSound', 'Sound on Home', { off: 'Off', on: 'On' }),
       this.choiceItem('Home', 'homeShow', 'What is on now', { on: 'Shown', off: 'Hidden' }),
       this.choiceItem('Home', 'homeName', 'Channel name on Home', { medium: 'Medium', small: 'Small', large: 'Large' }),

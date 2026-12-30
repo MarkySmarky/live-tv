@@ -222,6 +222,12 @@ test('Automatic: a TV that answers slowly while the picture plays gets a still o
   await expect(setting(page, 'Picture on Home').locator('.sval')).toHaveText('Automatic (still on this TV)');
 });
 
+// 'slowHome' was noted by a version whose loading light slowed every TV: it says nothing about this one.
+test('a TV noted as slow by the first version of this Home gets the moving picture again', async ({ page }) => {
+  await open(page, { settings: { slowHome: true } });
+  await expect(state(page)).toHaveClass(/playing/);
+});
+
 test('a channel that is off-air twice has one badge', async ({ page }) => {
   await open(page);
   await expect(state(page)).toHaveClass(/playing/);

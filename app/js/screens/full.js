@@ -22,7 +22,7 @@
 
   P.still = function () {
     var store = this.ctx.store, how = store.choice('homePicture');
-    return how === 'still' || (how === 'auto' && !!store.setting('slowHome'));
+    return how === 'still' || (how === 'auto' && !!store.setting('slowPicture'));
   };
   // The clock and the hints stand over the picture too: dark around it in every theme.
   P.look = function () { return ' full' + (this.still() ? ' calm' : ' over') + (this.ctx.store.choice('sideMenu') === 'shown' ? ' beside' : ''); };
@@ -119,7 +119,7 @@
         if (took.push(performance.now() - at) < PRESSES) return;
         took.sort(function (x, y) { return x - y; });
         if (took.splice(0)[PRESSES / 2] <= App.config.slowPress || self.still()) return;
-        store.setSetting('slowHome', true);
+        store.setSetting('slowPicture', true);
         UI.toast('Home shows a still picture now, to stay fast on this TV. Settings can change it');
         self.ctx.refresh(self);
       });

@@ -36,7 +36,6 @@
   }
 
   // cb(nowNext result or null), at most once; cached for half an hour per channel. Those who ask while it loads share it.
-  // Not by fetch(): its first call held an LG for 90 ms.
   var asking = {}; // id -> the callbacks
   function lookup(id, cb) {
     var now = Date.now(), c = cache[id], url = guideUrl(id, now);
