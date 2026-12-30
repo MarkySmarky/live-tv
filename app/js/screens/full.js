@@ -15,11 +15,10 @@
     this.items = [];                   // the focused channel's row
     this.grid = { index: 0 };          // what GuidePanel asks of its list
     this.took = [];
-    this.el.appendChild(UI.el('div', 'loadline')).appendChild(UI.el('i'));
   }
   var P = Full.prototype = Object.create(Home.prototype);
   ['current', 'focusChanged', 'rested', 'held', 'startPreview', 'stopPreview', 'hushPreview', 'onState', 'stopButton',
-    'stopRadio', 'radioChanged', 'showStation', 'showInfo'].forEach(function (k) { P[k] = Panel.prototype[k]; });
+    'stopRadio', 'radioChanged', 'showStation'].forEach(function (k) { P[k] = Panel.prototype[k]; });
 
   P.still = function () {
     var store = this.ctx.store, how = store.choice('homePicture');
@@ -36,7 +35,12 @@
     this.ctx.play(list, i, this.follow ? function () {} : null);
   };
 
-  // Until the picture comes, only a line under the channel's name moves: no box, no words.
+  P.showInfo = function (ch) {
+    Panel.prototype.showInfo.call(this, ch);
+    this.info.querySelector('.title span').appendChild(UI.el('b', 'run')).appendChild(UI.el('i')).setAttribute('data-name', ch.n);
+  };
+
+  // Until the picture comes, only light runs through the channel's name: no box, no words.
   P.showState = function (st) {
     var opening = (st.type === 'idle' || st.type === 'tuning') && !st.station && !st.channel.r && !this.still();
     this.el.classList.toggle('live', st.type === 'playing' || st.type === 'buffering');

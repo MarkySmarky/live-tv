@@ -815,7 +815,7 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .full::before { display: none; }  /* its light lies behind the logo, never over the picture */
 .full .pstate { position: absolute; background: none; }
 /* Until the picture plays: the room's light, which goes the moment it does. */
-.curtain { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--night); }
+.curtain { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--night) var(--base); }
 .home > .curtain { position: absolute; will-change: opacity; }  /* kept drawn: it goes at once, and nothing above it is drawn again */
 .live .curtain { opacity: 0; }
 .curtain::after { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: radial-gradient(1500px 900px at 50% 20%, rgba(var(--light), 0.24), rgba(var(--light), 0)); }
@@ -826,18 +826,24 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .full.over .pstate .mid { top: 230px; }
 .full .buffer-badge { right: 90px; top: 190px; }
 .full.over .pstate .plate.mini { display: none; }  /* the channel's own card shows its logo */
-.home > .loadline { position: absolute; left: 90px; top: 602px; width: 1740px; height: 10px; overflow: hidden; opacity: 0; will-change: opacity; background: rgba(var(--ink), 0.2); }
-.loadline i { position: absolute; left: 0; top: 0; width: 520px; height: 10px; background: var(--accent); will-change: transform; }
-.opening .loadline { opacity: 1; }
-.opening .loadline i { animation: loadrun 1.2s linear infinite; }
-@keyframes loadrun { from { transform: translateX(-520px); } to { transform: translateX(1740px); } }
 .full.over .pstate::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--fade); }  /* over the picture, so that every word on it can be read */
 .full-info { position: absolute; left: 90px; bottom: 484px; width: 1660px; }
 .home > .full-info { position: absolute; }
 .full-info .title { display: flex; align-items: center; font-size: 60px; font-weight: 800; letter-spacing: -1.5px; line-height: 72px; }
 .name-small .full-info .title { font-size: 44px; letter-spacing: -1px; line-height: 56px; }
 .name-large .full-info .title { font-size: 104px; letter-spacing: -3px; line-height: 116px; }
-.full-info .title span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.full-info .title span { position: relative; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* While the channel loads, light runs through its name: a bright copy, seen through a window that moves over it. Only two
+   small pieces move, so the slowest TV keeps it smooth. */
+.opening .title span { color: var(--t6); }
+.run { position: absolute; left: 0; top: 0; width: 34%; height: 100%; overflow: hidden; visibility: hidden; }
+.run i { position: absolute; left: 0; top: 0; width: 294.12%; height: 100%; color: var(--text); }
+.run, .run i { font-style: inherit; font-weight: inherit; }
+.run i::before { content: attr(data-name); }
+.opening .run { visibility: visible; animation: run 1.15s linear infinite; }
+.opening .run i { animation: runback 1.15s linear infinite; }
+@keyframes run { from { transform: translateX(-100%) skewX(-22deg); } to { transform: translateX(300%) skewX(-22deg); } }
+@keyframes runback { from { transform: skewX(22deg) translateX(34%); } to { transform: skewX(22deg) translateX(-102%); } }
 .full-info .sub, .full-info .times { font-size: 26px; color: var(--t2); }
 .full-info.has-guide { padding-bottom: 104px; }  /* kept free before the programme comes: the name doesn't jump */
 .full-info.has-guide .sub, .full.noshow .onnow, .full-info .next + .next { display: none; }
@@ -855,7 +861,7 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .full .row:not(.here) .track, .full .row:not(.here) h2 { opacity: 0.6; }  /* the track, which is kept drawn, not the row: the TV would draw it twice */
 .full .row.browse { height: 318px; }
 .full.beside .row { padding-left: 160px; }
-.full.beside .full-info, .full.beside .loadline { left: 160px; }
+.full.beside .full-info { left: 160px; }
 .full .row h2 { font-size: 26px; font-weight: 600; letter-spacing: 0; text-transform: none; height: 40px; line-height: 40px; margin: 0; color: var(--text); }
 .full .track { padding: 20px 90px 0 0; }
 .full .row.channels .track .tile.card { width: 260px; }
@@ -864,7 +870,7 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .full .browse .track { margin-left: -23px; }
 #top.full ~ #radiobar { left: 90px; }
 #top.beside ~ #radiobar { left: 160px; }
-.menu-open .full .rows, .menu-open .full .full-info, .menu-open .full .loadline { visibility: hidden; }
+.menu-open .full .rows, .menu-open .full .full-info { visibility: hidden; }
 .menu.away:not(.open) { width: 30px; opacity: 0; }
 .menu.away:not(.open) .mi { pointer-events: none; }
 /* The time and the weather end where the hints end. */
@@ -875,7 +881,8 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 /* Settings: Animations off (what says "working" still turns), Button hints off. */
 .still *, .still *::before, .still *::after { transition: none !important; animation: none !important; }
 .still .spinner { animation: spin 0.8s linear infinite !important; }
-.still .opening .loadline i { animation: loadrun 1.2s linear infinite !important; }
+.still .opening .run { animation: run 1.15s linear infinite !important; }
+.still .opening .run i { animation: runback 1.15s linear infinite !important; }
 .still .loadbar i { animation: loadsweep 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite !important; }
 .still #splash .loadbar { opacity: 1; }
 .nohints #hints { display: none; }

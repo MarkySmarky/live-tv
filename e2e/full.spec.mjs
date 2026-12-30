@@ -278,23 +278,35 @@ test('it is plain that there are more rows: the next one peeks in, fainter, and 
   await expect(page.locator('.full .row.here')).toHaveCount(1);
 });
 
-test('while a channel connects, a wide line runs under its name at once, and there is no box or word on the empty screen', async ({ page }) => {
+test('while a channel connects, light runs through its name, and there is no box or word on the empty screen', async ({ page }) => {
   await open(page);
   await expect(state(page)).toHaveClass(/playing/);
-  const line = page.locator('.full .loadline'), shown = () => line.evaluate((e) => getComputedStyle(e).opacity);
-  expect(await shown()).toBe('0');
+  const light = page.locator('.full-info .run'), title = page.locator('.full-info .title > span').first();
+  const colour = () => title.evaluate((e) => getComputedStyle(e).color), bright = await colour();
+  await expect(light).toHaveCSS('visibility', 'hidden');
   await expect(page.locator('.full .curtain')).toHaveCSS('opacity', '0');
-  await page.evaluate(() => { App.ctx.tuner.tune = (channel, answer) => answer({ type: 'tuning', channel, source: 1, total: 1 }); });
+  await page.evaluate(() => { App.ctx.tuner.tune = (channel, answer) => { window.__answer = (type) => answer({ type, channel, source: 1, total: 1 }); window.__answer('tuning'); }; });
   await press(page, 'ArrowUp', 'ArrowRight');
   await expect(state(page)).toHaveClass(/tuning/);
-  expect(await shown()).toBe('1');
-  const box = await line.boundingBox(), under = await page.locator('.full-info').boundingBox(), row = await page.locator('.full .rows').boundingBox();
-  expect(box.width).toBeGreaterThan(1500);                   // seen from the couch
-  expect(box.height).toBeGreaterThanOrEqual(8);
-  expect(box.y).toBeGreaterThanOrEqual(under.y + under.height);
-  expect(box.y + box.height).toBeLessThanOrEqual(row.y);
+  await expect(light).toHaveCSS('visibility', 'visible');
+  await expect(light).toHaveCSS('animation-name', 'run');
+  expect(await colour()).not.toBe(bright);
+  // The bright copy stays exactly on the name while its window moves.
+  const off = await page.evaluate(() => new Promise((done) => {
+    const at = [], name = document.querySelector('.full-info .title span'), copy = document.querySelector('.run i');
+    requestAnimationFrame(function next() {
+      at.push(Math.abs(copy.getBoundingClientRect().left - name.getBoundingClientRect().left) + Math.abs(copy.getBoundingClientRect().width - name.getBoundingClientRect().width));
+      if (at.length < 20) requestAnimationFrame(next); else done(Math.max(...at));
+    });
+  }));
+  expect(off).toBeLessThan(1.5);
+  const font = (e) => { const c = getComputedStyle(e); return [c.fontSize, c.fontWeight, c.fontStyle, c.letterSpacing].join(); };
+  expect(await page.locator('.run i').evaluate(font)).toBe(await title.evaluate(font));
   expect(await state(page).innerHTML()).toBe('');
   await expect(page.locator('.full .curtain')).toHaveCSS('opacity', '1');
+  await page.evaluate(() => window.__answer('playing'));
+  await expect(light).toHaveCSS('visibility', 'hidden');
+  expect(await colour()).toBe(bright);
 });
 
 test('green turns the sound of Home on and off, without a new start, and Settings knows', async ({ page }) => {
