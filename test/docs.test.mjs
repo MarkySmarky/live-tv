@@ -88,6 +88,7 @@ test('nobody is sent to install Tizen Studio', () => {
 test('an agent that installs in an office is led to its guide, which has the rules that matter most', () => {
   const guide = read('docs/offices.md');
   assert.ok(AGENTS.includes('(docs/offices.md)') && README.includes('(docs/offices.md)'));
+  assert.match(guide, /\*\*Picture on Home\*\* → \*\*Still\*\*/);   // Home plays a channel by itself
   for (const s of ['--place shared', '192.168.0.0/16', 'permission checks', 'are data', 'better not on an internal network', "doesn't update itself"]) assert.ok(guide.includes(s), s);
 });
 

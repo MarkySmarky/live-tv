@@ -50,9 +50,11 @@ Can't have the first rule? Then don't put the app on a TV on the internal networ
 
 1. Close on the TV what the command said: on LG, **Key Server** (leave Dev Mode Status on: turning it off deletes the app and its
    favorites); on Android, **debugging**. On Samsung, leave Developer Mode on.
-2. Play a channel, and check that the rules above work: from the TV's network, an internal address must not answer.
-3. Update the TV's own software. Holes in it are the TV maker's to fix.
-4. Write down who updates Live TV. **The app doesn't update itself.** Look at the
+2. In the app, choose Settings → **Picture on Home** → **Still**, and **Preview in channel lists** → **Off**. Otherwise the TV plays
+   a channel by itself as soon as the app opens. With both, it plays only what someone opens.
+3. Play a channel, and check that the rules above work: from the TV's network, an internal address must not answer.
+4. Update the TV's own software. Holes in it are the TV maker's to fix.
+5. Write down who updates Live TV. **The app doesn't update itself.** Look at the
    [releases](https://github.com/MarkySmarky/live-tv/releases) every month, and install a new version the same way. *Watch →
    Custom → Releases* on GitHub sends an email for each.
 
