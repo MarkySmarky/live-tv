@@ -19,6 +19,18 @@ test('a list that names addresses on the TV\'s own network: none is contacted, o
   expect((await page.evaluate(() => window.__played)).filter((u) => LOCAL.test(u))).toEqual([]);
 });
 
+for (const theme of ['sunset', 'signal']) test(`Home plays a channel by itself, but never from the TV's own network (${theme})`, async ({ page }) => {
+  const asked = [], bad = { ...catalog, updated: new Date().toISOString(), channels: catalog.channels.map((c, i) => ({ ...c, l: `http://192.168.1.${i + 1}/logo.png`, s: [{ u: `http://10.0.0.${i + 1}/a.m3u8`, q: '' }] })) };
+  page.on('request', (r) => { if (LOCAL.test(r.url())) asked.push(r.url()); });
+  await page.addInitScript((id) => localStorage.setItem('livetv.v1', JSON.stringify({ settings: { theme: id } })), theme);
+  await page.route('**/data/catalog.json', (r) => r.fulfill({ json: bad }));
+  await page.goto('/');
+  // No button pressed: Home tried the channel in focus, and found no address it may use.
+  await expect.poll(() => page.evaluate(() => App.ctx && App.ctx.tuner.state.type), { timeout: 10000 }).toBe('offair');
+  expect(asked).toEqual([]);
+  expect((await page.evaluate(() => window.__played)).filter((u) => LOCAL.test(u))).toEqual([]);
+});
+
 test('the page runs no script from outside, and nothing the app itself needs is refused', async ({ page }) => {
   const refused = [];
   page.on('console', (m) => { if (/Content Security Policy/.test(m.text())) refused.push(m.text()); });
