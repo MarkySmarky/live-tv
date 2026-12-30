@@ -11,7 +11,7 @@
     this.el.removeChild(this.header);
     this.el.appendChild(UI.el('div', 'curtain'));   // between the picture and everything else until it plays
     this.pstate = this.el.appendChild(UI.el('div', 'pstate'));
-    this.info = this.el.appendChild(UI.el('div', 'full-info'));
+    this.info = this.el.appendChild(UI.el('div', 'full-info hero'));
     this.items = [];                   // the focused channel's row
     this.grid = { index: 0 };          // what GuidePanel asks of its list
     this.took = [];
@@ -33,6 +33,16 @@
   P.play = function (list, i) {
     this.follow = this.keep = !list[i].r;
     this.ctx.play(list, i, this.follow ? function () {} : null);
+  };
+
+  // Under the show: when it began, how far it is, when it ends.
+  P.arrange = function (info) {
+    var times = info.querySelector('.times'), hours = times.textContent.split(' – ');
+    times.textContent = hours[0];
+    times.appendChild(info.querySelector('.prog'));
+    times.appendChild(document.createTextNode(hours[1]));
+    info.querySelector('.onnow').insertBefore(times, info.querySelector('.later'));
+    [].forEach.call(info.querySelectorAll('.at'), function (at) { at.textContent = 'Next'; });
   };
 
   // A tile that is no channel leaves the picture as it is.

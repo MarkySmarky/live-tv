@@ -38,7 +38,11 @@ test('the package has no comment lines and no indents, and is otherwise the same
     assert.deepEqual(tokens(is), tokens(was), f);
   }
   const bare = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim();
-  for (const f of files.filter((x) => x.endsWith('.css'))) assert.ok(bare(readFileSync(join(out, f), 'utf8')) === bare(readFileSync(repo('app/' + f), 'utf8')), f);
+  for (const f of files.filter((x) => x.endsWith('.css'))) {
+    const is = readFileSync(join(out, f), 'utf8');
+    assert.ok(!is.includes('/*'), f);
+    assert.ok(bare(is) === bare(readFileSync(repo('app/' + f), 'utf8')), f);
+  }
 });
 
 test('samsung build has config.xml and no LG manifest', () => {

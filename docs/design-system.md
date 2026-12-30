@@ -66,7 +66,7 @@ Both hold the colour of a channel's logo, as three numbers (red, green, blue). T
 ## Type
 
 **Font sizes:** `16px` `18px` `19px` `20px` `21px` `22px` `23px` `24px` `25px` `26px` `27px` `28px` `30px` `32px` `34px`
-`36px` `38px` `40px` `44px` `48px` `52px` `54px` `60px` `96px` `104px` `0.4em`
+`36px` `38px` `40px` `44px` `48px` `52px` `54px` `60px` `76px` `96px` `104px` `0.4em`
 
 **Font weights:** `300` `500` `600` `700` `800`
 

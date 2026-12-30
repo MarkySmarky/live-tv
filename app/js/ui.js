@@ -317,11 +317,12 @@
     if (!pos) return;
     // Every measure first, every change after: the other way round the TV lays the page out twice for one press.
     var tile = this.tracks[pos.r].children[pos.c];
-    // Horizontal: keep the focused tile in view with a little left context.
-    // (offsetLeft is measured from .rows, so take away where the track itself starts.)
-    // Never scroll a row whose tiles all fit, and never past its last tile.
-    var track = this.tracks[pos.r];
-    var x = Math.max(0, Math.min(tile.offsetLeft - track.offsetLeft - 140, track.scrollWidth - track.clientWidth));
+    // Horizontal: by whole tiles, so that the one before the focused stands on the edge of the page.
+    // Never scroll a row whose tiles all fit, and no further than its last tile needs.
+    var track = this.tracks[pos.r], tiles = track.children, first = tiles[0].offsetLeft, last = track.scrollWidth - track.clientWidth;
+    var c = Math.max(0, pos.c - 1);
+    while (c > 0 && tiles[c - 1].offsetLeft - first >= last) c--;
+    var x = tiles[c].offsetLeft - first;
     // Vertical: bring the focused row to the top, but not past the end: then stop at the first row
     // that keeps the last one in view, so no row is ever half cut at the top.
     var y = this.rowEls[pos.r].offsetTop, end = this.inner.offsetHeight - this.el.clientHeight;
