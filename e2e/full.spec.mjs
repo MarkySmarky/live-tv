@@ -222,6 +222,17 @@ test('Automatic: a TV that answers slowly while the picture plays gets a still o
   await expect(setting(page, 'Picture on Home').locator('.sval')).toHaveText('Automatic (still on this TV)');
 });
 
+test('a channel that is off-air twice has one badge', async ({ page }) => {
+  await open(page);
+  await expect(state(page)).toHaveClass(/playing/);
+  await page.evaluate(() => {
+    const home = App.ctx.tuner.listener, ch = App.ctx.tuner.channel;
+    home({ type: 'offair', reason: 'gone', channel: ch });
+    home({ type: 'offair', reason: 'gone', channel: ch });
+  });
+  await expect(page.locator('.full .tile.focused .badge.off')).toHaveCount(1);
+});
+
 test('Daylight stays dark around the picture on Home, and is light with a still one', async ({ page }) => {
   await open(page, { settings: { theme: 'daylight' } });
   await expect(state(page)).toHaveClass(/playing/);

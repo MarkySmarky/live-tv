@@ -76,7 +76,7 @@
   // The channel went off-air: its badge.
   P.refreshRow = function () {
     var item = this.rows.current(), tile = this.rows.tracks[this.rows.pos.r].children[this.rows.pos.c];
-    if (item.ch === this.current()) tile.appendChild(UI.el('div', 'badge off', 'May be off-air'));
+    if (item.ch === this.current() && !tile.querySelector('.badge.off')) tile.appendChild(UI.el('div', 'badge off', 'May be off-air'));
   };
 
   P.onShow = function () {
