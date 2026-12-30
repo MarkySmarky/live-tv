@@ -22,7 +22,9 @@ const USED = {
 // A radio country: enough stations for "See all", with and without a logo.
 const STATIONS = Array.from({ length: 11 }, (_, i) => station('Station ' + (i + 1), { tags: i % 2 ? 'news' : 'jazz', favicon: i === 1 ? '' : SQUARE }));
 const RADIO = STATIONS.slice(0, 3).map((s, i) => ({ id: 'rb:' + s.name, r: 1, n: s.name, c: 'IL', k: ['jazz'], l: s.favicon, s: [{ u: s.url_resolved, q: '' }], fav: i < 2 }));
-const hiding = (...rows) => ({ ...USED, home: { order: [], hidden: rows } });
+const set = (settings) => ({ ...USED, settings: { ...USED.settings, ...settings } });
+const ROWS = set({ homeLayout: 'rows' });
+const hiding = (...rows) => ({ ...ROWS, home: { order: [], hidden: rows } });
 
 // ----- how to reach things -----
 const keys = (...k) => (page) => press(page, ...k);
@@ -32,6 +34,7 @@ const watch = (id) => (page) => page.evaluate((i) => {
   const all = App.ctx.catalog.data.channels;
   App.ctx.play(all, all.findIndex((c) => c.id === i), null, 'All');
 }, id);
+const again = (page) => page.evaluate(() => { App.ctx.openCountries(); App.ctx.back(); });   // Home starts its picture anew
 const toast = (text) => (page) => page.evaluate((t) => App.UI.toast(t), text);
 const type = (text, shows) => async (page) => {
   await page.locator('.search-input').fill(text);
@@ -77,16 +80,24 @@ const STATES = [
   { name: 'Home, every row hidden', start: hiding('favorites', 'recent', 'browse') },
   { name: 'Home, a favorite in Recent', start: { ...hiding('favorites'), recent: ['kan.il', 'i24.il'] } },
   { name: 'Home, no logo and no flag', start: { ...USED, recent: ['gone.il', 'tv.br'], pins: [{ type: 'country', id: 'DE' }] }, ready: '.failed .art:not(.has-logo)' },
-  { name: 'Home', start: USED },
+  { name: 'Home', start: ROWS },
   { name: 'Home, weather now', ready: '#weather .wplace' },
   { name: 'Home, in Recent', go: keys('ArrowDown') },
   { name: 'Home, in Browse', go: keys('ArrowDown') },
   { name: 'Home, editing rows', go: keys('b'), ready: '.row.editing' },
+  { name: 'Full picture, playing', start: USED, stream: { type: 'playing' }, ready: '.full .pstate.playing' },
+  { name: 'Full picture, on what is on now', go: keys('ArrowUp'), ready: '.full-info .onnow' },
+  { name: 'Full picture, in Browse', go: async (page) => { await press(page, 'ArrowDown', 'ArrowDown'); await page.waitForTimeout(250); }, ready: '.full .pstate.playing' },   // the picture follows when the focus rests
+  { name: 'Full picture, editing rows', go: keys('b'), ready: '.full .row.editing' },
+  { name: 'Full picture, still', start: set({ homePicture: 'still', sideMenu: 'shown' }), ready: '.full.calm .pstate.idle' },
+  { name: 'Full picture, connecting', start: USED, stream: { type: 'tuning' }, go: again, ready: '.full .pstate.tuning' },
+  { name: 'Full picture, buffering', start: USED, stream: { type: 'buffering', note: 'Buffering…' }, go: again, ready: '.full .pstate.buffering' },
+  { name: 'Full picture, off-air', start: USED, stream: { type: 'offair', reason: 'gone' }, go: again, ready: '.full .pstate.offair' },
   { name: 'The Screen, playing', start: { ...USED, settings: { ...USED.settings, theme: 'signal' } }, stream: { type: 'playing' }, ready: '.stage .focused' },
   { name: 'The Screen, weather', ready: '#weather.on-stage' },
   { name: 'Home, weather and the next days', start: { ...USED, settings: { ...USED.settings, weather: 'widget' } }, ready: '#weather.panel .wday' },
   { name: 'The Screen, on a link', start: { ...USED, settings: { ...USED.settings, theme: 'signal' } }, stream: { type: 'playing' }, go: keys('ArrowDown'), ready: '.stage-links .focused' },
-  { name: 'Menu, on the open section', start: USED, go: keys('ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft'), ready: '.menu.open' },
+  { name: 'Menu, on the open section', start: ROWS, go: keys('ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft'), ready: '.menu.open' },
   { name: 'Menu, on another section', go: keys('ArrowDown') },
 
   { name: 'List, before the preview', start: USED, stream: { type: 'idle' }, go: list('category', 'news'), ready: '.pstate.idle' },
@@ -112,10 +123,11 @@ const STATES = [
   { name: 'Search, on a country', go: keys('ArrowDown'), ready: '.found .tile.country.focused' },
   { name: 'Search, on a category', go: keys(...Array(2).fill('ArrowRight')), ready: '.found .tile.category.focused' },
   { name: 'Search, on a channel', go: keys('ArrowDown'), ready: '.search.in-list .pstate.playing' },
+  { name: 'Search, a channel connecting', start: USED, stream: { type: 'tuning' }, go: async (page) => { await section('search')(page); await type('kan', /TV · [1-9]/)(page); await press(page, 'ArrowDown'); }, ready: '.search.in-list .pstate.tuning .note' },
 
   { name: 'Settings', go: section('settings'), ready: '.setting.focused' },
   { name: 'Settings, end', go: keys(...Array(30).fill('ArrowDown')) },
-  { name: 'Settings, 12-hour clock', go: keys(...Array(5).fill('ArrowUp'), 'Enter'), ready: '#clock small' },
+  { name: 'Settings, 12-hour clock', go: (page) => page.evaluate(() => { [...document.querySelectorAll('.setting')].find((l) => /Time format/.test(l.textContent)).click(); }), ready: '#clock small' },
   { name: 'Weather, choosing a place', go: (page) => page.evaluate(() => App.ctx.openPlace()), ready: '.screen .setting.focused' },
   { name: 'Weather, no such town', go: async (page) => { await page.route(/geocoding/, (r) => r.fulfill({ json: {}, headers: { 'Access-Control-Allow-Origin': '*' } })); await press(page, 'ArrowUp'); await page.keyboard.type('zzz'); }, ready: '.settings .empty:not(:empty)' },
   { name: 'Legal', go: (page) => page.evaluate(() => App.ctx.openLegal()), ready: '.legal p' },
@@ -124,14 +136,16 @@ const STATES = [
   { name: 'Toast', go: toast('Added Kan 11 to Favorites'), ready: '#toast.show' },
 
   { name: 'Player, tuning', start: USED, stream: { type: 'tuning' }, go: watch('kan.il'), ready: '.state.tuning' },
-  { name: 'Player, bar while tuning', go: keys('ArrowUp'), ready: '.strip .spinner' },
+  { name: 'Player, bar while tuning', go: keys('ArrowUp'), ready: '.strip.opening .title' },
   { name: 'Player, tuning without a logo', start: USED, stream: { type: 'tuning', source: 2 }, go: watch('i24.il'), ready: '.state.tuning' },
   { name: 'Player, off-air', start: USED, stream: { type: 'offair', reason: 'geo' }, go: watch('geo.de'), ready: '.obtn.focused' },
   { name: 'Player, off-air, next button', go: keys('ArrowRight') },
   { name: 'Player, off-air with a logo', start: USED, stream: { type: 'offair', reason: 'down' }, go: watch('kan.il'), ready: '.obtn.focused' },
   { name: 'Player, buffering', start: USED, stream: { type: 'buffering', note: 'Buffering…' }, go: watch('kan.il'), ready: '.buffer-badge' },
+  { name: 'Player, on a wider screen', start: USED, stream: { type: 'playing' }, go: async (page) => { await watch('kan.il')(page); await page.evaluate(() => document.documentElement.setAttribute('data-shape', '')); await press(page, 'ArrowUp'); }, ready: '[data-shape] .player .strip' },
   { name: 'Player, bar with a 12-hour time', start: USED, stream: { type: 'playing' }, go: async (page) => { await watch('i24.il')(page); await page.evaluate(() => App.ctx.store.setSetting('h12', true)); await press(page, 'ArrowUp'); }, ready: '.sclock small' },
-  { name: 'Player, bar with programmes', start: USED, stream: { type: 'playing' }, go: async (page) => { await watch('kan.il')(page); await press(page, 'ArrowUp'); }, ready: '.scard.now' },
+  { name: 'Player, bar with programmes', start: USED, stream: { type: 'playing' }, go: async (page) => { await watch('kan.il')(page); await press(page, 'ArrowUp'); }, ready: '.strip .onnow' },
+  { name: 'Player, bar with programme cards', start: USED, stream: { type: 'playing' }, go: async (page) => { await watch('kan.il')(page); await press(page, 'ArrowUp', 'ArrowUp'); }, ready: '.scard.now' },
   { name: 'Player, bar on another channel', go: keys('ArrowRight') },
   { name: 'Player, toast', go: async (page) => { await press(page, 'Escape'); await toast('No channel 7 in this list')(page); }, ready: '#toast.show' },
 
@@ -142,7 +156,9 @@ const STATES = [
   { name: 'Radio, in the country', go: keys('ArrowDown') },
   { name: 'Radio, in Countries', go: keys('ArrowDown'), ready: '.tile.round.focused' },
   { name: 'Home with a station', go: section('home') },
-  { name: 'Home, radio playing', start: USED, stream: { type: 'playing' }, go: behind(0), ready: '#radiobar.playing' },
+  { name: 'Full picture, a favorite station', start: USED, stream: { type: 'idle' }, go: async (page) => { await radio(page); await section('home')(page); await press(page, 'ArrowUp', ...Array(5).fill('ArrowRight')); }, ready: '.full .pstate.radio' },
+  { name: 'Full picture, radio playing', start: USED, stream: { type: 'playing' }, go: behind(0), ready: '.full .radio-is' },
+  { name: 'Home, radio playing', start: ROWS, stream: { type: 'playing' }, go: behind(0), ready: '#radiobar.playing' },
   { name: 'Home, on the station', go: keys('ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowLeft', 'ArrowLeft'), ready: '.rb-open.focused' },
   { name: 'Home, on the player\'s button', go: keys('ArrowRight'), ready: '.rb-prev.focused' },
   { name: 'Home, radio connecting', stream: { type: 'tuning' }, go: behind(1), ready: '#radiobar.tuning' },
@@ -270,7 +286,7 @@ function prepare(now) {
 }
 
 test('every screen and every coloured style works in all seven themes', async ({ page }) => {
-  test.setTimeout(120000);   // for a slow CI machine; here it takes seconds
+  test.setTimeout(240000);   // 110 states in seven themes: a minute here, twice that on a slow CI machine
   const gate = new Gate();
   await gate.walk(page);
   const problems = await gate.problems(page);

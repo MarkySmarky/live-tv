@@ -1,6 +1,8 @@
 // Home: Favorites, Recent, Browse. Each channel shows once, and the focus starts where you left off.
 import { test, expect, press } from './fixtures.mjs';
 
+test.use({ home: 'rows' });   // these walk over the Home with rows; full.spec.mjs has the other one
+
 const focused = (page) => page.locator('.screen:visible .focused');
 const titles = (page) => page.locator('.home .row h2');
 const row = (page, title) => page.locator('.home .row', { has: page.locator('h2', { hasText: title }) });

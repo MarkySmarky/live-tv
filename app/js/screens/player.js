@@ -3,15 +3,17 @@
 (function (App) {
   'use strict';
   var UI = App.UI;
-  var CARDS_MS = 250; // the focus rests this long before its programme cards are drawn (slow on a TV)
+  var REST = 80;    // the focus rests this long before the name follows, as on Home: drawing it for every channel passed is slow
+  var STEP = 290, SHOWN = 1740;   // a card with its gap, and the row's width (.slist, .stile)
   var ZAP_MS = 300; // CH+/CH- pressed again within this: skip along, tune where it stops
 
-  function Player(ctx, list, index, onReturn) {
+  function Player(ctx, list, index, onReturn, home) {
     var self = this;
     this.ctx = ctx;
     this.list = list;
     this.index = index;
-    this.onReturn = onReturn || null;   // set when opened from a guide list
+    this.onReturn = onReturn || null;   // set when the screen below takes the stream back
+    this.home = home;                   // Home is below it, not a list
     this.fullscreen = true;             // no side menu here
     this.unit = 'channel';
     this.st = { type: 'idle' };
@@ -61,7 +63,7 @@
     s.innerHTML = '';
     s.className = 'state ' + st.type;
     if (st.type === 'tuning' && this.strip) {
-      // the strip's tile shows the loader
+      // light runs through the name on the bar
     } else if (st.type === 'tuning') {
       var box = UI.el('div', 'center');
       box.appendChild(UI.plate(ch, 'big lit', true));
@@ -86,7 +88,7 @@
       this.buttons = [];
       if (next) this.buttons.push(['Next ' + this.unit + ': ' + next.n, function () { self.zap(1); }]);
       this.buttons.push(['Try again', function () { self.ctx.tuner.stop(); self.start(); }]);
-      this.buttons.push([this.onReturn ? 'Back to list' : 'Back to Home', function () { self.ctx.back(); }]);
+      this.buttons.push([this.home ? 'Back to Home' : 'Back to list', function () { self.ctx.back(); }]);
       this.buttons.forEach(function (bt, i) {
         var e = UI.el('div', 'obtn', bt[0]);
         e.addEventListener('mouseenter', function () { self.focusButton(i); });
@@ -155,86 +157,93 @@
     if (hidden) { this.endZap(); this.ctx.tuner.stop(); } else this.start();
   };
 
-  // A bar along the bottom: neighbouring channels' logos in list order, and above them the focused
-  // channel's programmes (nothing when it has no guide). Left/Right look along it while the channel
-  // keeps playing, OK switches, CH+/CH- switch at once. Back or a quiet moment hides it.
-  // The time stands on its top right corner.
+  // The channel bar: Home's row over the picture, in list order, with the focused channel's name and what is on in a line
+  // above it (Home draws them: full.js). Left/Right look along it while the channel keeps playing, OK switches, CH+/CH- switch at
+  // once, Up shows the programmes before and after. Back or a quiet moment hides it. The time stands on its top right.
   Player.prototype.openStrip = function () {
-    this.strip = { el: UI.el('div', 'strip'), at: this.index, tiles: {} };   // tiles: list position -> element
-    this.strip.el.appendChild(this.strip.cards = UI.el('div', 'scards'));
-    this.strip.el.appendChild(this.strip.list = UI.el('div', 'slist'));
-    this.strip.el.appendChild(this.strip.clock = UI.el('div', 'sclock'));
-    this.el.appendChild(this.strip.el);
+    var el = UI.el('div', 'strip full');
+    this.strip = { el: el, at: this.index, tiles: {} };   // tiles: list position -> element
+    this.strip.cards = el.appendChild(UI.el('div', 'scards'));
+    this.info = el.appendChild(UI.el('div', 'full-info'));
+    this.strip.clock = el.appendChild(UI.el('div', 'sclock'));
+    this.el.appendChild(el);
+    this.render();                             // the full-screen loader makes way: the bar has its own
     this.moveStrip(0);
     this.renderHints();
   };
 
   Player.prototype.moveStrip = function (d) {
-    var st = this.strip, n = this.list.length, self = this;
+    var st = this.strip, n = this.list.length;
     st.at = Math.max(0, Math.min(n - 1, st.at + d)); // stops at the ends, like every other list
     this.drawStrip();
-    this.drawCards();
-    if (d && st.list.animate && this.ctx.store.choice('motion') === 'on') {                // slide the row the way the focus went
-      st.list.animate([{ transform: 'translateX(' + (d > 0 ? 60 : -60) + 'px)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
-    }
+    this.drawName();
+    this.keepStrip();
+  };
+
+  Player.prototype.keepStrip = function () {
+    var self = this;
     clearTimeout(this.stripTimer);
     this.stripTimer = setTimeout(function () { self.closeStrip(); }, this.ctx.store.choice('barSeconds') * 1000);
   };
 
   Player.prototype.drawStrip = function () {
-    var st = this.strip;
+    var st = this.strip, n = this.list.length, i, kept = false;
     UI.time(st.clock, new Date(), this.ctx.store.setting('h12'));
-    // Nine slots, the focus always in the middle; slots past the list's ends stay empty. Tiles still
-    // in view are kept: making them again reloads their logos, which froze the TV on every press.
-    var from = st.at - 4, to = st.at + 4, i;
+    // The row moves as on Home. Only the tiles in view and one on each side exist; those still in view are kept: making
+    // them again reloads their logos, which froze the TV on every press.
+    var x = Math.max(0, Math.min(st.at * STEP - 140, n * STEP - 30 - SHOWN)), from = Math.max(0, Math.floor(x / STEP) - 1), to = Math.min(n - 1, from + 8);
+    for (i in st.tiles) if (i >= from && i <= to) kept = true;
+    if (!kept) {                               // just opened, or round the list's end: nothing to slide
+      if (st.list) st.el.removeChild(st.list);
+      st.tiles = {};
+      st.list = UI.el('div', 'slist row channels');
+    }
     for (i in st.tiles) if (i < from || i > to) { st.list.removeChild(st.tiles[i]); delete st.tiles[i]; }
     for (i = to; i >= from; i--) {
       if (!st.tiles[i]) st.tiles[i] = st.list.insertBefore(this.stripTile(i), st.tiles[i + 1] || null);
-      if (this.list[i]) this.updateTile(st.tiles[i], i);
+      this.updateTile(st.tiles[i], i);
     }
+    st.list.style.transform = 'translateX(' + -x + 'px)';
+    if (!kept) st.el.appendChild(st.list);
+    st.el.classList.toggle('opening', st.at === this.index && this.st.type === 'tuning');
   };
 
-  Player.prototype.plate = function (ch) { return UI.plate(ch, 'splate', true); };
-
   Player.prototype.stripTile = function (i) {
-    if (!this.list[i]) return UI.el('div', 'stile empty');
-    var t = UI.el('div', 'stile'), self = this;
+    var ch = this.list[i], t = UI.channelTile(ch, this.ctx.store, { card: true, bare: true }), cap = UI.el('div', 'scap'), self = this;
+    t.classList.add('stile');
+    t.style.left = i * STEP + 'px';
     t.addEventListener('click', function () { self.strip.at = i; self.stripAction('ok'); });
-    t.appendChild(this.plate(this.list[i]));
-    t.appendChild(UI.el('div', 'scap'));
+    cap.appendChild(UI.el('i', 'dot'));        // the channel playing now
+    if (ch.o) cap.appendChild(UI.el('span', 'snum', String(ch.o)));
+    t.appendChild(cap);
     return t;
   };
 
-  // Everything about a tile that changes while its logo stays: focus, playing, loading, caption.
   Player.prototype.updateTile = function (t, i) {
-    var ch = this.list[i], cur = i === this.index, focused = i === this.strip.at;
-    var plate = t.firstChild, cap = t.lastChild, spin = plate.querySelector('.spinner'), tuning = cur && this.st.type === 'tuning';
-    t.className = 'stile' + (focused ? ' focused' : '') + (cur ? ' current' : '');
-    if (tuning && !spin) plate.appendChild(UI.spinner());
-    if (!tuning && spin) plate.removeChild(spin);
-    cap.innerHTML = '';
-    if (cur) cap.appendChild(UI.el('i', 'dot'));  // the channel playing now
-    if (ch.o) cap.appendChild(UI.el('span', 'snum', String(ch.o)));
-    if (focused) cap.appendChild(UI.el('span', 'sname', ch.n));
-    if (focused && this.ctx.store.isFav(ch.id)) cap.appendChild(UI.el('span', 'star')).appendChild(UI.icon('favorites'));
+    t.classList.toggle('focused', i === this.strip.at);
+    t.classList.toggle('current', i === this.index);
+  };
+
+  // The focused channel's name and what is on.
+  Player.prototype.drawName = function () {
+    var st = this.strip, ch = this.list[st.at], opening = !st.named, self = this;
+    if (st.named === ch.id) return;
+    st.named = ch.id;
+    st.cards.innerHTML = '';                   // empty hides the programmes
+    clearTimeout(this.nameTimer);
+    function draw() { App.Screens.Full.prototype.showInfo.call(self, ch); }
+    if (opening) draw(); else this.nameTimer = setTimeout(draw, REST);
   };
 
   // The show on now in the middle, two before and two after it.
   Player.prototype.drawCards = function () {
-    var st = this.strip, ch = this.list[st.at], opening = !st.cardsFor;
-    if (st.cardsFor === ch.id) return;
-    st.cardsFor = ch.id;
-    clearTimeout(this.cardsTimer);
-    st.cards.innerHTML = '';                   // empty hides the row
-    function fill() {
-      App.Epg.lookup(ch.id, function (r) {
-        if (!r || st.cardsFor !== ch.id) return; // the focus has moved on
-        for (var i = r.at - 2; i <= r.at + 2; i++) {
-          st.cards.appendChild(r.list[i] ? programmeCard(r.list[i], i === r.at ? r.progress : null) : UI.el('div', 'scard empty'));
-        }
-      });
-    }
-    if (opening) fill(); else this.cardsTimer = setTimeout(fill, CARDS_MS);
+    var st = this.strip, ch = this.list[st.at];
+    App.Epg.lookup(ch.id, function (r) {
+      if (!r || st.named !== ch.id || st.cards.firstChild) return;   // the focus has moved on
+      for (var i = r.at - 2; i <= r.at + 2; i++) {
+        st.cards.appendChild(r.list[i] ? programmeCard(r.list[i], i === r.at ? r.progress : null) : UI.el('div', 'scard empty'));
+      }
+    });
   };
 
   // progress: 0..1 for the show on now, null for the others.
@@ -266,7 +275,7 @@
   Player.prototype.closeStrip = function () {
     if (!this.strip) return;
     clearTimeout(this.stripTimer);
-    clearTimeout(this.cardsTimer);
+    clearTimeout(this.nameTimer);
     this.el.removeChild(this.strip.el);
     this.strip = null;
     this.render();       // still tuning: the full-screen loader takes over
@@ -276,7 +285,12 @@
   Player.prototype.stripAction = function (a) {
     if (a === 'left' || a === 'right') { this.moveStrip(a === 'left' ? -1 : 1); return true; }
     if (a === 'chup' || a === 'chdown') { this.zapKey(a); return true; }
-    if (a === 'up' || a === 'down') return true;
+    if (a === 'up' || a === 'down') {
+      this.strip.cards.innerHTML = '';
+      if (a === 'up') this.drawCards();
+      this.keepStrip();
+      return true;
+    }
     var at = this.strip.at;
     this.closeStrip();
     if (a === 'ok') { this.goTo(at); return true; }
@@ -320,7 +334,7 @@
 
   Player.prototype.destroy = function () {
     clearTimeout(this.stripTimer);
-    clearTimeout(this.cardsTimer);
+    clearTimeout(this.nameTimer);
     clearTimeout(this.typeTimer);
     this.endZap();
     if (this.onReturn) this.onReturn(this.index); // the guide list takes the stream back

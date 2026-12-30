@@ -29,6 +29,7 @@
     turnDelay: 500,      // the dial turned: longer than between two presses, so stations passed on the way aren't tuned
     stallDelay: 600,
     stuckMs: 10000,
+    slowPress: 100,     // ms from a press to its frame: a TV that takes longer while the picture plays gets a still one on Home
     restAfter: 120000,  // now playing on radio: how long without a button before the screen rests
     liveOffset: 16    // seconds behind live: room for the TV to buffer ahead
   };

@@ -3,7 +3,7 @@
   'use strict';
   var UI = App.UI, S = App.Screens;
   var stack = [];
-  var root, ctx, menu, bar, weather, lastBack = 0, napTimer;
+  var root, ctx, menu, bar, weather, kind, lastBack = 0, napTimer;
 
   function top() { return stack[stack.length - 1]; }
 
@@ -19,22 +19,29 @@
   // The strip and the clock show on every screen but the player, highlighting the screen's own section.
   function syncMenu() {
     var t = top();
-    if (menu && t) menu.setSection(t.section || null, !t.fullscreen && !t.stage);
-    if (bar && t) bar.show(t.section === 'home' || t.bigClock ? t : null);
+    if (menu && t) menu.setSection(t.section || null, !t.fullscreen && !t.stage, !!t.look && ctx.store.choice('sideMenu') === 'hidden');
+    if (bar && t) bar.show((t.section === 'home' || t.bigClock) && !(t.look && ctx.store.choice('homeRadio') === 'off') ? t : null);
     showWeather();
-    if (t) document.getElementById('top').className = t.fullscreen && !t.clock ? 'off' : t.stage ? 'stage-clock' : t.section === 'home' || t.bigClock ? 'big' : t.panel ? 'cards' : '';
+    if (t) document.getElementById('top').className = t.fullscreen && !t.clock ? 'off' : t.stage ? 'stage-clock' : t.section === 'home' || t.bigClock ? 'big' + (t.look ? t.look() : '') : t.wide ? 'full over wide' : t.panel ? 'cards' : '';
   }
 
   function showWeather() { if (weather) weather.show(top() && top().section === 'home' ? top() : null, bar.shown()); }
 
   // Every few seconds: the clock on every screen, the light (Home and the loading screen), and Settings' motion and hints.
+  // The page is touched only when one of them changed: a TV draws it again even for the same words.
+  var ticked;
   function tick() {
-    var now = new Date();
-    UI.time(document.getElementById('clock'), now, ctx.store.setting('h12'));
-    document.getElementById('date').className = ctx.store.setting('h12') ? 'h12' : '';
-    document.getElementById('date').textContent = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
-    document.body.className = App.Format.sky(ctx.store.choice('light'), now) +
-      (ctx.store.choice('motion') === 'off' ? ' still' : '') + (ctx.store.choice('hints') === 'off' ? ' nohints' : '');
+    var now = new Date(), store = ctx.store, h12 = store.setting('h12'), clock = store.choice('clock');
+    var look = App.Format.sky(store.choice('light'), now) + (store.choice('motion') === 'off' ? ' still' : '') +
+      (clock === 'date' ? '' : ' clock-' + clock) + (store.choice('hints') === 'off' ? ' nohints' : '');
+    var key = Math.floor(now / 60000) + look + h12;
+    if (key !== ticked) {
+      ticked = key;
+      UI.time(document.getElementById('clock'), now, h12);
+      document.getElementById('date').className = h12 ? 'h12' : '';
+      document.getElementById('date').textContent = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+      if (document.body.className !== look) document.body.className = look;
+    }
     if (weather) weather.tick();
   }
 
@@ -76,14 +83,15 @@
     else if (name === 'settings') push(new S.Settings(ctx));
   }
 
-  function HomeOf() { return App.Theme.find(ctx.store.choice('theme')).stage ? S.Stage : S.Home; }
-  function newHome() { return new (HomeOf())(ctx); }
+  // The theme's own Home, or the one chosen in Settings.
+  function homeKind() { return App.Theme.find(ctx.store.choice('theme')).stage ? 'Stage' : ctx.store.choice('homeLayout') === 'rows' ? 'Home' : 'Full'; }
+  function newHome() { kind = homeKind(); return new S[kind](ctx); }
 
   function pop() {
     var s = stack.pop();
     if (s.destroy) s.destroy();
     root.removeChild(s.el);
-    if (stack.length === 1 && !(stack[0] instanceof HomeOf())) {   // another theme was chosen, with another Home
+    if (stack.length === 1 && kind !== homeKind()) {   // another one was chosen, or a theme with its own
       stack[0].destroy();
       root.removeChild(stack[0].el);
       stack[0] = newHome();
@@ -217,7 +225,7 @@
 
   function startEarly() {
     var copy = Src.parse(window.localStorage.getItem(START));
-    if (!copy || copy.v !== App.CATALOG_FORMAT || ctx.store.choice('startOn') !== 'home' || HomeOf() !== S.Home) return;
+    if (!copy || copy.v !== App.CATALOG_FORMAT || ctx.store.choice('startOn') !== 'home' || homeKind() === 'Stage') return;
     early = true;
     newestDate = copy.updated;
     showHome(copy);
@@ -242,7 +250,9 @@
     setCatalog(data);
     pinLocalCountry();
     push(newHome());
-    document.getElementById('splash').style.display = 'none';
+    var splash = document.getElementById('splash'), bar = splash.querySelector('.loadbar');
+    splash.style.display = 'none';
+    if (bar) splash.removeChild(bar);   // it is over: nothing hidden that moves
   }
 
   function cache(key) { return Src.idbCache(window.indexedDB, key); }
@@ -330,7 +340,7 @@
         var back = onReturn && function (end) { onReturn(from.indexOf(list[end])); };
         if (!ch.r) {
           bar.leave();                       // the player has the sound now; a TV channel ends the radio for good
-          push(new S.Player(ctx, list, i, back));
+          push(new S.Player(ctx, list, i, back, !title || title === 'Home'));
           return;
         }
         // A station plays on the dial. The one that already plays is not started again.
@@ -345,6 +355,8 @@
         ctx.play(bar.list, bar.index, null, 'Radio');
       },
       show: push,
+      // This screen looks different now: draw it again, if it is still on top.
+      refresh: function (screen) { if (screen === top()) { syncMenu(); screen.onShow(); } },
       // Another screen in this one's place, if it is still the one on top.
       swap: function (old, screen) {
         if (top() !== old) return;

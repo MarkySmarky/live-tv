@@ -1,6 +1,8 @@
 // The weather on Home: where it stands, and choosing it in Settings.
 import { test, expect, press, weatherServer, radioBrowser, station } from './fixtures.mjs';
 
+test.use({ home: 'rows' });   // these walk over the Home with rows; full.spec.mjs has the other one
+
 const line = (page) => page.locator('#weather');
 const open = async (page, settings = {}, say) => {
   await page.clock.setFixedTime(new Date('2026-12-23T12:00:00Z'));

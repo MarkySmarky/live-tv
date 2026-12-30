@@ -95,6 +95,7 @@ test('the saved theme is set before the page draws anything', async ({ page }) =
 });
 
 test('Daylight is light everywhere but around a picture', async ({ page }) => {
+  await page.evaluate(() => { App.ctx.store.setChoice('homeLayout', 'rows'); App.ctx.openCountries(); App.ctx.back(); });   // the other one is a picture
   await page.evaluate(() => { App.ctx.store.setChoice('theme', 'daylight'); App.Theme.apply('daylight'); });
   expect(lightness(await colour(page, 'body', 'backgroundColor'))).toBeGreaterThan(200);
   expect(lightness(await colour(page, '.hero-hi'))).toBeLessThan(80);

@@ -25,11 +25,12 @@ and `platforms/` use the variables and never write a colour themselves.
 | Focus | `--focus`, `--on-focus`, `--on-focus-2`, `--on-focus-accent` | The ring or fill of the focused item, and the text on that fill: main, second line, value. |
 | Accent | `--accent`, `--on-accent`, `--brand`, `--edit`, `--blue` | Progress, favorites and badges, the text on them, the app's name, a Home row being moved. |
 | Menu | `--menu-bg`, `--menu-focus`, `--menu-line` | The open side menu, its focused line and its edge. |
-| Over a picture | `--over`, `--over-video`, `--veil`, `--on-veil`, `--track-over`, `--live`, `--live-text` | Badges, the buffering note, the favorite star, and a live programme's bar. |
+| Over a picture | `--over`, `--over-video`, `--veil`, `--on-veil`, `--track-over`, `--live`, `--live-text`, `--fade`, `--fade-low`, `--fade-side` | The shade over Home's full picture, dark at the top and the foot so that every word on it can be read; badges, the buffering note, the favorite star, and a live programme's bar. |
 | Player | `--pit`, `--pit-off`, `--pit-edge` | The backdrop while a channel starts, or is off the air. |
-| Logos | `--plate`, `--plate-lit`, `--plate-row`, `--plate-bar`, `--plate-focus`, `--plate-line`, `--logo-line` | What is behind a logo. The same in every theme, because logos are drawn for a light background. |
-| Fixed meaning | `--failed`, `--on-failed`, `--yellow` | An off-air badge and the remote's yellow button. The same in every theme. `--blue` and `--live` are too. |
+| Logos | `--plate`, `--plate-lit`, `--plate-row`, `--plate-line`, `--logo-line` | What is behind a logo. The same in every theme, because logos are drawn for a light background. |
+| Fixed meaning | `--failed`, `--on-failed`, `--yellow`, `--green` | An off-air badge and the remote's yellow and green buttons. The same in every theme. `--blue` and `--live` are too. |
 | Light | `--light`, `--deep`, `--sun` | The light behind Home and the loading screen: its colour, its darker colour, and where it comes from (`--sun` is a position, so it is in `app/styles.css`). |
+| Other shapes | `--side`, `--above` | On a screen wider or taller than 16:9 (`[data-shape]`): what is left beside the page and above it. Backgrounds go on to the screen's edges with them; words and cards stay on the 1920x1080 page. |
 | Frame | `--ring-from`, `--ring-to` | The icon's line round the picture on The Screen, Signal's Home. The same in every theme. |
 | App icon | `--icon-top`, `--icon-bottom`, `--icon-glow`, `--icon-glow-2`, `--icon-from`, `--icon-to`, `--icon-screen` | The app's icon on the loading screen, in the menu and on Signal's Home: its tile, the glow in the corner, its line, and the screen inside. The radio's bars wear the line's two colours. The icon in the TV's own list is a picture and stays as it is. |
 
@@ -53,7 +54,7 @@ font, corner, filter or transition, and there are no colours in `style` attribut
 
 ### A channel's own colour
 
-Both hold the colour of a channel's logo, as three numbers (red, green, blue). They are agreed for the next Home and not used yet.
+Both hold the colour of a channel's logo, as three numbers (red, green, blue). They are agreed, and not used yet.
 
 - `--glow` is the light behind Home, `--tint` a slight touch on a channel's card. Never text, lines, focus or accent.
   (`npm test` allows them only in a `background`, and not on a focused item.)

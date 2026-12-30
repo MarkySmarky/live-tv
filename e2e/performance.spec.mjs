@@ -22,6 +22,7 @@ const LIMITS = {
   'layouts per key press': 2.7,
   'layouts when the menu opens': 2.7,
   'layouts per key press on Home': 1.3,
+  'pieces drawn when Home\'s picture comes and goes': 10,
   'change channel to the next frame (ms)': 80,
   'layouts per channel change': 1.3,
   'page elements on Home': 180,
@@ -144,9 +145,9 @@ async function layoutsPer(page, act) {
   return await layoutsIn(async () => { for (let i = 0; i < 20; i++) await drawn(page, act); }) / 20;
 }
 
-test('moving around Home', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('livetv.v1', JSON.stringify({
-    favorites: Array.from({ length: 30 }, (_, i) => 'perf' + i * 6), recent: ['perf1', 'perf2', 'perf3', 'perf4'] })));
+for (const layout of ['full', 'rows']) test(`moving around Home: ${layout}`, async ({ page }) => {
+  await page.addInitScript((homeLayout) => localStorage.setItem('livetv.v1', JSON.stringify({ settings: { homeLayout },
+    favorites: Array.from({ length: 30 }, (_, i) => 'perf' + i * 6), recent: ['perf1', 'perf2', 'perf3', 'perf4'] })), layout);
   await launch(page);
   await expect(page.locator('.home .row.favorites .tile')).toHaveCount(30);
   await page.evaluate(() => { App.ctx.probe.warm = () => {}; });
@@ -155,8 +156,8 @@ test('moving around Home', async ({ page }) => {
   await page.evaluate(() => { while (document.querySelector('.home .row.recent .focused')) window.__press(38, false); });
   const from = await focused();
   const right = () => window.__press(39, false);
-  check('key press to the next frame (ms)', await medianOf(() => drawn(page, right)), 'Home');
-  check('layouts per key press on Home', await layoutsPer(page, right));
+  check('key press to the next frame (ms)', await medianOf(() => drawn(page, right)), 'Home, ' + layout);
+  check('layouts per key press on Home', await layoutsPer(page, right), layout);
   expect(await focused()).not.toBe(from);
 
   // The menu opens in one go: growing it frame by frame laid it out and drew it each time.
@@ -167,6 +168,23 @@ test('moving around Home', async ({ page }) => {
     await page.waitForTimeout(300);
   }));
   await expect(page.locator('.menu.open')).toBeVisible();
+});
+
+// A fade over the whole screen made a TV draw everything above the picture again, on every channel passed.
+test('the picture on Home comes and goes', async ({ page }) => {
+  await launch(page);
+  await page.waitForTimeout(1500);
+  let pieces = 0;
+  cdp.on('Tracing.dataCollected', ({ value }) => { pieces += value.filter((e) => e.ph === 'X' && e.name === 'RasterTask').length; });
+  await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline', 'cc'] } });
+  for (const on of [true, false]) {
+    await page.evaluate((v) => document.querySelector('.full').classList.toggle('live', v), on);
+    await page.waitForTimeout(600);
+  }
+  const done = new Promise((r) => cdp.once('Tracing.tracingComplete', r));
+  await cdp.send('Tracing.end');
+  await done;
+  check('pieces drawn when Home\'s picture comes and goes', pieces);
 });
 
 test('changing channels in full screen', async ({ page }) => {

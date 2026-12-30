@@ -204,12 +204,12 @@
   function loadbar() { var b = el('div', 'loadbar'); b.appendChild(el('i')); return b; }
 
   // Channel tile: logo plate + name (+ country line) + favorite/offline badges.
-  // opts: {showCountry: bool, country: Country, card: bool (Home: a wide logo card)}
+  // opts: {showCountry: bool, country: Country, card: bool (Home: a wide logo card), bare: bool (nothing but the logo)}
   function channelTile(ch, store, opts) {
     var t = el('div', 'tile channel' + (opts && opts.card ? ' card' : ''));
     var art = plate(ch, 'art', opts && opts.card);
     t.appendChild(art);
-    t.appendChild(el('div', 'name', ch.n));
+    if (!opts || !opts.bare) t.appendChild(el('div', 'name', ch.n));
     if (opts && opts.showCountry && opts.country) t.appendChild(where(opts.country, opts.mark && ch.r));
     if (store.isFav(ch.id)) t.appendChild(favBadge('favorites'));
     if (store.isFailed(ch.id)) {
@@ -315,22 +315,23 @@
 
   Rows.prototype.focus = function (pos) {
     if (!pos) return;
-    if (this.pos) leave(this, this.tracks[this.pos.r].children[this.pos.c]);
-    this.pos = pos;
-    this.mem[pos.r] = pos.c;
+    // Every measure first, every change after: the other way round the TV lays the page out twice for one press.
     var tile = this.tracks[pos.r].children[pos.c];
-    tile.classList.add('focused');
     // Horizontal: keep the focused tile in view with a little left context.
     // (offsetLeft is measured from .rows, so take away where the track itself starts.)
     // Never scroll a row whose tiles all fit, and never past its last tile.
     var track = this.tracks[pos.r];
     var x = Math.max(0, Math.min(tile.offsetLeft - track.offsetLeft - 140, track.scrollWidth - track.clientWidth));
-    track.style.transform = 'translateX(' + -x + 'px)';
     // Vertical: bring the focused row to the top, but not past the end: then stop at the first row
     // that keeps the last one in view, so no row is ever half cut at the top.
     var y = this.rowEls[pos.r].offsetTop, end = this.inner.offsetHeight - this.el.clientHeight;
     if (y > end) for (var i = 0; i <= pos.r; i++) if (this.rowEls[i].offsetTop >= end) { y = this.rowEls[i].offsetTop; break; }
     y = Math.max(0, y);
+    this.blur();
+    this.pos = pos;
+    this.mem[pos.r] = pos.c;
+    tile.classList.add('focused');
+    track.style.transform = 'translateX(' + -x + 'px)';
     this.inner.style.transform = 'translateY(' + -y + 'px)';
     this.onFocusChange(this.current());
   };

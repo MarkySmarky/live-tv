@@ -9,10 +9,18 @@
     barSeconds: 'How long the bar stays on screen after you change channel',
     chUp: 'CH- goes the other way',
     startOn: 'What you see first',
+    homeLayout: 'One channel across the whole screen, or rows of cards',
+    homePicture: 'Automatic stops it on a TV that gets slow',
+    homeSound: 'The green button on Home does the same',
+    homeName: 'And what is on now, under it',
+    homeRadio: 'At the top, while a station plays. The red button stops it too',
+    homeShow: 'Under the name, when the channel has a guide',
     favorites: 'Channels you starred',
     recent: 'Channels you watched lately',
     browse: 'Countries and categories',
     light: 'The soft glow behind Home',
+    clock: 'On every screen. In full screen, the channel bar has the time',
+    h12: 'In the clock and in the programme guide',
     weather: 'Beside the clock: only now, or the next days too',
     place: 'Where the forecast is for',
     degrees: 'Automatic uses what is usual in that country',
@@ -67,6 +75,22 @@
       } };
   };
 
+  // How Home looks: only what the Home in use has.
+  Settings.prototype.homeItems = function (theme) {
+    var self = this, store = this.ctx.store;
+    if (theme.stage) return [{ id: 'homeLayout', group: 'Home', name: 'Home layout', value: function () { return 'Set by ' + theme.name; },
+      ok: function () { UI.toast('The ' + theme.name + ' theme has its own Home'); } }];
+    var list = [this.choiceItem('Home', 'homeLayout', 'Home layout', { full: 'Full picture', rows: 'Rows' }, function () { self.build(); })];
+    if (store.choice('homeLayout') === 'rows') return list;
+    return list.concat(
+      this.choiceItem('Home', 'homePicture', 'Picture on Home', { auto: 'Automatic' + (store.setting('slowPicture') ? ' (still on this TV)' : ''), live: 'Moving', still: 'Still' }),
+      this.choiceItem('Home', 'homeSound', 'Sound on Home', { off: 'Off', on: 'On' }),
+      this.choiceItem('Home', 'homeShow', 'What is on now', { on: 'Shown', off: 'Hidden' }),
+      this.choiceItem('Home', 'homeName', 'Channel name on Home', { medium: 'Medium', small: 'Small', large: 'Large' }),
+      this.choiceItem('Home', 'homeRadio', 'Radio player on Home', { on: 'Shown', off: 'Hidden' }),
+      this.choiceItem('Home', 'sideMenu', 'Side menu on Home', { hidden: 'Hidden until Left', shown: 'Always shown' }));
+  };
+
   // [{ id, group, name, value(), ok() }], group by group.
   Settings.prototype.makeItems = function () {
     var ctx = this.ctx, store = ctx.store, self = this, theme = App.Theme.find(store.choice('theme'));
@@ -88,20 +112,25 @@
       this.choiceItem('Watching', 'chUp', 'CH+ button goes to', { next: 'Next channel', previous: 'Previous channel' }),
 
       this.choiceItem('Start', 'startOn', 'When the app opens, show', { home: 'Home', last: 'Last channel', favorites: 'Favorites' })
-    ].concat(rows, [
+    ].concat(this.homeItems(theme), rows, [
       theme.noLight ? { id: 'light', group: 'Home', name: 'Background light', value: function () { return 'Off in ' + theme.name; },
         ok: function () { UI.toast('The ' + theme.name + ' theme has no background light'); } }
         : this.choiceItem('Home', 'light', 'Background light', { sun: 'Follows the sun', evening: 'Always evening', plain: 'Plain' }, ctx.tick),
-      this.choiceItem('Home', 'weather', 'Weather', { top: 'Now', widget: 'Now and the next days' + (theme.stage ? ' (only now in ' + theme.name + ')' : ''), off: 'Off' }),
-      { id: 'place', group: 'Home', name: 'Weather for',
+      { id: 'resetHome', group: 'Home', name: 'Reset home rows', value: none,
+        ok: function () { store.resetHome(); UI.toast('Home rows reset'); } },
+
+      this.choiceItem('Clock and weather', 'clock', 'Clock', { date: 'Time and date', time: 'Only the time', off: 'Hidden' }, ctx.tick),
+      { id: 'h12', group: 'Clock and weather', name: 'Time format',
+        value: function () { return store.setting('h12') ? '12-hour' : '24-hour'; },
+        ok: function () { store.setSetting('h12', !store.setting('h12')); App.Epg.h12 = store.setting('h12'); ctx.tick(); } },
+      this.choiceItem('Clock and weather', 'weather', 'Weather', { top: 'Now', widget: 'Now and the next days' + (theme.stage ? ' (only now in ' + theme.name + ')' : ''), off: 'Off' }),
+      { id: 'place', group: 'Clock and weather', name: 'Weather for',
         value: function () {
           var p = ctx.weather.place();
           return store.place() ? p.n : 'Where this TV is' + (p && p.n ? ' (' + p.n + ')' : '');
         },
         ok: function () { ctx.openPlace(); } },
-      this.choiceItem('Home', 'degrees', 'Temperature in', { auto: 'Automatic', c: 'Celsius', f: 'Fahrenheit' }),
-      { id: 'resetHome', group: 'Home', name: 'Reset home rows', value: none,
-        ok: function () { store.resetHome(); UI.toast('Home rows reset'); } },
+      this.choiceItem('Clock and weather', 'degrees', 'Temperature in', { auto: 'Automatic', c: 'Celsius', f: 'Fahrenheit' }),
 
       { id: 'country', group: 'Lists', name: 'Your country',
         value: function () {
@@ -127,9 +156,6 @@
         function () { store.clearFavorites(); }, 'Favorites cleared'),
 
       { id: 'theme', group: 'Display', name: 'Theme', value: function () { return theme.name; }, ok: function () { ctx.openThemes(); } },
-      { id: 'clock', group: 'Display', name: 'Clock',
-        value: function () { return store.setting('h12') ? '12-hour' : '24-hour'; },
-        ok: function () { store.setSetting('h12', !store.setting('h12')); App.Epg.h12 = store.setting('h12'); ctx.tick(); } },
       this.choiceItem('Display', 'motion', 'Animations', { on: 'On', off: 'Off' }, ctx.tick),
       this.choiceItem('Display', 'hints', 'Button hints', { on: 'On', off: 'Off' }, ctx.tick),
 

@@ -1,6 +1,8 @@
 // The channel list comes straight from iptv-org, built on the TV in a background worker.
 import { test, expect, catalog } from './fixtures.mjs';
 
+test.use({ home: 'rows' });   // these walk over the Home with rows; full.spec.mjs has the other one
+
 // A tiny iptv-org API: one fresh channel.
 const RAW = {
   channels: [{ id: 'fresh.il', name: 'Fresh TV', country: 'IL', categories: ['news'], is_nsfw: false, closed: null }],
@@ -200,7 +202,10 @@ test('a button that needs the full list waits for it, in order, and then works o
 test('a click waits for the full list too', async ({ page }) => {
   await page.route('**/data/catalog.json', (r) => r.fulfill({ json: { ...catalog, v: 3 } }));
   const list = await relaunch(page);
-  await page.locator('.home .tile', { hasText: 'All countries' }).click();
+  const all = page.locator('.home .tile', { hasText: 'All countries' });
+  await all.hover();                                                      // the pointer moves the focus, and the row comes up
+  await expect(all).toHaveClass(/focused/);
+  await all.click();                                                      // once it stands still
   await expect(page.locator('.countries-screen')).toHaveCount(0);
   list.release();
   await expect(page.locator('.countries-screen h1')).toHaveText('Countries');

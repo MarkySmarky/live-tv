@@ -59,6 +59,7 @@ test('the tour presses through the app by itself, silent, and leaves everything 
   await radioBrowser(page, (url) => url.endsWith('/servers') ? [{ name: 'a1.api.radio-browser.info' }] : url.includes('countrycode=') ? stations : []);
   await page.evaluate(() => { App.ctx.store.toggleFav('f24.fr'); App.ctx.store.addRecent('tv.br'); window.__loud = 0;
     setInterval(() => { if (!document.getElementById('video').muted && document.querySelector('.player')) window.__loud++; }, 50); });
+  await expect.poll(() => page.evaluate(() => Object.keys(App.ctx.store.d.good))).toEqual(['kan.il']);   // Home's own picture plays, and is remembered
   const before = await page.evaluate(() => JSON.stringify(App.ctx.store.d));
   const r = await page.evaluate(() => App.Speed.tour());
   expect(Object.keys(r.screens).sort()).toEqual(['countries', 'dial', 'home', 'list', 'list, held', 'menu', 'player']);
@@ -74,7 +75,7 @@ test('the tour presses through the app by itself, silent, and leaves everything 
 });
 
 test('the live part waits for a picture before each press', async ({ page }) => {
-  await page.evaluate(() => { App.ctx.tuner.state = { type: 'playing' }; });
+  await page.evaluate(() => { Object.defineProperty(App.ctx.tuner, 'state', { get: () => ({ type: 'playing' }), set() {} }); });   // whatever Home tunes to
   const r = await page.evaluate(() => App.Speed.tour('live'));
   expect(Object.keys(r.screens)).toEqual(['home']);
   expect(r.screens.home.presses).toBe(8);

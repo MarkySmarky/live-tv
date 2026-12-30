@@ -479,13 +479,14 @@
 
   Tuner.prototype.setMuted = function (on) { this.video.muted = !!on; };
 
-  // rect {left, top, width, height} in px, or null for full screen.
+  // rect {left, top, width, height} in px, or null for full screen. fit: 'cover' cuts the picture to the rect's shape.
   Tuner.prototype.place = function (rect) {
     var r = rect || { left: 0, top: 0, width: 1920, height: 1080 }, s = this.video.style;
     s.left = r.left + 'px';
     s.top = r.top + 'px';
     s.width = r.width + 'px';
     s.height = r.height + 'px';
+    s.objectFit = r.fit || '';
   };
 
   App.Tuner = Tuner;

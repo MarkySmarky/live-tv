@@ -42,6 +42,7 @@
       self.keys.push(it[0]);
     });
     el.addEventListener('mouseleave', function () { if (self.isOpen) self.close(); });
+    el.addEventListener('mousemove', function () { if (self.away && !self.isOpen) self.open(self.section); });
   }
 
   // A menu item, with its pointer handlers. It finds its own place, which moves when the station joins.
@@ -77,9 +78,11 @@
     return Math.max(0, this.keys.indexOf(key || 'home'));
   };
 
-  // section: the current screen's menu item (or null). visible: false hides the strip (player).
-  SideMenu.prototype.setSection = function (section, visible) {
+  // section: the current screen's menu item (or null). visible: false hides the strip (player). away: only until it is opened.
+  SideMenu.prototype.setSection = function (section, visible, away) {
     this.section = section;
+    this.away = away;
+    this.el.classList.toggle('away', !!away);
     this.el.style.display = visible === false ? 'none' : '';
     for (var i = 0; i < this.items.length; i++) {
       this.items[i].classList.toggle('current', this.keys[i] === section);
@@ -92,15 +95,20 @@
     this.items[i].classList.add('focused');
   };
 
+  // The screens hear of it too: a Home without the strip makes way.
+  SideMenu.prototype.show = function (on) {
+    this.isOpen = on;
+    this.el.classList.toggle('open', on);
+    document.getElementById('app').classList.toggle('menu-open', on);
+  };
+
   SideMenu.prototype.open = function (section) {
-    this.isOpen = true;
-    this.el.classList.add('open');
+    this.show(true);
     this.focus(this.keyIndex(section));
   };
 
   SideMenu.prototype.close = function () {
-    this.isOpen = false;
-    this.el.classList.remove('open');
+    this.show(false);
     if (this.items[this.index]) this.items[this.index].classList.remove('focused');
   };
 

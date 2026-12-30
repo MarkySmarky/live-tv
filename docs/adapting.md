@@ -5,7 +5,7 @@ repo is where your TV's app comes from.
 
 ## Before changing code
 
-Much is already in the app's **Settings**: theme, your country, what the app opens on, Home's rows, the clock, preview sound.
+Much is already in the app's **Settings**: theme, your country, what the app opens on, how Home looks (a full picture or rows, moving or still, with or without sound), its rows, the clock, preview sound.
 Ask for a code change only for what isn't there.
 
 | To change | Where |

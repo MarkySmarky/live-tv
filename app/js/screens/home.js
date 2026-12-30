@@ -19,7 +19,7 @@
     hi.appendChild(this.title);
     this.header.appendChild(hi);
     this.el.appendChild(this.header);
-    this.timer = null;
+    this.ticker = null;
     this.warmTimer = null;
     this.follow = false;   // watching from Home: come back to the channel it ended on
     this.rows = null;      // built by onShow
@@ -35,12 +35,12 @@
 
   // Items: { id, make(), ok(), fav(), yellow: what fav does, for the hint bar }.
   Home.prototype.channelItems = function (list, showCountry) {
-    var ctx = this.ctx, self = this;
+    var ctx = this.ctx, self = this, big = !!this.look;   // the full picture names the channel itself, with its flag
     return list.map(function (ch, i) {
       return {
         id: ch.id, ch: ch, yellow: ctx.store.isFav(ch.id) ? 'Remove favorite' : 'Favorite',
         make: function () {
-          return UI.channelTile(ch, ctx.store, { showCountry: showCountry, country: ctx.catalog.countryByCode[ch.c], card: true, mark: true });
+          return UI.channelTile(ch, ctx.store, { bare: big, showCountry: showCountry && !big, country: ctx.catalog.countryByCode[ch.c], card: true, mark: true });
         },
         ok: function () { self.play(list, i); },
         fav: function () { ctx.toggleFav(ch); }
@@ -162,17 +162,17 @@
   };
 
   Home.prototype.onHide = function () {
-    clearInterval(this.timer);
+    clearInterval(this.ticker);
     clearTimeout(this.warmTimer);
-    this.timer = null;
+    this.ticker = null;
     this.editing = false;
   };
   Home.prototype.destroy = Home.prototype.onHide;
 
   Home.prototype.onShow = function () {
     var self = this;
-    clearInterval(this.timer);
-    this.timer = setInterval(function () {
+    clearInterval(this.ticker);
+    this.ticker = setInterval(function () {
       self.tick();
     }, 10000);
     // Making every tile again costs the TV a freeze: only when something Home shows has changed.
@@ -213,6 +213,7 @@
       if (row.key === 'favorites' && row.items.length > 1) list.unshift(['leftright', 'Move channel']);
     } else {
       list = [['OK', 'Open'], ['left', 'Menu']];
+      if (this.extra) this.extra(list);
       if (yellow) list.push(['', yellow, 'yellow']);
       if (!row.fixed) list.push(['', 'Edit rows', 'blue']);
       list.push(['Back', 'Exit']);

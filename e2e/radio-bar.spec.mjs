@@ -1,6 +1,8 @@
 // The radio plays on while the person browses, with a player on Home and the Radio page (js/radio-bar.js).
 import { test, expect, press, station, radioBrowser } from './fixtures.mjs';
 
+test.use({ home: 'rows' });   // these walk over the Home with rows; full.spec.mjs has the other one
+
 const IL = ['Alef', 'Bet', 'Gimel', 'Dalet'].map((n) => station(n, { tags: 'news' }));
 const answer = (url) => url.endsWith('/servers') ? [{ name: 'a1.api.radio-browser.info' }] : url.includes('countrycode=IL') ? IL : [];
 
@@ -149,10 +151,10 @@ test('a TV preview says that the radio plays; red stops it and the preview start
   await home(page);
   const radio = await sound(page);
   await page.evaluate(() => App.ctx.openList('country', 'IL'));
-  await expect(page.locator('.preview .pstate')).toContainText('Radio is playing: Alef');
-  await expect(page.locator('.preview .stop-radio')).toHaveText('Stop radio');
+  await expect(page.locator('.list .pstate')).toContainText('Radio is playing: Alef');
+  await expect(page.locator('.list .stop-radio')).toHaveText('Stop radio');
   await page.evaluate(() => App.ctx.bar.onState({ type: 'buffering' }));           // a radio hiccup: the box keeps its words
-  await expect(page.locator('.preview .stop-radio')).toHaveCount(1);
+  await expect(page.locator('.list .stop-radio')).toHaveCount(1);
   expect(await sound(page)).toBe(radio);
   await press(page, 'r');
   await expect(page.locator('.pstate')).toHaveClass(/playing/);

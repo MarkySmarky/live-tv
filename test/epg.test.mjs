@@ -36,11 +36,14 @@ test('picture: the programme artwork at the asked size, over https; none is null
 
 // The guide site, answering from lists by its own live id; a missing one fails.
 const guideApp = (lists) => {
-  const E = loadApp(['epg.js'], { globals: { setTimeout, fetch: async (url) => {
-    const list = lists[/liveId\[\]=(\d+)/.exec(url)[1]];
-    return { ok: !!list, status: list ? 200 : 500, json: async () => list.slice() };
-  } } }).Epg;
-  return { E, load: (ids) => new Promise((done) => E.load(ids, done)) };
+  const App = loadApp(['epg.js'], { globals: { setTimeout } }), E = App.Epg, asked = [];
+  App.loadJson = async (url) => {
+    const id = /liveId\[\]=(\d+)/.exec(url)[1];
+    asked.push(id);
+    if (!lists[id]) throw new Error('500');
+    return lists[id].slice();
+  };
+  return { E, asked, load: (ids) => new Promise((done) => E.load(ids, done)) };
 };
 const HOUR = 3600000, show = (title, from, till) => ({ title, since: new Date(Date.now() + from * HOUR).toISOString(), till: new Date(Date.now() + till * HOUR).toISOString() });
 const found = (E, q) => JSON.parse(JSON.stringify(E.find(q, Date.now()))).map((h) => [h.id, h.p.title]);
@@ -56,6 +59,17 @@ test('find: shows on now or later by part of the title, the soonest first, one f
   assert.deepEqual(found(E, ' '), []);
 });
 
+test('lookup: two askers at once are one request, and both get the answer; a failed one is asked again', async () => {
+  const { E, asked } = guideApp({ 3370462: [show('Evening News', -1, 1)] });
+  const ask = (id) => new Promise((done) => E.lookup(id, done));
+  const both = await Promise.all([ask('Kan11.il'), ask('Kan11.il')]);
+  assert.deepEqual(both.map((r) => r.now.title), ['Evening News', 'Evening News']);
+  assert.deepEqual(asked, ['3370462']);
+  assert.deepEqual(await Promise.all([ask('Keshet12.il'), ask('Keshet12.il')]), [null, null]);
+  await ask('Keshet12.il');
+  assert.equal(asked.length, 3);
+});
+
 test('load: a guide that fails leaves the others to search', async () => {
   const { E, load } = guideApp({ 3340020: [show('Film', -1, 1)] });
   await load(['Kan11.il', 'Keshet12.il', 'NoGuide.il']);
@@ -63,7 +77,8 @@ test('load: a guide that fails leaves the others to search', async () => {
 });
 
 test('load: a guide site that never answers is not waited for', async () => {
-  const E = loadApp(['epg.js'], { globals: { setTimeout: (fn) => setTimeout(fn, 5), fetch: () => new Promise(() => {}) } }).Epg;
+  const App = loadApp(['epg.js'], { globals: { setTimeout: (fn) => setTimeout(fn, 5) } }), E = App.Epg;
+  App.loadJson = () => new Promise(() => {});
   let calls = 0;
   await new Promise((done) => E.load(['Kan11.il'], () => { calls++; done(); }));
   assert.equal(calls, 1);

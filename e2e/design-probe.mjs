@@ -65,6 +65,13 @@ export function probe() {
 
   // ----- layers -----
   // The page is drawn bottom up from layers: { options: the colours it can have here, groups: see-through ancestors }.
+  // One colour in many strengths: the worst is the weakest or the strongest. Every stop would be tried with every stop of the others.
+  function ends(colours) {
+    return colours.filter((c) => {
+      const same = colours.filter((o) => o[0] === c[0] && o[1] === c[1] && o[2] === c[2]).sort((a, b) => a[3] - b[3]);
+      return c === same[0] || c === same[same.length - 1];
+    });
+  }
   function fill(style, box, x, y) {
     if (style.webkitBackgroundClip === 'text' || x < box.left || x > box.right || y < box.top || y > box.bottom) return [];
     const out = [];
@@ -72,7 +79,7 @@ export function probe() {
     if (colour[3]) out.push([colour]);
     for (const image of split(style.backgroundImage).reverse()) {
       if (image === 'none') continue;
-      out.push(/^radial/.test(image) ? radial(image, box, x, y) : /^linear/.test(image) ? stops(image).map(rgba) : PICTURE);
+      out.push(/^radial/.test(image) ? radial(image, box, x, y) : /^linear/.test(image) ? ends(stops(image).map(rgba)) : PICTURE);
     }
     return out;
   }

@@ -13,23 +13,26 @@
 
   // ----- Guide panel: numbered channel rows + a live preview of the focused one -----
   var PREVIEW = { left: 770, top: 170, width: 1120, height: 630 }; // screen px, the video's spot (.preview in styles.css)
-  var LIST = { cols: 1, tileH: 92, rowGap: 8, colGap: 0, height: 844 };
+  var LIST = { tileH: 92, rowGap: 8, height: 844 };
+  var WIDE = { tileH: 116, rowGap: 2, height: 870 }; // over the whole-screen picture
   var REST = 120; // ms without a move before the box beside the list follows
   var PAGE = 8; // rows per CH+/CH- page
 
   // p: the show that search found on this channel, told instead of the country.
-  function guideRow(ctx, ch, i, showCountry, p) {
+  // wide: over the whole-screen picture, a larger card with what is on now, and no number.
+  function guideRow(ctx, ch, i, showCountry, p, wide) {
     var t = UI.el('div', 'tile grow');
-    t.appendChild(UI.el('div', 'num', String(i + 1)));
+    if (!wide) t.appendChild(UI.el('div', 'num', String(i + 1)));
     t.appendChild(UI.plate(ch, 'lg'));
     var info = UI.el('div', 'info');
     info.appendChild(UI.el('div', 'name', ch.n));
-    var country = ctx.catalog.countryByCode[ch.c];
+    var country = ctx.catalog.countryByCode[ch.c], guided = wide && App.Epg.ids[ch.id];
     if (p) {
       var when = info.appendChild(UI.el('div', 'where'));
       when.appendChild(UI.el('span', 'found-show', p.title)).dir = 'auto';
       when.appendChild(UI.el('span', null, '\u00a0· ' + (Date.parse(p.since) <= Date.now() ? 'Now' : App.Epg.clock(p.since))));
-    } else if (showCountry && country) info.appendChild(UI.where(country, ch.r && !ctx.stations));
+    } else if (showCountry && country && !guided) info.appendChild(UI.where(country, ch.r && !ctx.stations));
+    if (guided) onNow(ch, info);
     t.appendChild(info);
     if (ctx.store.isFav(ch.id)) t.appendChild(UI.favBadge('favorites'));
     if (ctx.store.isFailed(ch.id)) {
@@ -39,11 +42,21 @@
     return t;
   }
 
+  // The show and how far it is. Its room is kept before the guide comes, so nothing jumps.
+  function onNow(ch, info) {
+    var box = info.appendChild(UI.el('div', 'row-now'));
+    App.Epg.lookup(ch.id, function (r) {
+      if (!r) { info.removeChild(box); return; }
+      box.appendChild(UI.el('div', 'show', r.now.title)).dir = 'auto';
+      box.appendChild(UI.el('i', 'prog')).appendChild(UI.el('i')).style.width = Math.round(100 * r.progress) + '%';
+    });
+  }
+
   // opts: {items, showCountry, place, onOk(i), emptyText, shows}
   // shows: optional, channel id -> the show to tell on its row.
   // place: the country in the page's title; its flag isn't shown again here.
   function GuidePanel(ctx, opts) {
-    var self = this;
+    var self = this, wide = this.wide, size = wide ? WIDE : LIST;
     this.ctx = ctx;
     this.o = opts;
     this.items = opts.items;
@@ -51,9 +64,9 @@
     this.timer = null;
     this.el = UI.el('div', 'guide');
     this.grid = new UI.VirtualGrid(gridOpts({
-      items: this.items, cols: LIST.cols, tileH: LIST.tileH, rowGap: LIST.rowGap, colGap: LIST.colGap,
-      height: opts.height || LIST.height, emptyText: opts.emptyText,
-      make: function (ch, i) { return guideRow(ctx, ch, i, opts.showCountry, opts.shows && opts.shows[ch.id]); },
+      items: this.items, cols: 1, tileH: size.tileH, rowGap: size.rowGap, colGap: 0,
+      height: opts.height || size.height, emptyText: opts.emptyText,
+      make: function (ch, i) { return guideRow(ctx, ch, i, opts.showCountry, opts.shows && opts.shows[ch.id], wide); },
       ok: function (ch, i) { opts.onOk(i); },
       onFocus: function () { self.focusChanged(); }
     }));
@@ -111,11 +124,13 @@
     var cat = this.ctx.catalog, info = this.info, country = cat.countryByCode[ch.c];
     var category = ch.k.length && cat.categoryById[ch.k[0]] ? cat.categoryById[ch.k[0]].name : '';
     var guided = !!App.Epg.ids[ch.id], who = UI.el('div', 'who');
+    var flag = country && this.flagOf === country.code && info.querySelector('.flag, .flag-name');   // the same country: nothing to load again
+    this.flagOf = country && country.code;
     info.innerHTML = '';
     info.classList.toggle('has-guide', guided);             // known before the guide loads, so nothing jumps
     var title = who.appendChild(UI.el('div', 'title'));
     title.appendChild(UI.el('span', null, ch.n));
-    if (country && !(this.place && this.place.code === country.code)) title.appendChild(UI.flag(country));
+    if (country && !(this.place && this.place.code === country.code)) title.appendChild(flag || UI.flag(country));
     who.appendChild(UI.el('div', 'sub', category));
     info.appendChild(who);
     var turn = this.infoTurn = (this.infoTurn || 0) + 1, self = this;
@@ -158,15 +173,22 @@
     return !!st;
   };
 
+  // sound, silent or off. Silent radio is no preview.
+  GuidePanel.prototype.how = function (ch) {
+    var how = this.ctx.store.choice('preview');
+    if (how !== 'off' && this.silent) how = 'silent';
+    return ch.r && how === 'silent' ? 'off' : how;
+  };
+
   GuidePanel.prototype.startPreview = function () {
-    var ch = this.current(), self = this, tuner = this.ctx.tuner, preview = this.ctx.store.choice('preview');
+    var ch = this.current(), self = this, tuner = this.ctx.tuner, how;
     if (!ch || this.held()) return;
-    if (ch.r && (preview === 'silent' || this.silent)) preview = 'off';   // silent radio is no preview
+    how = this.how(ch);
     clearTimeout(this.timer);
-    if (preview === 'off') { this.previewing = null; tuner.stop(); return; }  // back from the player: its sound ends here
+    if (how === 'off') { this.previewing = null; tuner.stop(); this.showState({ type: 'idle', channel: ch }); return; }  // back from the player: its sound ends here
     this.previewing = ch.id;
-    tuner.place(this.spot || PREVIEW);
-    tuner.setMuted(this.silent || preview === 'silent');
+    tuner.place(this.spot === undefined ? PREVIEW : this.spot);
+    tuner.setMuted(how === 'silent');
     tuner.tune(ch, function (st) { self.onState(ch, st); });
   };
 
@@ -236,7 +258,7 @@
       b.appendChild(UI.el('span', null, st.note));
       p.appendChild(b);
     }
-    p.appendChild(mid);
+    if (mid.firstChild) p.appendChild(mid);
   };
 
   // "Radio is playing: <station>", with the player's sound bars.
@@ -289,6 +311,37 @@
 
   GuidePanel.prototype.destroy = function () { this.stopPreview(); };
 
+  // ----- The same over the whole screen: the picture everywhere, the list on the left, the channel's name low on the right -----
+  function WidePanel(ctx, opts) {
+    GuidePanel.call(this, ctx, opts);
+    this.spot = App.cover;
+    this.el.removeChild(this.box);
+    this.info.className = 'full-info';
+    this.el.insertBefore(this.pstate, this.grid.el);
+    this.el.insertBefore(UI.el('div', 'curtain'), this.pstate);   // between the picture and everything else until it plays
+  }
+  var W = WidePanel.prototype = Object.create(GuidePanel.prototype);
+  W.wide = true;
+  W.still = function () { return this.ctx.store.choice('preview') === 'off'; };
+
+  // The copies of the name that light up while the channel loads (.run in styles.css).
+  W.showInfo = function (ch) {
+    GuidePanel.prototype.showInfo.call(this, ch);
+    var name = this.info.querySelector('.title span');
+    for (var i = 0; i < 5; i++) name.appendChild(UI.el('div', 'run')).setAttribute('data-name', ch.n);
+  };
+
+  // Until the picture comes, only light runs through the channel's name: no box, no words.
+  W.showState = function (st) {
+    var opening = (st.type === 'idle' || st.type === 'tuning') && !st.station && !st.channel.r && !this.still();
+    this.el.classList.toggle('live', st.type === 'playing' || st.type === 'buffering');
+    this.el.classList.toggle('opening', opening);
+    if (!opening) return GuidePanel.prototype.showState.call(this, st);
+    this.radioBox = this.disc = '';
+    this.pstate.className = 'pstate ' + st.type;
+    this.pstate.innerHTML = '';
+  };
+
   // ----- Channel list screen (country / category / favorites / recent) -----
   // country: optional, a category list narrowed to one country (the pin still pins the whole category).
   // from: a narrowed list's picker underneath, 'Categories' (the default) or 'Countries'.
@@ -296,7 +349,8 @@
     var self = this;
     this.ctx = ctx; this.type = type; this.id = id; this.country = country || null;
     this.section = type === 'favorites' ? 'favorites' : null;
-    this.el = UI.el('div', 'screen list');
+    this.wide = true;          // app.js: the clock and the hints stand over a picture
+    this.el = UI.el('div', 'screen list full over wide');
     var header = UI.el('div', 'header');
     var place = this.place = ctx.catalog.countryByCode[type === 'country' ? id : this.country];
     header.appendChild(UI.title(ctx.catalog.titleFor(type, id, this.country), place, type === 'country' ? '' : ctx.catalog.titleFor(type, id)));
@@ -344,7 +398,7 @@
     this.list = ctx.catalog.listFor(this.type, this.id, this.country);
     this.count.textContent = App.Format.channels(this.list.length);
     var cat = ctx.catalog, hidden = !this.list.length && (cat.byCountry[this.id] || cat.byCategory[this.id]);
-    this.panel = new GuidePanel(ctx, {
+    this.panel = new WidePanel(ctx, {
       items: this.list,
       showCountry: !this.place, place: this.place,
       emptyText: this.type === 'favorites' ? 'No favorites yet. Press Yellow on any channel to add it.'
@@ -447,6 +501,6 @@
   App.Screens.ChannelList = ChannelList;
   App.Screens.GuidePanel = GuidePanel;
   App.Screens.guideRow = guideRow;
-  App.Screens.LIST = LIST;
+  App.Screens.WidePanel = WidePanel;
   App.Screens.gridOpts = gridOpts;
 })(window.App = window.App || {});

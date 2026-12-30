@@ -8,7 +8,7 @@ The same on every TV. How it is layered: [docs/architecture.md](../docs/architec
   `<script>` files (no modules, no bundler), no inline scripts. `npm test` checks all of this.
 - Anything drawn on screen follows [docs/design-system.md](../docs/design-system.md): colours live **only** in `app/themes.css`, and font
   sizes, weights, corners, motion and filters come from its lists. A new variable goes in every theme, a theme's CSS changes
-  nothing but colours (Signal also has its own Home, `screens/stage.js`), and text must stay readable in all seven. Two gates check it: `npm test` (the rules) and `npm run e2e`
+  nothing but colours (Signal also has its own Home, `screens/stage.js`; the others share `screens/full.js`, or `screens/home.js` when Settings says rows), and text must stay readable in all seven. Two gates check it: `npm test` (the rules) and `npm run e2e`
   (`e2e/design.spec.mjs`: every screen in every theme). A failure says what to do; don't loosen the check to get past it.
 - `npm run lint` finds unused and undefined names. An `App.Something` it can't check: a new file also needs its
   `<script>` line in `index.html`, in the order it is used.
