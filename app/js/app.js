@@ -28,13 +28,20 @@
   function showWeather() { if (weather) weather.show(top() && top().section === 'home' ? top() : null, bar.shown()); }
 
   // Every few seconds: the clock on every screen, the light (Home and the loading screen), and Settings' motion and hints.
+  // The page is touched only when one of them changed: a TV draws it again even for the same words.
+  var ticked;
   function tick() {
-    var now = new Date();
-    UI.time(document.getElementById('clock'), now, ctx.store.setting('h12'));
-    document.getElementById('date').className = ctx.store.setting('h12') ? 'h12' : '';
-    document.getElementById('date').textContent = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
-    document.body.className = App.Format.sky(ctx.store.choice('light'), now) +
-      (ctx.store.choice('motion') === 'off' ? ' still' : '') + (ctx.store.choice('clock') === 'date' ? '' : ' clock-' + ctx.store.choice('clock')) + (ctx.store.choice('hints') === 'off' ? ' nohints' : '');
+    var now = new Date(), store = ctx.store, h12 = store.setting('h12'), clock = store.choice('clock');
+    var look = App.Format.sky(store.choice('light'), now) + (store.choice('motion') === 'off' ? ' still' : '') +
+      (clock === 'date' ? '' : ' clock-' + clock) + (store.choice('hints') === 'off' ? ' nohints' : '');
+    var key = Math.floor(now / 60000) + look + h12;
+    if (key !== ticked) {
+      ticked = key;
+      UI.time(document.getElementById('clock'), now, h12);
+      document.getElementById('date').className = h12 ? 'h12' : '';
+      document.getElementById('date').textContent = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+      if (document.body.className !== look) document.body.className = look;
+    }
     if (weather) weather.tick();
   }
 

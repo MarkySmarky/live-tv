@@ -1723,6 +1723,23 @@ test('smooth on a slow TV: lists keep their layer, and the card that loses the f
   expect(await page.locator('.screen:visible .cgrid .tile.left').count()).toBe(1);
 });
 
+test('within one minute the clock, the date and the light are left alone', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 0, 15, 20, 30, 5));
+  const changes = (second) => page.evaluate(([tick]) => new Promise((done) => {
+    let n = 0;
+    const o = new MutationObserver((all) => { n += all.length; });
+    o.observe(document.getElementById('top'), { childList: true, subtree: true, attributes: true });
+    o.observe(document.body, { attributes: true });
+    for (let i = 0; i < tick; i++) App.ctx.tick();
+    setTimeout(() => { o.disconnect(); done(n); }, 50);
+  }), [second]);
+  await changes(1);
+  expect(await changes(3)).toBe(0);
+  await page.clock.setFixedTime(new Date(2026, 0, 15, 20, 31));
+  expect(await changes(1)).toBeGreaterThan(0);
+  await expect(page.locator('#clock')).toHaveText('20:31');
+});
+
 // On a 2020 LG the box beside the list was drawn again for every row passed: 20 frames a second, and 59 without it.
 test('smooth on a slow TV: the box beside a list waits until the focus rests, and a logo there moves only while it connects', async ({ page }) => {
   await page.evaluate(() => { App.ctx.openList('country', 'FR'); });
