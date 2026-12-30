@@ -202,7 +202,10 @@ test('a button that needs the full list waits for it, in order, and then works o
 test('a click waits for the full list too', async ({ page }) => {
   await page.route('**/data/catalog.json', (r) => r.fulfill({ json: { ...catalog, v: 3 } }));
   const list = await relaunch(page);
-  await page.locator('.home .tile', { hasText: 'All countries' }).click();
+  const all = page.locator('.home .tile', { hasText: 'All countries' });
+  await all.hover();                                                      // the pointer moves the focus, and the row comes up
+  await expect(all).toHaveClass(/focused/);
+  await all.click();                                                      // once it stands still
   await expect(page.locator('.countries-screen')).toHaveCount(0);
   list.release();
   await expect(page.locator('.countries-screen h1')).toHaveText('Countries');
