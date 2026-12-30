@@ -37,7 +37,7 @@
 
   P.showInfo = function (ch) {
     Panel.prototype.showInfo.call(this, ch);
-    this.info.querySelector('.title span').appendChild(UI.el('b', 'run')).appendChild(UI.el('i')).setAttribute('data-name', ch.n);
+    this.info.querySelector('.title span').appendChild(UI.el('div', 'run')).appendChild(UI.el('div')).setAttribute('data-name', ch.n);
   };
 
   // Until the picture comes, only light runs through the channel's name: no box, no words.

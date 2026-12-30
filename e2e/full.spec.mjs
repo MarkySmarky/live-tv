@@ -293,7 +293,7 @@ test('while a channel connects, light runs through its name, and there is no box
   expect(await colour()).not.toBe(bright);
   // The bright copy stays exactly on the name while its window moves.
   const off = await page.evaluate(() => new Promise((done) => {
-    const at = [], name = document.querySelector('.full-info .title span'), copy = document.querySelector('.run i');
+    const at = [], name = document.querySelector('.full-info .title span'), copy = document.querySelector('.run div');
     requestAnimationFrame(function next() {
       at.push(Math.abs(copy.getBoundingClientRect().left - name.getBoundingClientRect().left) + Math.abs(copy.getBoundingClientRect().width - name.getBoundingClientRect().width));
       if (at.length < 20) requestAnimationFrame(next); else done(Math.max(...at));
@@ -301,7 +301,7 @@ test('while a channel connects, light runs through its name, and there is no box
   }));
   expect(off).toBeLessThan(1.5);
   const font = (e) => { const c = getComputedStyle(e); return [c.fontSize, c.fontWeight, c.fontStyle, c.letterSpacing].join(); };
-  expect(await page.locator('.run i').evaluate(font)).toBe(await title.evaluate(font));
+  expect(await page.locator('.run div').evaluate(font)).toBe(await title.evaluate(font));
   expect(await state(page).innerHTML()).toBe('');
   await expect(page.locator('.full .curtain')).toHaveCSS('opacity', '1');
   await page.evaluate(() => window.__answer('playing'));

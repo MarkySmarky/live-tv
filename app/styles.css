@@ -837,11 +837,10 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
    small pieces move, so the slowest TV keeps it smooth. */
 .opening .title span { color: var(--t6); }
 .run { position: absolute; left: 0; top: 0; width: 34%; height: 100%; overflow: hidden; visibility: hidden; }
-.run i { position: absolute; left: 0; top: 0; width: 294.12%; height: 100%; color: var(--text); }
-.run, .run i { font-style: inherit; font-weight: inherit; }
-.run i::before { content: attr(data-name); }
+.run div { position: absolute; left: 0; top: 0; width: 294.12%; height: 100%; color: var(--text); }
+.run div::before { content: attr(data-name); }
 .opening .run { visibility: visible; animation: run 1.15s linear infinite; }
-.opening .run i { animation: runback 1.15s linear infinite; }
+.opening .run div { animation: runback 1.15s linear infinite; }
 @keyframes run { from { transform: translateX(-100%) skewX(-22deg); } to { transform: translateX(300%) skewX(-22deg); } }
 @keyframes runback { from { transform: skewX(22deg) translateX(34%); } to { transform: skewX(22deg) translateX(-102%); } }
 .full-info .sub, .full-info .times { font-size: 26px; color: var(--t2); }
@@ -882,7 +881,7 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .still *, .still *::before, .still *::after { transition: none !important; animation: none !important; }
 .still .spinner { animation: spin 0.8s linear infinite !important; }
 .still .opening .run { animation: run 1.15s linear infinite !important; }
-.still .opening .run i { animation: runback 1.15s linear infinite !important; }
+.still .opening .run div { animation: runback 1.15s linear infinite !important; }
 .still .loadbar i { animation: loadsweep 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite !important; }
 .still #splash .loadbar { opacity: 1; }
 .nohints #hints { display: none; }
