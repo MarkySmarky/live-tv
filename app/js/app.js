@@ -19,10 +19,10 @@
   // The strip and the clock show on every screen but the player, highlighting the screen's own section.
   function syncMenu() {
     var t = top();
-    if (menu && t) menu.setSection(t.section || null, !t.fullscreen && !t.stage, !!t.look && ctx.store.choice('sideMenu') === 'hidden');
+    if (menu && t) menu.setSection(t.section || null, !t.fullscreen && !t.stage, !!(t.look || t.wide) && ctx.store.choice('sideMenu') === 'hidden');
     if (bar && t) bar.show((t.section === 'home' || t.bigClock) && !(t.look && ctx.store.choice('homeRadio') === 'off') ? t : null);
     showWeather();
-    if (t) document.getElementById('top').className = t.fullscreen && !t.clock ? 'off' : t.stage ? 'stage-clock' : t.section === 'home' || t.bigClock ? 'big' + (t.look ? t.look() : '') : t.wide ? 'full over wide' : t.panel ? 'cards' : '';
+    if (t) document.getElementById('top').className = t.fullscreen && !t.clock ? 'off' : t.stage ? 'stage-clock' : t.section === 'home' || t.bigClock ? 'big' + (t.look ? t.look() : '') : t.wide ? t.wide.slice(1) : t.panel ? 'cards' : '';
   }
 
   function showWeather() { if (weather) weather.show(top() && top().section === 'home' ? top() : null, bar.shown()); }

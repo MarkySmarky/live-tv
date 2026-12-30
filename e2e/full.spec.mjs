@@ -257,7 +257,7 @@ test('Settings: the picture still, with sound, the menu always there, and the Ho
   await setting(page, 'Picture on Home').click();
   await expect(setting(page, 'Picture on Home').locator('.sval')).toHaveText('Still');
   await setting(page, 'Sound on Home').click();
-  await setting(page, 'Side menu on Home').click();
+  await setting(page, 'Side menu on Home and lists').click();
   await press(page, 'Escape');
   await page.waitForTimeout(1000);
   expect(await played(page)).toBe(n);                        // no picture is loaded

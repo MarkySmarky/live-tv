@@ -25,8 +25,8 @@ updating needs something from you, **minor** for something new, **patch** for fi
   the radio and brings the picture back.
 - The channel list over a full-screen channel looks like Home: its cards, with the name above them. The programmes before and
   after show as picture cards by themselves, and the picture stays visible behind.
-- The channels of a country or a category, and Favorites, stand over the whole screen too: the channel you're on plays behind
-  them, each has its logo and what is on now, and the name and the programme are low on the right.
+- The channels of a country or a category, and Favorites, stand over the whole screen too: only their logos down the left side,
+  the channel you're on playing behind them, and its name, its show and what is next once, low on the screen.
 - Every shape of screen: on one wider or taller than a TV (a car's, a projector), Home's picture fills it, the app stands in the
   middle, and the menu and the hints go on to the edges.
 - A new top on Home: the greeting, the weather, the time and the date in one size, instead of a huge clock. Settings chooses

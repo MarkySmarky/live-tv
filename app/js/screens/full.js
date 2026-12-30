@@ -19,7 +19,7 @@
   }
   var P = Full.prototype = Object.create(Home.prototype);
   ['current', 'focusChanged', 'rested', 'held', 'startPreview', 'stopPreview', 'hushPreview', 'onState', 'stopButton',
-    'stopRadio', 'radioChanged', 'showStation', 'showInfo', 'showState'].forEach(function (k) { P[k] = Panel.prototype[k]; });
+    'stopRadio', 'radioChanged', 'showStation', 'showInfo', 'showState', 'arrange', 'station'].forEach(function (k) { P[k] = Panel.prototype[k]; });
 
   P.still = function () {
     var store = this.ctx.store, how = store.choice('homePicture');
@@ -34,16 +34,6 @@
   P.play = function (list, i) {
     this.follow = this.keep = !list[i].r;
     this.ctx.play(list, i, this.follow ? function () {} : null);
-  };
-
-  // Under the show: when it began, how far it is, when it ends.
-  P.arrange = function (info) {
-    var times = info.querySelector('.times'), hours = times.textContent.split(' – ');
-    times.textContent = hours[0];
-    times.appendChild(info.querySelector('.prog'));
-    times.appendChild(document.createTextNode(hours[1]));
-    info.querySelector('.onnow').insertBefore(times, info.querySelector('.later'));
-    [].forEach.call(info.querySelectorAll('.at'), function (at) { at.textContent = 'Next'; });
   };
 
   // A tile that is no channel leaves the picture as it is.
@@ -124,20 +114,6 @@
     this.calm = still;                 // drawing Home again asks here once more
     this.ctx.refresh(this);
     if (at >= 0) bar.focus(at);
-  };
-
-  // The bars, which rise when the station is heard. Its name is in the player, or in words where Settings hides that.
-  P.station = function () {
-    var bar = this.ctx.bar, c = this.el.classList;
-    if (bar.on && !this.bars) {
-      this.bars = this.el.insertBefore(UI.bars(32, 4, 30, function (i, b) {
-        b.style.opacity = i / 42;                        // faint beside the words
-        return 190 + 75 * Math.sin(i * 0.42) + 65 * Math.sin(i * 1.7) + 45 * Math.sin(i * 3.1);
-      }), this.info);
-    }
-    c.toggle('radio-on', bar.on);
-    c.toggle('named', bar.shown());
-    c.toggle('heard', bar.on && bar.st.type === 'playing');
   };
 
   P.onAction = function (a) {
