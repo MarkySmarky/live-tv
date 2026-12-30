@@ -12,6 +12,8 @@ updating needs something from you, **minor** for something new, **patch** for fi
   picture moving or still, its sound, the size of the name, the programme, the radio player, the menu always shown, or the
   Home with rows as before. A TV that gets slow with the picture moving gets a still one by itself.
   While a channel loads, light runs through its name.
+- The channel list over a full-screen channel looks like Home: its cards, with the name and what is on in one line above them, and
+  most of the picture free. Up shows the programmes before and after.
 - Every shape of screen: on one wider or taller than a TV (a car's, a projector), Home's picture fills it, the app stands in the
   middle, and the menu and the hints go on to the edges.
 - A new top on Home: the greeting, the weather, the time and the date in one size, instead of a huge clock. Settings chooses

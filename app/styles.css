@@ -603,20 +603,23 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .search .found[style*="none"] ~ .guide .guide-list { top: 164px; }
 .search:not(.in-list) .preview, .search:not(.in-list) .preview-info { visibility: hidden; }
 
-/* Channel bar over the picture: logos along the bottom, the focused channel's programmes above them.
-   Plain on purpose: shadows, gradients and see-through panels read as haze on a real TV. */
-.player .strip { position: absolute; left: 0; bottom: 0; width: 1920px; padding: 24px 0 22px;
-  background: var(--base); animation: strip-in 0.22s ease-out; }
+/* Channel bar over the picture: Home's row (.full), with the name and what is on in one line above it, so that most of the
+   picture stays free. */
+.player .strip { position: absolute; left: 0; bottom: 0; width: 1920px; height: 480px; animation: strip-in 0.22s ease-out; }
+.player .strip::before { content: ''; display: block; position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; background: var(--fade-low); }
 @keyframes strip-in { from { transform: translateY(60px); } to { transform: none; } }
-/* The time: a tab on the bar's top right corner, curving into it. */
-.player .sclock { position: absolute; right: 0; bottom: 100%; margin-bottom: -1px; padding: 0 50px 0 36px; border-radius: 24px 0 0 0; background: var(--base);
-  font-size: 44px; font-weight: 300; line-height: 64px; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--clock); }
-.player .sclock::before { content: ''; position: absolute; right: 100%; bottom: 1px; width: 24px; height: 24px;
-  background: radial-gradient(circle at 0 0, transparent 23.5px, var(--base) 24px); }
+.player .strip .full-info, .player .strip .title, .player .strip .onnow, .player .strip .onnow .now { display: flex; align-items: center; width: auto; height: 44px; padding: 0; white-space: nowrap; }
+.player .strip .full-info { left: 90px; bottom: 242px; width: 1560px; }
+.player .strip .title { min-width: 0; font-size: 32px; font-weight: 700; letter-spacing: 0; line-height: 44px; }
+.player .strip .title .flag { width: 36px; height: 24px; margin-left: 14px; }
+.player .strip .onnow { position: static; flex-wrap: nowrap; flex-shrink: 0; margin-left: 32px; }
+.player .strip .onnow .show { max-width: 700px; font-size: 26px; overflow: hidden; text-overflow: ellipsis; }
+.player .strip .onnow .prog { width: 200px; margin: 0 0 0 24px; }
+.player .strip .sub, .player .strip .later { display: none; }
+.player .sclock { position: absolute; right: 90px; bottom: 240px; font-size: 32px; font-weight: 600; line-height: 48px; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text); }
 .player .sclock small { font-size: 0.4em; line-height: 1; color: var(--t5); }
 
-.scards, .slist { display: flex; justify-content: center; }
-.scards { margin-bottom: 24px; }
+.scards { position: absolute; left: 0; bottom: 304px; width: 100%; display: flex; justify-content: center; }  /* above the name, with Up */
 .scards:empty { display: none; }
 .scard { position: relative; flex-shrink: 0; width: 360px; height: 202px; margin: 0 10px; border-radius: 14px; overflow: hidden; background: var(--card); }
 .scard.empty { visibility: hidden; }
@@ -633,25 +636,14 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .scard .prog { position: absolute; left: 0; bottom: 0; width: 100%; height: 6px; background: var(--track-over); }
 .scard .prog i { display: block; height: 100%; background: var(--live); }
 
-.slist { height: 184px; padding-top: 16px; overflow: hidden; }
-.stile { flex-shrink: 0; width: 192px; margin: 0 24px; }
-.stile .plate.splate { width: 192px; height: 108px; border-radius: 20px; }
-.stile .plate.has-logo { background: var(--plate-bar); }
-.player .stile .plate .logo { max-width: 76%; max-height: 68%; filter: none; }  /* these move */
-.stile .plate .initials { padding: 0 12px; font-size: 22px; line-height: 26px; text-align: center; }
-.stile .spinner { position: absolute; right: 10px; top: 10px; width: 28px; height: 28px; border-width: 4px; border-color: var(--t5); border-top-color: var(--live); }
-/* the caption is wider than its card, so a long name fits */
-.stile .scap { display: flex; align-items: center; justify-content: center; width: 700px; margin: 14px 0 0 -254px; height: 36px; font-size: 24px; color: var(--t6); white-space: nowrap; }
-.stile:first-child .scap, .stile:last-child .scap { visibility: hidden; }  /* those cards are half off the screen */
-.stile .dot { flex-shrink: 0; width: 12px; height: 12px; border-radius: 6px; margin-right: 10px; background: var(--live); }
+.player .strip .slist { position: absolute; left: 90px; bottom: 38px; width: 1740px; height: 186px; padding: 0; margin: 0; background: none; border: 0; transition: transform var(--move); will-change: transform; }
+.player .stile { position: absolute; top: 0; width: 260px; height: auto; margin: 0; background: transparent; overflow: visible; transition: none; }
+.player .stile .plate .logo { filter: none; }  /* these move */
+.stile .scap { display: flex; align-items: center; justify-content: center; margin-top: 16px; height: 24px; font-size: 22px; color: var(--t2); }
+.stile.focused .scap { color: var(--text); }
+.stile .dot { display: none; flex-shrink: 0; width: 12px; height: 12px; border-radius: 6px; margin-right: 10px; background: var(--live); }
+.stile.current .dot { display: block; }
 .stile .snum { font-weight: 700; font-variant-numeric: tabular-nums; }
-.stile .sname { margin-left: 12px; overflow: hidden; text-overflow: ellipsis; font-weight: 700; color: var(--text); }
-.stile .star { margin-left: 12px; color: var(--accent); }
-/* the focused card is larger and pure white inside a white ring */
-.stile.focused { position: relative; z-index: 1; }
-.stile.focused .plate { transform: scale(1.12); box-shadow: 0 0 0 5px var(--base), 0 0 0 9px var(--focus); }
-.stile.focused .plate.has-logo { background: var(--plate-focus); }
-.stile.focused .scap { margin-top: 24px; font-size: 28px; }
 
 /* ---------- home hero ---------- */
 .screen.home { padding-left: 160px; }  /* where the cards start */
@@ -898,7 +890,8 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 [data-shape] .menu { left: calc(-1 * var(--side)); top: calc(-1 * var(--above)); width: calc(130px + var(--side)); height: calc(1080px + 2 * var(--above));
   border: solid transparent; border-width: var(--above) 0 var(--above) var(--side); background-origin: border-box; }
 [data-shape] .menu.open { width: calc(420px + var(--side)); }
-[data-shape] #hints, [data-shape] .player .strip { left: calc(-1 * var(--side)); width: calc(1920px + 2 * var(--side)); bottom: calc(-1 * var(--above));
+[data-shape] .player .strip::before { left: calc(-1 * var(--side)); width: calc(1920px + 2 * var(--side)); bottom: calc(-1 * var(--above)); height: calc(480px + var(--above)); }
+[data-shape] #hints { left: calc(-1 * var(--side)); width: calc(1920px + 2 * var(--side)); bottom: calc(-1 * var(--above));
   border: solid transparent; border-width: 0 var(--side) var(--above); }
 [data-shape] #hints { height: calc(64px + var(--above)); }
 [data-shape] #top.full ~ #hints { left: 0; bottom: 0; width: 1920px; height: 64px; }
