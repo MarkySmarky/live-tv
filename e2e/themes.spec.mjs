@@ -103,7 +103,7 @@ test('Daylight is light everywhere but around a picture', async ({ page }) => {
   await expect(page.locator('.pstate')).toHaveClass(/playing/);
   expect(lightness(await colour(page, '.pstate'))).toBeGreaterThan(200);     // text over the picture
   expect(lightness(await colour(page, '#video', 'backgroundColor'))).toBeLessThan(40);
-  await press(page, 'ArrowDown', 'ArrowDown', 'Enter');                      // Gone TV never plays
+  await press(page, 'ArrowRight', 'ArrowRight', 'Enter');                    // Gone TV never plays
   await expect(page.locator('.player .state')).toHaveClass(/offair/, { timeout: 10000 });
   expect(lightness(await colour(page, '.player .msg'))).toBeGreaterThan(200);
   expect(lightness(await colour(page, '.player .obtn.focused', 'backgroundColor'))).toBeGreaterThan(200);

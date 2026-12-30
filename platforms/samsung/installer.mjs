@@ -98,12 +98,15 @@ export async function install(ctx) {
 export async function remote(ctx, keys) {
   for (const k of keys) if (!/^KEY_[A-Z0-9_]+$/.test(k)) throw new Error(`"${k}" is not a remote key (use names like KEY_1, KEY_ENTER, KEY_LEFT)`);
   mkdirSync(ctx.stateDir, { recursive: true, mode: 0o700 });
-  const tokenFile = join(ctx.stateDir, 'token');
-  const token = existsSync(tokenFile) ? readFileSync(tokenFile, 'utf8').trim() : '';
+  // The token goes only to the certificate it came from: another device at the TV's address must not get it.
+  const tokenFile = join(ctx.stateDir, 'token'), certificateFile = join(ctx.stateDir, 'token-certificate');
+  const saved = (file) => (existsSync(file) ? readFileSync(file, 'utf8').trim() : '');
+  const token = saved(tokenFile), knownCertificate = saved(certificateFile);
   const name = Buffer.from('Live TV').toString('base64');
   const connect = ctx.net.samsungRemote || wsConnect;
-  ctx.log('Connecting to the TV (the first time, the TV asks to allow "Live TV")…');
-  const s = await connect({ host: ctx.tv, path: `/api/v2/channels/samsung.remote.control?name=${name}${token ? '&token=' + token : ''}` });
+  ctx.log('Connecting to the TV (the first time, or if its certificate is new, the TV asks to allow "Live TV")…');
+  const s = await connect({ host: ctx.tv, path: (certificate) =>
+    `/api/v2/channels/samsung.remote.control?name=${name}${token && certificate && certificate === knownCertificate ? '&token=' + token : ''}` });
   try {
     const hello = await s.next();
     if (!hello || hello.event !== 'ms.channel.connect') {
@@ -111,7 +114,10 @@ export async function remote(ctx, keys) {
       e.who = 'human';
       throw e;
     }
-    if (hello.data && hello.data.token) writeFileSync(tokenFile, String(hello.data.token) + '\n', { mode: 0o600 });
+    if (hello.data && hello.data.token) {
+      writeFileSync(tokenFile, String(hello.data.token) + '\n', { mode: 0o600 });
+      writeFileSync(certificateFile, (s.certificate || '') + '\n', { mode: 0o600 });
+    }
     const gap = ctx.opts && ctx.opts.gap !== undefined ? ctx.opts.gap : 700;
     for (const k of keys) {
       s.send({ method: 'ms.remote.control', params: { Cmd: 'Click', DataOfCmd: k, Option: 'false', TypeOfRemote: 'SendRemoteKey' } });

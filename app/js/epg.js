@@ -74,14 +74,7 @@
     return out.sort(function (a, b) { return Date.parse(a.p.since) - Date.parse(b.p.since); });
   }
 
-  // The programme's artwork, scaled by the guide's image server; null when it has none.
-  function picture(p, w, h) {
-    var wide = p.images && p.images['16x9'], url = wide && wide[0] && wide[0].templateUrl;
-    if (!/^\/\//.test(url || '')) return null;
-    return 'https:' + url.replace(/\{width:\d+\}/, w).replace(/\{height:\d+\}/, h);
-  }
-
   function clock(iso) { return App.Format.clock(new Date(iso), App.Epg.h12); } // h12: the Settings choice
 
-  App.Epg = { clock: clock, ids: FREETV, guideUrl: guideUrl, nowNext: nowNext, picture: picture, lookup: lookup, load: load, find: find };
+  App.Epg = { clock: clock, ids: FREETV, guideUrl: guideUrl, nowNext: nowNext, lookup: lookup, load: load, find: find };
 })(window.App = window.App || {});

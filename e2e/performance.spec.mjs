@@ -17,7 +17,7 @@ const LIMITS = {
   'open Categories (ms)': 100,
   'open a long list (ms)': 90,
   'key press to the next frame (ms)': 55,
-  'slow frames while holding Down (ms)': 80,
+  'slow frames while holding Right (ms)': 80,
   'switch theme (ms)': 80,
   'layouts per key press': 2.7,
   'layouts when the menu opens': 2.7,
@@ -70,7 +70,7 @@ test.beforeEach(async ({ page }) => {
       Object.defineProperty(e, 'repeat', { value: repeat });
       document.dispatchEvent(e);
     };
-    window.__down = (repeat) => window.__press(40, repeat);
+    window.__along = (repeat) => window.__press(39, repeat);
   });
   cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN });
@@ -88,7 +88,8 @@ test('a later launch', async ({ page }) => {
   await launch(page);
   await page.route('**/data/catalog.json', () => {});
   check('later launch to Home (ms)', await medianOf(() => launch(page)));
-  await expect(page.locator('.home .row.favorites .tile')).toHaveCount(23);
+  await expect(page.locator('.home h2')).toBeVisible();
+  expect(await page.evaluate(() => App.ctx.catalog.listFor('favorites').length)).toBe(23);
 });
 
 test('opening screens', async ({ page }) => {
@@ -112,20 +113,20 @@ test('moving through a long list', async ({ page }) => {
   await expect(page.locator('.screen:visible h1')).toHaveText('Israel');
   check('page elements in a long list', await elements(page));
 
-  check('key press to the next frame (ms)', await medianOf(() => drawn(page, () => window.__down(false))));
+  check('key press to the next frame (ms)', await medianOf(() => drawn(page, () => window.__along(false))));
 
-  check('layouts per key press', await layoutsPer(page, () => window.__down(false)));
+  check('layouts per key press', await layoutsPer(page, () => window.__along(false)));
 
   const position = () => page.locator('.screen:visible .focused').innerText();
   const from = await position();
   // The 95th percentile of 60 frames: the slowest ones, without a single hiccup of the machine.
-  check('slow frames while holding Down (ms)', await medianOf(() => page.evaluate(() => new Promise((done) => {
+  check('slow frames while holding Right (ms)', await medianOf(() => page.evaluate(() => new Promise((done) => {
     const frames = []; let last = performance.now();
     requestAnimationFrame(function next() {
       const now = performance.now();
       frames.push(now - last); last = now;
       if (frames.length === 60) return done(frames.sort((a, b) => a - b)[56]);
-      window.__down(true);
+      window.__along(true);
       requestAnimationFrame(next);
     });
   }))));
@@ -149,11 +150,11 @@ for (const layout of ['full', 'rows']) test(`moving around Home: ${layout}`, asy
   await page.addInitScript((homeLayout) => localStorage.setItem('livetv.v1', JSON.stringify({ settings: { homeLayout },
     favorites: Array.from({ length: 30 }, (_, i) => 'perf' + i * 6), recent: ['perf1', 'perf2', 'perf3', 'perf4'] })), layout);
   await launch(page);
-  await expect(page.locator('.home .row.favorites .tile')).toHaveCount(30);
+  expect(await page.evaluate(() => App.ctx.catalog.listFor('favorites').length)).toBe(30);
   await page.evaluate(() => { App.ctx.probe.warm = () => {}; });
   const focused = () => page.locator('.home .tile.focused').innerText();
   // Along Favorites, so the row scrolls under the focus on every press.
-  await page.evaluate(() => { while (document.querySelector('.home .row.recent .focused')) window.__press(38, false); });
+  await page.evaluate(() => { window.__press(38, false); });
   const from = await focused();
   const right = () => window.__press(39, false);
   check('key press to the next frame (ms)', await medianOf(() => drawn(page, right)), 'Home, ' + layout);
@@ -215,7 +216,7 @@ test('themes', async ({ page }) => {
   for (const id of themes) {
     await page.evaluate((t) => App.Theme.apply(t), id);
     await drawn(page, () => {});
-    check('key press to the next frame (ms)', await medianOf(() => drawn(page, () => window.__down(false))), id);
+    check('key press to the next frame (ms)', await medianOf(() => drawn(page, () => window.__along(false))), id);
   }
 });
 

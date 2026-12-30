@@ -89,7 +89,7 @@ test('no symbol characters on screen: icons are drawn', () => {
     } });
   }
   for (const f of ['styles.css', 'index.html']) {
-    const text = readFileSync(new URL('../app/' + f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, '');
+    const text = readFileSync(new URL('../app/' + f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, ' ');
     (text.match(symbol) || []).forEach((c) => found.push(`${f}: ${c}`));
   }
   assert.deepEqual(found, []);

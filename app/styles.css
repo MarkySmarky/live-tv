@@ -602,44 +602,45 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .search .found[style*="none"] ~ .guide .guide-list { top: 164px; }
 .search:not(.in-list) .preview, .search:not(.in-list) .preview-info { visibility: hidden; }
 
-/* Channel bar over the picture: Home's row (.full), with the name and what is on in one line above it, so that most of the
-   picture stays free. */
-.player .strip { position: absolute; left: 0; bottom: 0; width: 1920px; height: 480px; animation: strip-in 0.22s ease-out; }
-.player .strip::before { content: ''; display: block; position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; background: var(--fade-low); }
-@keyframes strip-in { from { transform: translateY(60px); } to { transform: none; } }
-.player .strip.guided::before { height: 700px; }  /* the programmes stand on it too */
-.player .strip .full-info { bottom: 242px; width: 1560px; padding: 0; }
-.player .strip .title { min-width: 0; font-size: 32px; font-weight: 700; letter-spacing: 0; line-height: 44px; }
-.player .strip .title .flag { width: 36px; height: 24px; margin-left: 14px; }
-.player .strip .sub { display: none; }
-.player .sclock { position: absolute; right: 90px; bottom: 240px; font-size: 32px; font-weight: 600; line-height: 48px; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text); }
-.player .sclock small { font-size: 0.4em; line-height: 1; color: var(--t5); }
+/* ---------- The one row of channels (js/shelf.js) ----------
+   Low on the screen, in the same place everywhere. The chosen card stands on the left and is large; the others are see-through, so
+   that the picture stays the picture. A card is 236 wide and stands 270 from the next (STEP). */
+.shelf { position: absolute; left: 0; top: 722px; width: 100%; height: 300px; }
+.shelf h2, .below { position: absolute; left: 90px; height: 36px; margin: 0; font-size: 26px; line-height: 36px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.shelf h2 span { margin-left: 10px; font-weight: 500; color: var(--t1); }
+.shelf .below { top: 264px; font-size: 24px; font-weight: 500; color: var(--t1); }
+.below .icon { margin-right: 6px; stroke-width: 2.6; }
+.editing .shelf h2 { color: var(--edit); }
+.line { position: absolute; left: 114px; top: 80px; }
+.from-below { animation: from-below 0.22s ease-out; }
+.from-above { animation: from-above 0.22s ease-out; }
+@keyframes from-below { from { transform: translateY(70px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes from-above { from { transform: translateY(-70px); opacity: 0; } to { transform: none; opacity: 1; } }
+.shelf .track { padding: 0; }
+.shelf .track .tile { position: absolute; top: 0; width: 236px; height: 132px; margin: 0; border-radius: 24px; background: none; overflow: visible; opacity: 0.5; transform: translateX(24px); transition: transform var(--move), opacity var(--move); }
+.shelf .track .past { opacity: 0.2; transform: translateX(-24px); }
+.beside .shelf .track .past { opacity: 0; }  /* the menu is there */
+.shelf .track .focused { opacity: 1; transform: scale(1.2); box-shadow: none; }
+.blurred .track .focused { opacity: 0.5; transform: none; }
+.shelf .art { height: 132px; border-radius: 24px; width: 100%; overflow: hidden; background: var(--plate-lit); }
+.shelf .tile .initials, .shelf .door .name, .shelf .door .icon { color: var(--on-plate); }  /* white with a name on it too: nothing changes when the logo comes */
+.shelf .art.sq.has-logo { background: var(--plate-row); }
+.player .shelf .logo { filter: none; }  /* these move */
+.shelf .badge.off { top: 96px; }
+.shelf .failed .art { opacity: 1; }  /* its badge says so */
+.shelf .past .badge, .shelf .tile:not(.focused) .fav, .calm .shelf .tile:not(.focused) .badge { display: none; }  /* too faint to read */
+.shelf .now::after { content: ''; position: absolute; left: 14px; top: 14px; width: 14px; height: 14px; border-radius: 8px; background: var(--live); box-shadow: 0 0 0 3px var(--base); }  /* the channel that plays, while somebody looks around */
+.shelf .door .art { display: flex; justify-content: center; }
+.shelf .door .icon { width: 48px; height: 48px; margin-top: 22px; }
+.shelf .door .name { position: absolute; left: 0; bottom: 18px; width: 100%; padding: 0 12px; text-align: center; }
+.shelf .track .action { padding: 0 18px; background: var(--lift); }
+.shelf .tile.action .name { font-size: 26px; padding: 0; }
+.shelf .tile.action .sub { display: none; }  /* said large, above */
 
-.scards { position: absolute; left: 90px; bottom: 310px; width: 1740px; display: flex; justify-content: space-between; }
-.scards:empty { display: none; }
-.scard { position: relative; flex-shrink: 0; width: 324px; height: 182px; border-radius: 14px; overflow: hidden; background: var(--card); }
-.scard.empty { visibility: hidden; }
-.scard img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
-.scard.has-pic img { opacity: 1; }
-/* dir="auto" + text-align:start: each title takes the side its own language reads from */
-.scard .show { position: absolute; left: 0; right: 0; top: 56px; padding: 0 16px; max-height: 108px; overflow: hidden;
-  font-size: 28px; line-height: 36px; font-weight: 700; text-align: start; }
-.scard.has-pic .show { top: auto; bottom: 0; padding: 6px 14px 10px; background: var(--base); font-size: 24px; line-height: 30px;
-  white-space: nowrap; text-overflow: ellipsis; }
-.scard .stimes { position: absolute; right: 0; top: 0; padding: 4px 12px; border-radius: 0 0 0 12px; background: var(--base);
-  font-size: 22px; line-height: 30px; font-variant-numeric: tabular-nums; }
-.scard .stimes b { margin-right: 10px; font-size: 18px; letter-spacing: 1px; color: var(--live-text); }
-.scard .prog { position: absolute; left: 0; bottom: 0; width: 100%; height: 6px; background: var(--track-over); }
-.scard .prog i { display: block; height: 100%; background: var(--live); }
-
-.player .strip .slist { position: absolute; left: 90px; bottom: 38px; width: 1740px; height: 186px; padding: 0; margin: 0; background: none; border: 0; transition: transform var(--move); will-change: transform; }
-.player .stile { position: absolute; top: 0; width: 260px; height: auto; margin: 0; background: transparent; overflow: visible; transition: none; }
-.player .stile .plate .logo { filter: none; }  /* these move */
-.stile .scap { display: flex; align-items: center; justify-content: center; margin-top: 16px; height: 24px; font-size: 22px; color: var(--t2); }
-.stile.focused .scap { color: var(--text); }
-.stile .dot { display: none; flex-shrink: 0; width: 12px; height: 12px; border-radius: 6px; margin-right: 10px; background: var(--live); }
-.stile.current .dot { display: block; }
-.stile .snum { font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Over a channel in full screen: the same row, words and shade as on Home. */
+.strip { position: absolute; left: 0; top: 0; width: 100%; height: 100%; animation: strip-in 0.22s ease-out; }
+.player .strip::before { display: block; content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--fade); }
+@keyframes strip-in { from { transform: translateY(46px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* ---------- home hero ---------- */
 .screen.home { padding-left: 160px; }  /* where the cards start */
@@ -816,7 +817,7 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .full.over .pstate .plate.mini { display: none; }  /* the channel's own card shows its logo */
 .full.over .pstate::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--fade); }  /* over the picture, so that every word on it can be read */
 .full-info { position: absolute; left: 90px; bottom: 484px; width: 1660px; }
-.home > .full-info { position: absolute; }
+.home > .full-info, .home > .shelf { position: absolute; }
 .full-info .title { display: flex; align-items: center; font-size: 60px; font-weight: 800; letter-spacing: -1.5px; line-height: 72px; }
 .full-info .title span { position: relative; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* While the channel loads, light runs through its name: a bright copy in five pieces, which light up one after the other.
@@ -845,11 +846,11 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .full-info .prog { width: 320px; margin: 0 24px 0 0; }
 .full-info .next { width: auto; }
 /* On Home one headline: the show, with the channel small above it, or else the channel's name, in the same place. */
-.hero { bottom: 500px; }
+.hero { bottom: 388px; }
 .hero .title, .hero .now .show { font-size: 76px; font-weight: 800; letter-spacing: -2px; line-height: 88px; }
 .name-small .hero .title, .name-small .hero .now .show { font-size: 44px; letter-spacing: -1px; line-height: 56px; }
 .name-large .hero .title, .name-large .hero .now .show { font-size: 104px; letter-spacing: -3px; line-height: 116px; }
-.hero .sub, .hero .onnow .times { margin: 12px 0 0; line-height: 36px; color: var(--t1); }
+.hero .sub, .hero .onnow .times { min-height: 36px; margin: 12px 0 0; line-height: 36px; color: var(--t1); }
 :not(.noshow) > .hero.has-guide .title { font-size: 32px; font-weight: 700; letter-spacing: 0; line-height: 44px; }
 :not(.noshow) > .hero.has-guide .flag { width: 36px; height: 24px; margin-left: 14px; }
 .hero.has-guide { padding-bottom: 136px; }
@@ -863,27 +864,16 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .hero .later { flex: 1; min-width: 0; margin: 12px 0 0 56px; }
 .hero .next { max-width: 100%; padding: 0; font-size: 26px; line-height: 36px; color: var(--t1); }
 .hero .next .at { font-weight: 600; }
-.full .rows { top: 620px; height: 396px; }  /* the row you're on, and the top of the next one */
-.full .rows-inner { padding-bottom: 150px; }
-.full .row { height: 246px; margin: 0; padding: 0 0 0 90px; border: 0; border-radius: 0; background: none; overflow: visible; }
-.full .row:not(.here) .track, .full .row:not(.here) h2 { opacity: 0.6; }  /* the track, which is kept drawn, not the row: the TV would draw it twice */
-.full .row.browse { height: 318px; }
-.full.beside .row { padding-left: 160px; }
-.full.beside .full-info { left: 160px; }
-.full .row h2 { font-size: 26px; font-weight: 600; letter-spacing: 0; text-transform: none; height: 40px; line-height: 40px; margin: 0; color: var(--text); }
-.full .track { padding: 20px 90px 0 0; }
-.full .row.channels .track .tile.card { width: 260px; margin-right: 30px; }
-.full .row.channels .tile.card .art, .full .row.channels .tile.action { height: 146px; }
-.full .tile.card .badge.off { top: 106px; }
-.full .browse .track { margin-left: -23px; }
+.beside .shelf h2, .beside .below, .full.beside .full-info { left: 160px; }
+.beside .line { left: 184px; }
 #top.full ~ #radiobar { left: 90px; }
 #top.beside ~ #radiobar { left: 160px; }
-.menu-open .full .rows, .menu-open .full-info, .menu-open .wide .header, .menu-open .wide .guide-list { visibility: hidden; }
+.menu-open .shelf, .menu-open .full-info, .menu-open .wide .header { visibility: hidden; }
 .menu.away:not(.open) { width: 30px; opacity: 0; }
 .menu.away:not(.open) .mi { pointer-events: none; }
 /* A station plays, so there is no picture: the theme's light, and the dial's bars, large. They go in steps, all at the same moments,
    as the light in the name does. */
-.radio-on.named .pstate, .radio-on .pstate .plate, .radio-on .disc, .radio-on .loadbar, .radio-on .pstate:not(.radio) .note, .radio-on .pstate::before, .full > .eq, .guide > .eq { display: none; }
+.radio-on.named .pstate, .radio-on .pstate .plate, .radio-on .disc, .radio-on .loadbar, .radio-on .pstate:not(.radio) .note, .radio-on .pstate::before, .full > .eq { display: none; }
 .radio-on .curtain::after { background: radial-gradient(1300px 700px at 90% 55%, rgba(var(--light), 0.34), rgba(var(--light), 0.08) 60%, rgba(var(--light), 0) 90%); }
 .radio-on > .eq { display: block; position: absolute; left: 960px; top: 200px; width: 960px; height: 400px; }
 .radio-on .full-info { width: 840px; }  /* its words end where the bars begin */
@@ -900,29 +890,10 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 #top.full ~ #hints { padding: 0 90px; justify-content: flex-end; background: none; border: 0; }
 .full ~ #hints .hint:last-child { margin: 0; }
 
-/* A list of channels, over the whole screen too: only logos down the left side, and the words once, low beside them. */
-.wide.over .pstate::before { background: var(--fade-side); }
-.wide .guide::before { display: none; }
-.wide.over .pstate .mid { left: 370px; top: 180px; width: 560px; align-items: flex-start; text-align: left; }
-.wide .guide-list { left: 90px; top: 152px; width: 208px; clip-path: inset(14px 0px 12px 0px); }
-.wide .guide-list .tile.grow, .wide .guide-list .tile.grow.focused { height: 108px; margin: 0; padding: 0 8px; background: none; overflow: visible; transition: none; }
-.wide .grow .plate.lg { width: 192px; height: 108px; margin: 0; border-radius: 12px; }
-.wide .grow .plate.lg.has-logo:not(.sq) { background: var(--plate-lit); }
-.wide .grow .initials { color: var(--t1); max-height: 78px; padding: 0 12px; font-size: 22px; line-height: 26px; text-align: center; overflow: hidden; }
-.wide .grow .badge { position: absolute; right: auto; margin: 0; }
-.wide .grow .badge.fav { left: 160px; top: 8px; width: 32px; height: 32px; padding: 0; border-radius: 17px; background: var(--veil); color: var(--on-veil); font-size: 18px; line-height: 32px; text-align: center; }  /* on its card, as on Home */
-.wide .grow .badge.off { left: 16px; bottom: 8px; font-size: 16px; }
-.wide .grow.failed .plate.has-logo { opacity: 1; }  /* the frame stays white */
-.wide .grow.failed .logo { opacity: 0.4; }
-.wide .grow.focused .plate { box-shadow: 0 0 0 4px var(--base), 0 0 0 8px var(--focus); }
-.wide .header { position: relative; z-index: 1; margin-left: -102px; }  /* over the shade, on the cards' edge */
-.wide:not(.up) .header:not(:hover) .button { opacity: 0; }  /* they wait until somebody goes up to them, or points there */
-.wide .header .button:not(.focused) { background: var(--over); color: var(--text); }
-.wide .guide.bare .guide-list { left: 86px; width: 1000px; }
-.wide .hero { left: 370px; bottom: 112px; width: 1460px; }
-.wide.beside .guide .guide-list { left: 152px; }
+/* A list of channels: Home's row under its page's title. */
+.wide .header { position: relative; z-index: 1; margin-left: -110px; }  /* over the shade, on the cards' edge */
 .wide.beside .header { margin-left: -40px; }
-.wide.beside .hero, .wide.beside .pstate .mid { left: 432px; }
+.wide > .empty { position: absolute; left: 90px; top: 480px; width: 1200px; font-size: 44px; line-height: 60px; color: var(--t1); }
 #top.wide ~ .menu:not(.open) { background: none; }
 
 /* Settings: Animations off (what says "working" still turns), Button hints off. */
@@ -938,19 +909,17 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 [data-shape] { height: 100%; --side: calc((100vw - 1920px) / 2); --above: calc((100vh - 1080px) / 2); }
 [data-shape] body { top: var(--above); background: none; overflow: visible; }
 [data-shape] #video-layer { overflow: visible; }
-[data-shape] #splash, [data-shape] .rest-cover, [data-shape] .player .state, [data-shape] .full .pstate, [data-shape] .curtain, [data-shape] .home::before {
+[data-shape] #splash, [data-shape] .rest-cover, [data-shape] .player .state, [data-shape] .full .pstate, [data-shape] .curtain, [data-shape] .strip::before, [data-shape] .home::before {
   left: calc(-1 * var(--side)); top: calc(-1 * var(--above)); width: calc(1920px + 2 * var(--side)); height: calc(1080px + 2 * var(--above)); }
 [data-shape] #splash::before { height: 100%; }
 [data-shape] .player { box-shadow: 0 0 0 3000px var(--base); }  /* dark around the picture, in Daylight too */
 [data-shape] .menu { left: calc(-1 * var(--side)); top: calc(-1 * var(--above)); width: calc(130px + var(--side)); height: calc(1080px + 2 * var(--above));
   border: solid transparent; border-width: var(--above) 0 var(--above) var(--side); background-origin: border-box; }
 [data-shape] .menu.open { width: calc(420px + var(--side)); }
-[data-shape] .player .strip::before { left: calc(-1 * var(--side)); width: calc(1920px + 2 * var(--side)); bottom: calc(-1 * var(--above)); height: calc(480px + var(--above)); }
 [data-shape] #hints { left: calc(-1 * var(--side)); width: calc(1920px + 2 * var(--side)); bottom: calc(-1 * var(--above));
   border: solid transparent; border-width: 0 var(--side) var(--above); }
 [data-shape] #hints { height: calc(64px + var(--above)); }
 [data-shape] #top.full ~ #hints { left: 0; bottom: 0; width: 1920px; height: 64px; }
 [data-shape] .dial::before { width: calc(1790px + var(--side)); }
-[data-shape] .full .rows { left: calc(-1 * var(--side)); width: calc(1920px + 2 * var(--side)); padding-left: var(--side); }
 [data-shape] .full .pstate .mid { top: calc(150px + var(--above)); }
 [data-shape] .full.over .pstate .mid { top: calc(230px + var(--above)); }

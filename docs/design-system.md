@@ -25,9 +25,9 @@ and `platforms/` use the variables and never write a colour themselves.
 | Focus | `--focus`, `--on-focus`, `--on-focus-2`, `--on-focus-accent` | The ring or fill of the focused item, and the text on that fill: main, second line, value. |
 | Accent | `--accent`, `--on-accent`, `--brand`, `--edit`, `--blue` | Progress, favorites and badges, the text on them, the app's name, a Home row being moved. |
 | Menu | `--menu-bg`, `--menu-focus`, `--menu-line` | The open side menu, its focused line and its edge. |
-| Over a picture | `--over`, `--over-video`, `--veil`, `--on-veil`, `--track-over`, `--live`, `--live-text`, `--fade`, `--fade-low`, `--fade-side` | The shade over Home's full picture, dark at the top and the foot so that every word on it can be read; badges, the buffering note, the favorite star, and a live programme's bar. |
+| Over a picture | `--over`, `--over-video`, `--veil`, `--on-veil`, `--live`, `--fade` | The shade over a whole-screen picture, the same on Home, in a list and over a channel: dark at the foot and a little at the top, so that every word on it can be read; badges, the buffering note, the favorite star, and the dot on the channel that plays. |
 | Player | `--pit`, `--pit-off`, `--pit-edge` | The backdrop while a channel starts, or is off the air. |
-| Logos | `--plate`, `--plate-lit`, `--plate-row`, `--plate-line`, `--logo-line` | What is behind a logo. The same in every theme, because logos are drawn for a light background. |
+| Logos | `--plate`, `--plate-lit`, `--on-plate`, `--plate-row`, `--plate-line`, `--logo-line` | What is behind a logo, and a name written there (`--on-plate`). The same in every theme, because logos are drawn for a light background. |
 | Fixed meaning | `--failed`, `--on-failed`, `--yellow`, `--green` | An off-air badge and the remote's yellow and green buttons. The same in every theme. `--blue` and `--live` are too. |
 | Light | `--light`, `--deep`, `--sun` | The light behind Home and the loading screen: its colour, its darker colour, and where it comes from (`--sun` is a position, so it is in `app/styles.css`). |
 | Other shapes | `--side`, `--above` | On a screen wider or taller than 16:9 (`[data-shape]`): what is left beside the page and above it. Backgrounds go on to the screen's edges with them; words and cards stay on the 1920x1080 page. |
@@ -75,7 +75,7 @@ badges, key names and captions. `0.4em` is AM/PM beside the clock.
 
 ## Corners
 
-**Border radii:** `2px` `3px` `4px` `6px` `8px` `10px` `12px` `14px` `16px` `17px` `18px` `20px` `22px` `24px` `28px` `30px`
+**Border radii:** `2px` `3px` `4px` `6px` `8px` `10px` `14px` `16px` `17px` `18px` `20px` `22px` `24px` `28px` `30px`
 `38px` `40px` `50%`
 
 Each corner counts on its own, so `0 0 24px 24px` is fine. `50%` is for circles.
@@ -129,6 +129,8 @@ box around them, and a white logo turned dark. The largest plate is 420 pixels w
 Most remotes have no pointer, so the focused item must be obvious from across the room. Use one of these:
 
 - **Ring**, for pictures and circles: `box-shadow: 0 0 0 6px var(--focus)`. In a grid, with a small `scale()`; not on Home.
+- **Size**, only in the one row of channels (`js/shelf.js`): the chosen card stands on the left, 1.2 times as large and solid, the
+  others at half strength. No ring: the picture behind stays calm. The name of what is chosen is written large above it.
 - **Fill**, for rows, buttons and settings: `background: var(--focus)`, with `--on-focus` for the text and `--on-focus-2`
   for the second line. Every text inside needs its focused colour, or it disappears in some theme.
 

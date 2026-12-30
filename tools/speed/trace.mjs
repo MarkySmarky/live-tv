@@ -73,10 +73,10 @@ async function measure(browser, extraCss) {
   await presses('ArrowRight', 1);
   await page.evaluate(() => App.ctx.openList('country', 'IL'));
   await page.waitForTimeout(500);
-  result['list: 10 down'] = await traced(cdp, () => presses('ArrowDown', 10));
-  result['list: Down held, 40 rows'] = await traced(cdp, async () => {
-    for (let i = 0; i < 40; i++) { await page.keyboard.down('ArrowDown'); await page.waitForTimeout(30); }
-    await page.keyboard.up('ArrowDown');
+  result['list: 10 to the right'] = await traced(cdp, () => presses('ArrowRight', 10));
+  result['list: Right held, 40 channels'] = await traced(cdp, async () => {
+    for (let i = 0; i < 40; i++) { await page.keyboard.down('ArrowRight'); await page.waitForTimeout(30); }
+    await page.keyboard.up('ArrowRight');
     await page.waitForTimeout(250);
   });
   await page.evaluate(() => App.ctx.play(App.ctx.catalog.listFor('country', 'IL'), 20));

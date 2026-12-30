@@ -26,14 +26,6 @@ test('nowNext: the show on air and the one after it', () => {
   assert.equal(Epg.nowNext('junk', 0), null);
 });
 
-test('picture: the programme artwork at the asked size, over https; none is null', () => {
-  const p = { images: { '16x9': [{ templateUrl: '//cdn.x/a.jpg?q=65&dsth={height:177}&dstw={width:315}' }] } };
-  assert.equal(Epg.picture(p, 360, 202), 'https://cdn.x/a.jpg?q=65&dsth=202&dstw=360');
-  for (const none of [{}, { images: {} }, { images: { '16x9': [] } }, { images: { '16x9': [{ templateUrl: 'javascript:x' }] } }]) {
-    assert.equal(Epg.picture(none, 360, 202), null);
-  }
-});
-
 // The guide site, answering from lists by its own live id; a missing one fails.
 const guideApp = (lists) => {
   const App = loadApp(['epg.js'], { globals: { setTimeout } }), E = App.Epg, asked = [];
