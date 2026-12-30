@@ -11,6 +11,7 @@ updating needs something from you, **minor** for something new, **patch** for fi
   home no longer plays.
 - Installing asks once whether the TV is at home or shared, such as in an office, and says at the end what to close on the TV:
   `npm run tv -- install` takes `--place home` or `--place shared`, and `--tv` takes only an IP address.
+- A guide for [offices and other shared places](docs/offices.md): which TV, rules for the network and for coding agents.
 - `npm run serve` answers only the computer it runs on.
 
 **On the TV**
