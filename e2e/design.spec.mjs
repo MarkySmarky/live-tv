@@ -136,7 +136,7 @@ const STATES = [
   { name: 'Toast', go: toast('Added Kan 11 to Favorites'), ready: '#toast.show' },
 
   { name: 'Player, tuning', start: USED, stream: { type: 'tuning' }, go: watch('kan.il'), ready: '.state.tuning' },
-  { name: 'Player, bar while tuning', go: keys('ArrowUp'), ready: '.strip.opening .run' },
+  { name: 'Player, bar while tuning', go: keys('ArrowUp'), ready: '.strip.opening .title' },
   { name: 'Player, tuning without a logo', start: USED, stream: { type: 'tuning', source: 2 }, go: watch('i24.il'), ready: '.state.tuning' },
   { name: 'Player, off-air', start: USED, stream: { type: 'offair', reason: 'geo' }, go: watch('geo.de'), ready: '.obtn.focused' },
   { name: 'Player, off-air, next button', go: keys('ArrowRight') },

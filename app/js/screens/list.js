@@ -324,9 +324,11 @@
   W.wide = true;
   W.still = function () { return this.ctx.store.choice('preview') === 'off'; };
 
+  // The copies of the name that light up while the channel loads (.run in styles.css).
   W.showInfo = function (ch) {
     GuidePanel.prototype.showInfo.call(this, ch);
-    this.info.querySelector('.title span').appendChild(UI.el('div', 'run')).appendChild(UI.el('div')).setAttribute('data-name', ch.n);
+    var name = this.info.querySelector('.title span');
+    for (var i = 0; i < 5; i++) name.appendChild(UI.el('div', 'run')).setAttribute('data-name', ch.n);
   };
 
   // Until the picture comes, only light runs through the channel's name: no box, no words.

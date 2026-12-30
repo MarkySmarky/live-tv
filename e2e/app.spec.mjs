@@ -958,7 +958,7 @@ test('CH+/CH- in full screen: the strip stays up and light runs through the name
   const strip = page.locator('.player .strip');
   await expect(strip).toBeVisible();
   await expect(strip.locator('.stile.current .initials')).toHaveText('Gone TV');
-  await expect(strip.locator('.run')).toHaveCSS('visibility', 'visible');           // light runs through its name, as on Home
+  await expect(strip).toHaveClass(/opening/);                                     // light runs through its name, as on Home
   await expect(page.locator('.player .state .center')).toHaveCount(0);
   await expect(strip.locator('.full-info .title > span').first()).toHaveText('Gone TV');
   await press(page, 'PageUp');                              // CH+ keeps switching while the list is up

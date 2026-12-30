@@ -292,32 +292,33 @@ test('it is plain that there are more rows: the next one peeks in, fainter, and 
 test('while a channel connects, light runs through its name, and there is no box or word on the empty screen', async ({ page }) => {
   await open(page);
   await expect(state(page)).toHaveClass(/playing/);
-  const light = page.locator('.full-info .run'), title = page.locator('.full-info .title > span').first();
-  const colour = () => title.evaluate((e) => getComputedStyle(e).color), bright = await colour();
-  await expect(light).toHaveCSS('visibility', 'hidden');
+  const light = page.locator('.full-info .run').first(), title = page.locator('.full-info .title > span').first();
+  await expect(light).toBeHidden();
   await expect(page.locator('.full .curtain')).toHaveCSS('opacity', '0');
   await page.evaluate(() => { App.ctx.tuner.tune = (channel, answer) => { window.__answer = (type) => answer({ type, channel, source: 1, total: 1 }); window.__answer('tuning'); }; });
   await press(page, 'ArrowUp', 'ArrowRight');
   await expect(state(page)).toHaveClass(/tuning/);
-  await expect(light).toHaveCSS('visibility', 'visible');
-  await expect(light).toHaveCSS('animation-name', 'run');
-  expect(await colour()).not.toBe(bright);
-  // The bright copy stays exactly on the name while its window moves.
-  const off = await page.evaluate(() => new Promise((done) => {
-    const at = [], name = document.querySelector('.full-info .title span'), copy = document.querySelector('.run div');
-    requestAnimationFrame(function next() {
-      at.push(Math.abs(copy.getBoundingClientRect().left - name.getBoundingClientRect().left) + Math.abs(copy.getBoundingClientRect().width - name.getBoundingClientRect().width));
-      if (at.length < 20) requestAnimationFrame(next); else done(Math.max(...at));
-    });
-  }));
-  expect(off).toBeLessThan(1.5);
-  const font = (e) => { const c = getComputedStyle(e); return [c.fontSize, c.fontWeight, c.fontStyle, c.letterSpacing].join(); };
-  expect(await page.locator('.run div').evaluate(font)).toBe(await title.evaluate(font));
+  // On a real TV a copy that moved, cut slantwise, took 10 of 54 frames a second: only the opacity of five still pieces changes.
+  const pieces = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').map((a) => Object.keys(a.effect.getKeyframes()[0]).filter((k) => !/offset|easing|composite/i.test(k)).join()));
+  expect(pieces).toEqual(Array(5).fill('opacity'));
+  // Together they are the name: the same letters in the same places, each piece where the last one ends.
+  const [name, cut] = await title.evaluate((e) => {
+    const look = (c) => [c.fontSize, c.fontWeight, c.fontStyle, c.letterSpacing].join(), r = e.getBoundingClientRect();
+    return [{ width: r.width, look: look(getComputedStyle(e)) }, Array.from(e.querySelectorAll('.run')).map((x) => {
+      const at = x.getBoundingClientRect(), c = getComputedStyle(x, '::before');
+      return { left: at.left - r.left, width: at.width, text: at.left - r.left + parseFloat(c.left), look: look(c) };
+    })];
+  });
+  cut.forEach((c, i) => {
+    expect(Math.abs(c.left - name.width * i / 5)).toBeLessThan(1);
+    expect(Math.abs(c.width - name.width / 5)).toBeLessThan(1);
+    expect(Math.abs(c.text)).toBeLessThan(1);
+    expect(c.look).toBe(name.look);
+  });
   expect(await state(page).innerHTML()).toBe('');
   await expect(page.locator('.full .curtain')).toHaveCSS('opacity', '1');
   await page.evaluate(() => window.__answer('playing'));
-  await expect(light).toHaveCSS('visibility', 'hidden');
-  expect(await colour()).toBe(bright);
+  await expect(light).toBeHidden();
 });
 
 test('green turns the sound of Home on and off, without a new start, and Settings knows', async ({ page }) => {
