@@ -134,7 +134,7 @@
     who.appendChild(UI.el('div', 'sub', category));
     info.appendChild(who);
     var turn = this.infoTurn = (this.infoTurn || 0) + 1, self = this;
-    if (!guided) return;
+    if (!guided || this.strip) return;                       // the channel bar has its programmes as cards
     function show(p) {
       var s = UI.el('div', 'show', p.title);
       s.setAttribute('dir', 'auto');                         // Hebrew and Arabic titles read right to left
@@ -158,6 +158,7 @@
       });
       box.appendChild(later);
       info.appendChild(box);
+      if (self.arrange) self.arrange(info);                  // Home: the show is the headline
     });
   };
 

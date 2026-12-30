@@ -137,12 +137,61 @@ test('what is on now and next shows with the name', async ({ page }) => {
   await press(page, 'ArrowRight');
   const info = page.locator('.full-info');
   await expect(info.locator('.now .show')).toHaveText('Now Show');
-  await expect(info.locator('.times')).toHaveText(/^\d\d:\d\d – \d\d:\d\d$/);
+  await expect(info.locator('.times')).toHaveText(/^\d\d:\d\d\d\d:\d\d$/);
   await expect(info.locator('.next .show').first()).toHaveText('Next Show');
   const [text, rows] = [await info.locator('.onnow').boundingBox(), await page.locator('.full .rows').boundingBox()];
   expect(text.y + text.height).toBeLessThanOrEqual(rows.y);
   await page.evaluate(() => { App.ctx.store.setChoice('homeShow', 'off'); App.ctx.openCountries(); App.ctx.back(); });
   await expect(info.locator('.onnow')).toBeHidden();
+});
+
+test('the show is the headline with the channel small above it; without a guide the name is, in the same place', async ({ page }) => {
+  await open(page, { recent: ['tv.br', 'i24.il', 'gone.il'], favorites: ['kan.il', 'f24.fr', 'erste.de'] });
+  await page.evaluate(() => {
+    const at = (m) => new Date(Date.now() + m * 60000).toISOString();
+    App.Epg.ids['f24.fr'] = 1;
+    App.Epg.lookup = (id, cb) => cb(id === 'f24.fr' ? App.Epg.nowNext([{ title: 'Now Show '.repeat(9), since: at(-30), till: at(30) }, { title: 'Next Show '.repeat(20), since: at(30), till: at(60) }], Date.now()) : null);
+  });
+  const el = (sel) => page.locator('.full:visible ' + sel).first(), size = (sel) => el(sel).evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  const middle = async (sel) => { const b = await el(sel).boundingBox(); return b.y + b.height / 2; };
+  while (!(await page.locator('.row.favorites .focused').count())) await press(page, 'ArrowUp');
+  for (const how of ['medium', 'small', 'large']) {
+    await page.evaluate((h) => { App.ctx.store.setChoice('homeName', h); App.ctx.openCountries(); App.ctx.back(); }, how);
+    while (!(await page.locator('.row.favorites .tile:first-child.focused').count())) await press(page, 'ArrowLeft');
+    await expect(name(page)).toHaveText('Kan 11');
+    const plain = await middle('.full-info .title'), large = await size('.full-info .title');
+    await press(page, 'ArrowRight');
+    await expect(el('.full-info .now .show')).toHaveText(/^Now Show/);
+    expect(await size('.full-info .now .show')).toBe(large);
+    expect(await size('.full-info .title')).toBeLessThan(large);
+    expect(Math.abs(await middle('.full-info .now .show') - plain)).toBeLessThanOrEqual(1);
+    expect(await middle('.full-info .title')).toBeLessThan(plain);
+    const [bar, times] = [await el('.full-info .prog').boundingBox(), await el('.full-info .times').boundingBox()];
+    expect(bar.x > times.x && bar.x + bar.width < times.x + times.width).toBe(true);   // between the two hours
+    expect(Math.abs(await middle('.full-info .next') - await middle('.full-info .times'))).toBeLessThanOrEqual(1);
+    for (const sel of ['.now .show', '.next']) { const b = await el('.full-info ' + sel).boundingBox(); expect(b.x + b.width).toBeLessThanOrEqual(1830); }   // long titles are cut
+  }
+  const pitch = (row) => page.locator(`.full .row.${row} .tile.card`).evaluateAll((t) => t[1].offsetLeft - t[0].offsetLeft);
+  expect(await pitch('recent')).toBe(await pitch('favorites'));
+});
+
+test('a row moves by whole cards, so that one always stands on the edge', async ({ page }) => {
+  await open(page, { recent: [], favorites: ['kan.il', 'f24.fr', 'erste.de', 'tv.br', 'i24.il'] });
+  await page.evaluate(() => {
+    const item = (i) => ({ make: () => { const t = App.UI.el('div', 'tile card', String(i)); return t; } });
+    const rows = window.__rows = new App.UI.Rows([{ cls: 'channels', items: Array.from({ length: 14 }, (_, i) => item(i)) }]);
+    document.querySelector('.screen.home').appendChild(rows.el);
+  });
+  for (let c = 0; c < 14; c++) {
+    const [left, right, wide] = await page.evaluate((c) => {
+      window.__rows.focus({ r: 0, c });
+      const track = window.__rows.tracks[0], x = -new DOMMatrix(track.style.transform).e, t = track.children;
+      return [[...t].some((k) => k.offsetLeft - t[0].offsetLeft === x), t[c].offsetLeft - t[0].offsetLeft + t[c].offsetWidth - x, t[c].offsetLeft - t[0].offsetLeft - x];
+    }, c);
+    expect(left).toBe(true);
+    expect(wide).toBeGreaterThanOrEqual(0);                  // the focused card is in view
+    expect(right).toBeLessThanOrEqual(1740);
+  }
 });
 
 test('while a station plays there is no picture: Home says which one, and red stops it', async ({ page }) => {

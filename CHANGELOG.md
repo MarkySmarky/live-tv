@@ -20,8 +20,9 @@ updating needs something from you, **minor** for something new, **patch** for fi
   picture moving or still, its sound, the size of the name, the programme, the radio player, the menu always shown, or the
   Home with rows as before. A TV that gets slow with the picture moving gets a still one by itself.
   While a channel loads, light runs through its name.
-- The channel list over a full-screen channel looks like Home: its cards, with the name and what is on in one line above them, and
-  most of the picture free. Up shows the programmes before and after.
+- On Home the show that is on is the headline, with the channel above it and what is next below. Rows move by whole cards.
+- The channel list over a full-screen channel looks like Home: its cards, with the name above them. The programmes before and
+  after show as picture cards by themselves, and the picture stays visible behind.
 - The channels of a country or a category, and Favorites, stand over the whole screen too: the channel you're on plays behind
   them, each has its logo and what is on now, and the name and the programme are low on the right.
 - Every shape of screen: on one wider or taller than a TV (a car's, a projector), Home's picture fills it, the app stands in the

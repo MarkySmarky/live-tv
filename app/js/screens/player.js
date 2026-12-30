@@ -4,7 +4,8 @@
   'use strict';
   var UI = App.UI;
   var REST = 80;    // the focus rests this long before the name follows, as on Home: drawing it for every channel passed is slow
-  var STEP = 290, SHOWN = 1740;   // a card with its gap, and the row's width (.slist, .stile)
+  var CARDS = 250;  // and this long before its programmes do: five pictures
+  var STEP = 290;   // a card with its gap (.stile); the row shows six
   var ZAP_MS = 300; // CH+/CH- pressed again within this: skip along, tune where it stops
 
   function Player(ctx, list, index, onReturn, home) {
@@ -157,9 +158,9 @@
     if (hidden) { this.endZap(); this.ctx.tuner.stop(); } else this.start();
   };
 
-  // The channel bar: Home's row over the picture, in list order, with the focused channel's name and what is on in a line
-  // above it (Home draws them: full.js). Left/Right look along it while the channel keeps playing, OK switches, CH+/CH- switch at
-  // once, Up shows the programmes before and after. Back or a quiet moment hides it. The time stands on its top right.
+  // The channel bar: Home's row over the picture, in list order, with the focused channel's name and its programmes as
+  // picture cards above it (Home draws the name: full.js). Left/Right look along it while the channel keeps playing, OK
+  // switches, CH+/CH- switch at once. Back or a quiet moment hides it. The time stands on its top right.
   Player.prototype.openStrip = function () {
     var el = UI.el('div', 'strip full');
     this.strip = { el: el, at: this.index, tiles: {} };   // tiles: list position -> element
@@ -191,7 +192,8 @@
     UI.time(st.clock, new Date(), this.ctx.store.setting('h12'));
     // The row moves as on Home. Only the tiles in view and one on each side exist; those still in view are kept: making
     // them again reloads their logos, which froze the TV on every press.
-    var x = Math.max(0, Math.min(st.at * STEP - 140, n * STEP - 30 - SHOWN)), from = Math.max(0, Math.floor(x / STEP) - 1), to = Math.min(n - 1, from + 8);
+    var x = Math.max(0, Math.min(st.at - 1, n - 6)) * STEP,   // whole cards: one always stands on the edge
+      from = Math.max(0, Math.floor(x / STEP) - 1), to = Math.min(n - 1, from + 8);
     for (i in st.tiles) if (i >= from && i <= to) kept = true;
     if (!kept) {                               // just opened, or round the list's end: nothing to slide
       if (st.list) st.el.removeChild(st.list);
@@ -224,15 +226,19 @@
     t.classList.toggle('current', i === this.index);
   };
 
-  // The focused channel's name and what is on.
+  // The focused channel's name, and its programmes once the focus rests.
   Player.prototype.drawName = function () {
     var st = this.strip, ch = this.list[st.at], opening = !st.named, self = this;
     if (st.named === ch.id) return;
     st.named = ch.id;
     st.cards.innerHTML = '';                   // empty hides the programmes
+    st.el.classList.toggle('guided', !!App.Epg.ids[ch.id]);
     clearTimeout(this.nameTimer);
+    clearTimeout(this.cardsTimer);
     function draw() { App.Screens.Full.prototype.showInfo.call(self, ch); }
-    if (opening) draw(); else this.nameTimer = setTimeout(draw, REST);
+    if (opening) { draw(); this.drawCards(); return; }
+    this.nameTimer = setTimeout(draw, REST);
+    this.cardsTimer = setTimeout(function () { self.drawCards(); }, CARDS);
   };
 
   // The show on now in the middle, two before and two after it.
@@ -276,6 +282,7 @@
     if (!this.strip) return;
     clearTimeout(this.stripTimer);
     clearTimeout(this.nameTimer);
+    clearTimeout(this.cardsTimer);
     this.el.removeChild(this.strip.el);
     this.strip = null;
     this.render();       // still tuning: the full-screen loader takes over
@@ -285,12 +292,7 @@
   Player.prototype.stripAction = function (a) {
     if (a === 'left' || a === 'right') { this.moveStrip(a === 'left' ? -1 : 1); return true; }
     if (a === 'chup' || a === 'chdown') { this.zapKey(a); return true; }
-    if (a === 'up' || a === 'down') {
-      this.strip.cards.innerHTML = '';
-      if (a === 'up') this.drawCards();
-      this.keepStrip();
-      return true;
-    }
+    if (a === 'up' || a === 'down') { this.keepStrip(); return true; }
     var at = this.strip.at;
     this.closeStrip();
     if (a === 'ok') { this.goTo(at); return true; }
@@ -335,6 +337,7 @@
   Player.prototype.destroy = function () {
     clearTimeout(this.stripTimer);
     clearTimeout(this.nameTimer);
+    clearTimeout(this.cardsTimer);
     clearTimeout(this.typeTimer);
     this.endZap();
     if (this.onReturn) this.onReturn(this.index); // the guide list takes the stream back
