@@ -25,6 +25,26 @@ presses the same buttons: Home, the menu, countries, a long list, the radio dial
 are silent; an app set to open on the last channel can be heard while it starts. It takes about 3 minutes for each version. The
 numbers are printed side by side and saved in `~/.livetv/lg/speed/`. Favorites, settings and the presses' history are put back.
 
+### Trying ideas on the TV
+
+```sh
+npm run tv -- speed lg --tv <ip> --try ideas.json --part list
+```
+
+Installs one build and presses the same buttons again for each idea, without a build in between. The first row is the app as it
+is. It also prints what the TV's browser worked on in each round (decoding pictures, drawing, scripts).
+
+```json
+[{ "name": "no logos", "css": ".tile img { display: none }" },
+ { "name": "still", "js": "App.ctx.store.setChoice('homePicture', 'still')" }]
+```
+
+- `--part` is one of `home`, `live` (Home, waiting for a picture before each press), `menu`, `countries`, `list`, `dial`, `player`.
+- `--baseline <ref>` tries the ideas on that version instead of this folder.
+- An idea may change a setting: what the person saved is put back after each. A screen that is already open doesn't notice a
+  changed setting by itself.
+- `--anyway` starts even when Live TV is closed. Only when the person said that the TV is free.
+
 At the end the app **built from this folder**, without the readout, is on the TV. It refuses to start while Live TV plays a
 channel or a station, but can't see that somebody watches something else on the TV: ask first.
 
