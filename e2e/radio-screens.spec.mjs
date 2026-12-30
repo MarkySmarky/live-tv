@@ -30,7 +30,8 @@ async function open(page, saved) {
   return asked;
 }
 const toRadio = async (page) => {
-  await page.evaluate(() => App.ctx.goSection('radio'));
+  // played() counts from here: on a slow computer Home's own picture has started by now.
+  await page.evaluate(() => { App.ctx.goSection('radio'); window.__played = []; });
   await expect(title(page)).toHaveText('Radio');
 };
 const toStations = async (page) => {
