@@ -13,6 +13,7 @@ const row = (page, name) => page.locator('.screen:visible .row', { has: page.loc
 const names = (page, name) => row(page, name).locator('.tile .name');
 const now = (page) => page.locator('.dial .dname > span:first-child');   // the station under the needle
 const played = (page) => page.evaluate(() => window.__played.slice());
+const stationsPlayed = async (page) => (await played(page)).filter((u) => /\/[A-Z]/.test(u));   // without the channel that Home plays; only stations have a capital
 const right = (n) => Array(n).fill('ArrowRight');
 const hearing = async (page, name) => {
   await expect(page.locator('.dial')).toHaveClass(/onair/);
@@ -114,11 +115,11 @@ test('a country is a dial: Left and Right tune, CH+ and CH- jump, and the scale 
 test('the dial plays the station under the needle; fast turning plays only the last one', async ({ page }) => {
   await open(page);
   await toStations(page);
-  await expect.poll(async () => (await played(page)).length).toBe(1);
+  await expect.poll(async () => (await stationsPlayed(page)).length).toBe(1);
   await press(page, ...right(4));
-  await expect.poll(async () => (await played(page)).length).toBe(2);
+  await expect.poll(async () => (await stationsPlayed(page)).length).toBe(2);
   await page.waitForTimeout(600);
-  expect((await played(page)).length).toBe(2);
+  expect((await stationsPlayed(page)).length).toBe(2);
   await press(page, 'Enter');
   await hearing(page, 'He');
   await press(page, 'PageUp');
@@ -152,10 +153,10 @@ test('opening the dial draws it first: the stream starts a moment later', async 
   await page.evaluate(() => { App.config.openDelay = 60000; });
   await toStations(page);
   await page.waitForTimeout(600);
-  expect(await played(page)).toEqual([]);
+  expect(await stationsPlayed(page)).toEqual([]);
   await expect(page.locator('.dlogo')).toHaveCount(4);              // the sides follow the middle one
   await press(page, 'ArrowRight');                                  // turning doesn't wait that long
-  await expect.poll(async () => (await played(page)).length).toBe(1);
+  await expect.poll(async () => (await stationsPlayed(page)).length).toBe(1);
 });
 
 test('more genres than fit: the row of genres slides to the chosen one', async ({ page }) => {
@@ -321,7 +322,7 @@ test('with a silent or no preview, a station plays only on OK', async ({ page })
   await toStations(page);
   await press(page, 'ArrowRight');
   await page.waitForTimeout(600);
-  expect(await played(page)).toEqual([]);
+  expect(await stationsPlayed(page)).toEqual([]);
   await press(page, 'Enter');
   await hearing(page, 'Bet');
   expect(await page.evaluate(() => document.getElementById('video').muted)).toBe(false);
