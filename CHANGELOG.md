@@ -13,6 +13,8 @@ updating needs something from you, **minor** for something new, **patch** for fi
   `npm run tv -- install` takes `--place home` or `--place shared`, and `--tv` takes only an IP address.
 - A guide for [offices and other shared places](docs/offices.md): which TV, rules for the network and for coding agents.
 - `npm run serve` answers only the computer it runs on.
+- The Samsung network remote sends its saved permission only to the TV that gave it, not to another device that got the TV's
+  address. After this update the TV asks to allow "Live TV" once more.
 
 **On the TV**
 - A new Home, like TV: the channel you're on plays across the whole screen, silent, with its name and programme, your

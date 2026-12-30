@@ -2,11 +2,14 @@
 // fixtures/api-v2.json is shaped like what a real 2018 Samsung answered on :8001/api/v2/ (model, ids blanked).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import tls from 'node:tls';
 import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { detect, checks, install, remote } from './installer.mjs';
 import { IMAGE } from './container.mjs';
+import { connect as wsConnect } from './remote-ws.mjs';
 
 const TV = '192.0.2.10', ME = '192.0.2.70';
 const api = (over = {}) => {
@@ -82,7 +85,7 @@ test('checks: Developer Mode off → the person turns it on, with this computer\
   assert.equal(f.id, 'developer-mode');
   assert.equal(f.who, 'human');
   assert.match(f.fix, /1 2 3 4 5/);
-  assert.match(f.fix, new RegExp(ME.replace(/\./g, '\\.')));
+  assert.ok(f.fix.includes(ME));
   assert.match(f.fix, /npm run tv -- remote samsung/);
 });
 
@@ -156,6 +159,62 @@ test('remote: presses keys and keeps the TV\'s token, privately', async () => {
   assert.equal(readFileSync(tok, 'utf8').trim(), '12345678');
   assert.equal(statSync(tok).mode & 0o777, 0o600);
   assert.ok(!JSON.stringify(w.logs).includes('12345678'));
+});
+
+// The TV's certificate is signed by nobody a computer knows, so the token goes only to the certificate it came from.
+test('remote: the token goes only to the TV that gave it, never to another device at its address', async () => {
+  const w = world(), paths = [];
+  let certificate = 'TV', token = '12345678';
+  w.ctx.opts.gap = 0;
+  w.ctx.net.samsungRemote = async ({ path }) => {
+    paths.push(path(certificate));
+    return { certificate, next: async () => ({ event: 'ms.channel.connect', data: { token } }), send: () => {}, close: () => {} };
+  };
+  await remote(w.ctx, ['KEY_1']);
+  await remote(w.ctx, ['KEY_1']);
+  assert.doesNotMatch(paths[0], /token/, 'nothing saved yet');
+  assert.match(paths[1], /&token=12345678$/, 'the same TV gets its token');
+  certificate = 'another'; token = '87654321';
+  await remote(w.ctx, ['KEY_1']);
+  assert.doesNotMatch(paths[2], /token/, 'another device does not');
+  await remote(w.ctx, ['KEY_1']);
+  assert.match(paths[3], /&token=87654321$/, 'and has its own once the person allowed it');
+});
+
+test('remote: a token saved before certificates were kept is not sent; the TV asks once more', async () => {
+  const w = world();
+  mkdirSync(w.ctx.stateDir, { recursive: true });
+  writeFileSync(join(w.ctx.stateDir, 'token'), '12345678\n');
+  w.ctx.opts.gap = 0;
+  w.ctx.net.samsungRemote = async ({ path }) => {
+    assert.doesNotMatch(path('TV'), /token/);
+    return { certificate: 'TV', next: async () => ({ event: 'ms.channel.connect', data: {} }), send: () => {}, close: () => {} };
+  };
+  await remote(w.ctx, ['KEY_1']);
+});
+
+test('remote: the connection knows the certificate before it sends anything', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'livetv-cert-'));
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=test',
+    '-keyout', join(dir, 'key'), '-out', join(dir, 'cert')], { stdio: 'ignore' });
+  let asked = '', shown;
+  const server = tls.createServer({ key: readFileSync(join(dir, 'key')), cert: readFileSync(join(dir, 'cert')) }, (s) => {
+    s.on('error', () => {});
+    s.once('data', (d) => {
+      asked = String(d);
+      const hello = Buffer.from('{"event":"hi"}');
+      s.write(Buffer.concat([Buffer.from('HTTP/1.1 101 Switching Protocols\r\n\r\n'), Buffer.from([0x81, hello.length]), hello]));
+    });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  try {
+    const s = await wsConnect({ host: '127.0.0.1', port: server.address().port, path: (c) => { shown = c; return '/chosen'; } });
+    assert.deepEqual(await s.next(), { event: 'hi' });
+    s.close();
+    assert.match(shown, /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/, 'a SHA-256 fingerprint');
+    assert.equal(s.certificate, shown);
+    assert.match(asked, /^GET \/chosen HTTP/);
+  } finally { server.close(); }
 });
 
 test('remote: refuses names that are not remote keys', async () => {
