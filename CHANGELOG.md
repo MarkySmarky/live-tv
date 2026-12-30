@@ -6,6 +6,13 @@ updating needs something from you, **minor** for something new, **patch** for fi
 
 ## Unreleased
 
+**Safer on shared networks**
+- The app only contacts addresses on the internet, never ones on the network the TV is on. A channel from a server in your own
+  home no longer plays.
+- Installing asks once whether the TV is at home or shared, such as in an office, and says at the end what to close on the TV:
+  `npm run tv -- install` takes `--place home` or `--place shared`, and `--tv` takes only an IP address.
+- `npm run serve` answers only the computer it runs on.
+
 **On the TV**
 - A new top on Home: the greeting, the weather, the time and the date in one size, instead of a huge clock. Settings chooses
   the weather's town, Celsius or Fahrenheit, and only now or the next days too.

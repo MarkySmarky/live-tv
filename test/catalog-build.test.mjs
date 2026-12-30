@@ -30,21 +30,21 @@ function fixture() {
       { id: 'NoStreams.fr', name: 'No Streams', country: 'FR', categories: ['news'], is_nsfw: false, closed: null },
     ],
     streams: [
-      { channel: 'Kan11.il', url: 'http://a/kan-low.m3u8', quality: '480p', labels: [] },
-      { channel: 'Kan11.il', url: 'https://a/kan-hd.m3u8', quality: '1080p', labels: [] },
-      { channel: 'Kan11.il', url: 'https://a/kan-geo.m3u8', quality: '1080p', labels: ['Geo-blocked'] },
-      { channel: 'KidsUS.us', url: 'https://a/kids.m3u8', quality: null, labels: [] },
-      { channel: 'Adult.us', url: 'https://a/adult.m3u8', quality: '720p', labels: [] },
-      { channel: 'Gone.fr', url: 'https://a/gone.m3u8', quality: '720p', labels: [] },
-      { channel: 'Dmca.us', url: 'https://a/dmca.m3u8', quality: '720p', labels: [] },
-      { channel: 'HeaderOnly.us', url: 'https://a/h.m3u8', quality: '720p', labels: [], referrer: 'https://x' },
-      { channel: null, url: 'https://a/orphan.m3u8', quality: '720p', labels: [] },
-      { channel: 'Unknown.xx', url: 'https://a/unknown.m3u8', quality: '720p', labels: [] },
+      { channel: 'Kan11.il', url: 'http://a.tv/kan-low.m3u8', quality: '480p', labels: [] },
+      { channel: 'Kan11.il', url: 'https://a.tv/kan-hd.m3u8', quality: '1080p', labels: [] },
+      { channel: 'Kan11.il', url: 'https://a.tv/kan-geo.m3u8', quality: '1080p', labels: ['Geo-blocked'] },
+      { channel: 'KidsUS.us', url: 'https://a.tv/kids.m3u8', quality: null, labels: [] },
+      { channel: 'Adult.us', url: 'https://a.tv/adult.m3u8', quality: '720p', labels: [] },
+      { channel: 'Gone.fr', url: 'https://a.tv/gone.m3u8', quality: '720p', labels: [] },
+      { channel: 'Dmca.us', url: 'https://a.tv/dmca.m3u8', quality: '720p', labels: [] },
+      { channel: 'HeaderOnly.us', url: 'https://a.tv/h.m3u8', quality: '720p', labels: [], referrer: 'https://x' },
+      { channel: null, url: 'https://a.tv/orphan.m3u8', quality: '720p', labels: [] },
+      { channel: 'Unknown.xx', url: 'https://a.tv/unknown.m3u8', quality: '720p', labels: [] },
     ],
     logos: [
-      { channel: 'Kan11.il', feed: 'SD', in_use: true, format: 'PNG', url: 'https://l/kan-feed.png' },
-      { channel: 'Kan11.il', feed: null, in_use: true, format: 'AVIF', url: 'https://l/kan.avif' },
-      { channel: 'Kan11.il', feed: null, in_use: true, format: 'PNG', url: 'https://l/kan.png' },
+      { channel: 'Kan11.il', feed: 'SD', in_use: true, format: 'PNG', url: 'https://l.tv/kan-feed.png' },
+      { channel: 'Kan11.il', feed: null, in_use: true, format: 'AVIF', url: 'https://l.tv/kan.avif' },
+      { channel: 'Kan11.il', feed: null, in_use: true, format: 'PNG', url: 'https://l.tv/kan.png' },
     ],
     blocklist: [{ channel: 'Dmca.us', reason: 'dmca' }],
   };
@@ -75,12 +75,12 @@ test('compact channel shape with streams sorted best-first', () => {
     n: 'Kan 11',
     c: 'IL',
     k: ['news'],
-    l: 'https://l/kan.png',
+    l: 'https://l.tv/kan.png',
     o: 11, // its cable number
     s: [
-      { u: 'https://a/kan-hd.m3u8', q: '1080p' },
-      { u: 'https://a/kan-geo.m3u8', q: '1080p', g: 1 },
-      { u: 'http://a/kan-low.m3u8', q: '480p' },
+      { u: 'https://a.tv/kan-hd.m3u8', q: '1080p' },
+      { u: 'https://a.tv/kan-geo.m3u8', q: '1080p', g: 1 },
+      { u: 'http://a.tv/kan-low.m3u8', q: '480p' },
     ],
   });
 });
@@ -124,10 +124,10 @@ test('rankStream prefers clean labels, then https, then higher resolution', () =
 
 test('streams carry the iptv-org labels the app explains to viewers', () => {
   const f = fixture();
-  f.streams.push({ channel: 'KidsUS.us', url: 'https://a/kids-part.m3u8', quality: null, labels: ['Not 24/7'] });
+  f.streams.push({ channel: 'KidsUS.us', url: 'https://a.tv/kids-part.m3u8', quality: null, labels: ['Not 24/7'] });
   const { catalog } = buildCatalog(f);
   const kids = catalog.channels.find((c) => c.id === 'KidsUS.us');
-  assert.deepEqual(kids.s, [{ u: 'https://a/kids.m3u8', q: '' }, { u: 'https://a/kids-part.m3u8', q: '', n: 1 }]);
+  assert.deepEqual(kids.s, [{ u: 'https://a.tv/kids.m3u8', q: '' }, { u: 'https://a.tv/kids-part.m3u8', q: '', n: 1 }]);
 });
 
 test('Israeli channels: cable numbers first, then by type (news, sport, kids), then A-Z', () => {
@@ -137,7 +137,7 @@ test('Israeli channels: cable numbers first, then by type (news, sport, kids), t
     categories: [{ id: 'news', name: 'News' }, { id: 'sports', name: 'Sports' }, { id: 'kids', name: 'Kids' }],
     channels: [ch('Yoyo.il', 'Yoyo', ['kids']), ch('5Sport.il', '5Sport', ['sports']), ch('Keshet12.il', 'Keshet 12', ['general']),
       ch('Kan11.il', 'Kan 11', ['general']), ch('i24NEWSHebrew.il', 'i24NEWS Hebrew', ['news']), ch('Abc.il', 'Abc', [])],
-    streams: ['Yoyo.il', '5Sport.il', 'Keshet12.il', 'Kan11.il', 'i24NEWSHebrew.il', 'Abc.il'].map((c) => ({ channel: c, url: 'https://x/' + c, labels: [] })),
+    streams: ['Yoyo.il', '5Sport.il', 'Keshet12.il', 'Kan11.il', 'i24NEWSHebrew.il', 'Abc.il'].map((c) => ({ channel: c, url: 'https://x.tv/' + c, labels: [] })),
     logos: [], blocklist: [],
   };
   const { catalog } = buildCatalog(raw);

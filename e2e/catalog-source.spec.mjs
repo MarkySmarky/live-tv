@@ -4,7 +4,7 @@ import { test, expect, catalog } from './fixtures.mjs';
 // A tiny iptv-org API: one fresh channel.
 const RAW = {
   channels: [{ id: 'fresh.il', name: 'Fresh TV', country: 'IL', categories: ['news'], is_nsfw: false, closed: null }],
-  streams: [{ channel: 'fresh.il', url: 'https://s/fresh-ok.m3u8', quality: '720p', labels: [] }],
+  streams: [{ channel: 'fresh.il', url: 'https://s.tv/fresh-ok.m3u8', quality: '720p', labels: [] }],
   logos: [], countries: [{ code: 'IL', name: 'Israel', flag: '' }], categories: [{ id: 'news', name: 'News' }], blocklist: [],
 };
 async function iptvOrg(page) {
@@ -117,7 +117,7 @@ test('a remembered list from an older app version is rebuilt at launch, not show
     const r = indexedDB.open('livetv', 1);
     r.onsuccess = () => {
       const old = { updated: new Date().toISOString(), countries: [{ code: 'FR', name: 'France', flag: '', count: 1 }],
-        categories: [], channels: [{ id: 'old.fr', n: 'Old TV', c: 'FR', k: [], l: '', s: [{ u: 'https://s/x', q: '' }] }] };
+        categories: [], channels: [{ id: 'old.fr', n: 'Old TV', c: 'FR', k: [], l: '', s: [{ u: 'https://s.tv/x', q: '' }] }] };
       const t = r.result.transaction('kv', 'readwrite');
       t.objectStore('kv').put(JSON.stringify(old), 'livetv.catalog');
       t.oncomplete = () => { r.result.close(); resolve(); };

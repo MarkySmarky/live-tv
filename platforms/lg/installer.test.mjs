@@ -180,3 +180,13 @@ test('install: no --tv → the registered "tv" device', async () => {
   const list = await checks(w.ctx);
   assert.equal(failed(list), undefined, JSON.stringify(list));
 });
+
+test('detect: a device that claims to be an LG elsewhere is not followed there, and its name is only a label', async () => {
+  const asked = [], net = (loc, name) => ({
+    ssdp: async () => [{ ip: TV, headers: `HTTP/1.1 200 OK\r\nSERVER: WebOS/1.5\r\nLOCATION: ${loc}\r\n` }], tcpOpen: async () => false,
+    http: async (url) => { asked.push(url); return { status: 200, body: `webos-second-screen<friendlyName>${name}</friendlyName>` }; },
+  });
+  await detect(TV, net('http://192.0.2.99/admin', 'x'));
+  assert.deepEqual(asked, []);
+  assert.equal((await detect(TV, net(`http://${TV}:1280/`, 'TV\n`rm x`'))).name, 'TV rm x');
+});

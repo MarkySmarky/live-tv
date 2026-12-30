@@ -105,6 +105,7 @@
     // Answers already in (warmed neighbours, a recent visit) decide the first URL.
     var known = channel.s.map(function (st) { return probe && probe.known ? probe.known(st.u) : null; });
     var all = channel.s.map(function (st, i) {
+      if (!App.isPublicUrl(st.u)) return { u: st.u, kind: 'local', i: i };   // not in RANK: never tried
       var r = known[i];
       return r ? { u: st.u, kind: r.kind, target: r.target || null, holdBack: r.holdBack || null, stream: r.stream, i: i } : { u: st.u, kind: 'unprobed', i: i };
     });
@@ -114,7 +115,7 @@
     this.load(null);                                   // off-air at once if every URL is known dead
     if (!LIVE[this.state.type]) return;
     this.probeOut = true;
-    var urls = this.order.concat(all.filter(function (o) { return RANK[o.kind] === undefined; })).map(function (o) { return o.u; });
+    var urls = this.order.concat(all.filter(function (o) { return RANK[o.kind] === undefined && o.kind !== 'local'; })).map(function (o) { return o.u; });
     probe.race(urls, this.opt('probeMs'), function (r) {
       if (my === self.tuneId) self.useProbe(r, false);
     }, channel.r).then(function (r) {

@@ -18,13 +18,14 @@ your favorites.
 
 - **The app** has no account, server or tracking. It is plain JavaScript with no npm packages inside. It downloads
   the channel list, radio stations, logos and streams from other people's servers, so anything that lets one of
-  those run code in the app is a vulnerability we want to hear about.
+  those run code in the app, or reach the network the TV is on, is a vulnerability we want to hear about.
 - **On your computer**, `npm run tv` keeps signing keys and certificates in `~/.livetv/`, and the LG TV's key in
   `~/.ssh/`. They never belong in logs, output or the repo.
 - **LG's own tools** (`@webos-tools/cli`) contain packages with known vulnerabilities that only LG can update. So
   they aren't part of `npm install`: `npm run tv -- doctor lg` asks for them only when you install on an LG TV,
   and keeps them apart in `~/.livetv/lg/tools/`. To remove them, delete that folder.
   The ready-made LG package is made with them on GitHub, in a job that can't change anything in this repo.
-- **Developer Mode** lets a computer install apps on the TV. Turn it on only on a network you trust.
+- **Developer Mode** and debugging let a computer install apps on the TV. Turn them on only on a network you trust, and close what
+  the installer says at the end. An LG TV has to keep Developer Mode on: better not on an office's internal network.
 - A channel that shows something wrong isn't a vulnerability: report it to
   [iptv-org](https://github.com/iptv-org/iptv/issues).

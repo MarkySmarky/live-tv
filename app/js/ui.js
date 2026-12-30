@@ -119,7 +119,7 @@
   function plate(ch, cls, named) {
     var p = el('div', 'plate' + (cls ? ' ' + cls : '') + (ch.r ? ' sq' : ''));   // sq: station logos are square
     p.appendChild(el('div', 'initials', named ? ch.n : initials(ch.n)));
-    if (ch.l) {
+    if (App.isPublicPicture(ch.l)) {   // a list kept from before may still name a local one
       var img = new Image();
       img.className = 'logo';
       img.onload = function () { img.classList.add('loaded'); p.classList.add('has-logo'); };

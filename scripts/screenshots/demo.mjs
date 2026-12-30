@@ -54,10 +54,10 @@ export const catalog = {
   updated: '2026-01-01T00:00:00Z',
   countries: [{ code: 'DE', name: 'Germany', flag: '', count: CHANNELS.length }],
   categories: [...new Set(CHANNELS.map((c) => c[2][0]))].map((id) => ({ id, name: id[0].toUpperCase() + id.slice(1), count: CHANNELS.filter((c) => c[2][0] === id).length })),
-  channels: CHANNELS.map(([id, n, k], i) => ({ id, n, o: i + 1, c: 'DE', k, l: `https://img.demo/${id}.svg`, s: [{ u: `https://s/${id}-ok.m3u8`, q: 'HD' }] })),
+  channels: CHANNELS.map(([id, n, k], i) => ({ id, n, o: i + 1, c: 'DE', k, l: `https://img.demo/${id}.svg`, s: [{ u: `https://s.tv/${id}-ok.m3u8`, q: 'HD' }] })),
 };
 
-export const stations = STATIONS.map(([name, tags]) => ({ stationuuid: slug(name), name, tags, url_resolved: `https://s/${slug(name)}-ok.mp3`,
+export const stations = STATIONS.map(([name, tags]) => ({ stationuuid: slug(name), name, tags, url_resolved: `https://s.tv/${slug(name)}-ok.mp3`,
   homepage: '', favicon: `https://img.demo/${slug(name)}.svg`, countrycode: 'DE', codec: 'MP3', bitrate: 128, hls: 0, lastcheckok: 1 }));
 
 // What plays: pictures rendered with blender/programmes.py, and what a channel lays over its picture.

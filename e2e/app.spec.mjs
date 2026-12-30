@@ -47,11 +47,11 @@ test('browse a country, watch, zap with CH+/CH-, and return with Back', async ({
 
 test('OK from a guide goes full screen without a second tune-in', async ({ page }) => {
   await press(page, 'Enter');                               // Israel: Kan 11 previews
-  await expect.poll(() => played(page), { timeout: 3000 }).toEqual(['https://s/kan-ok.m3u8']);
+  await expect.poll(() => played(page), { timeout: 3000 }).toEqual(['https://s.tv/kan-ok.m3u8']);
   await page.waitForTimeout(200);
   await press(page, 'Enter');
   await watching(page, 'Kan 11');
-  expect(await played(page)).toEqual(['https://s/kan-ok.m3u8']);
+  expect(await played(page)).toEqual(['https://s.tv/kan-ok.m3u8']);
 });
 
 test('Back after zapping lands on the channel you ended on', async ({ page }) => {
@@ -74,8 +74,8 @@ test('a dead first source starts at once and is dropped as soon as the check ans
   await press(page, 'Enter', 'ArrowDown', 'Enter');         // Israel -> i24 News
   await watching(page, 'i24 News', { timeout: 3000 });
   await expect(playerState(page)).toHaveClass(/playing/);
-  expect(await played(page)).toEqual(['https://s/i24-silent-dead.m3u8', 'https://s/i24-ok.m3u8']);
-  expect(page.probed).toContain('https://s/i24-silent-dead.m3u8');
+  expect(await played(page)).toEqual(['https://s.tv/i24-silent-dead.m3u8', 'https://s.tv/i24-ok.m3u8']);
+  expect(page.probed).toContain('https://s.tv/i24-silent-dead.m3u8');
 });
 
 test('a channel refused in this country says so', async ({ page }) => {
@@ -88,8 +88,8 @@ test('a channel refused in this country says so', async ({ page }) => {
 
 test('resting on a channel in a guide checks its neighbours too', async ({ page }) => {
   await press(page, 'Enter');                               // Israel: Kan 11 focused
-  await expect.poll(() => page.probed).toContain('https://s/i24-ok.m3u8');
-  expect(await played(page)).not.toContain('https://s/i24-ok.m3u8');
+  await expect.poll(() => page.probed).toContain('https://s.tv/i24-ok.m3u8');
+  expect(await played(page)).not.toContain('https://s.tv/i24-ok.m3u8');
 });
 
 test('off-air screen waits for a button', async ({ page }) => {
@@ -134,7 +134,7 @@ test('going to the background stops and resumes', async ({ page }) => {
   await expect(page.locator('#video')).not.toHaveAttribute('src', /.+/);
   const n = (await played(page)).length;
   await setHidden(false);
-  await expect.poll(async () => (await played(page)).slice(n)).toEqual(['https://s/kan-ok.m3u8']);
+  await expect.poll(async () => (await played(page)).slice(n)).toEqual(['https://s.tv/kan-ok.m3u8']);
   await watching(page, 'Kan 11');
 });
 
@@ -395,7 +395,7 @@ test('preview starts only after focus rests (a quarter second)', async ({ page }
   // While waiting, the same small card the tuning loader uses: no full-box logo that then shrinks.
   await expect(page.locator('.preview .pstate.idle .plate.mini')).toHaveCount(1);
   await page.waitForTimeout(600);
-  expect(await page.evaluate(() => window.__played)).toEqual(['https://s/f24-stall.m3u8']);
+  expect(await page.evaluate(() => window.__played)).toEqual(['https://s.tv/f24-stall.m3u8']);
   await expect(page.locator('.preview-info .title > span').first()).toHaveText('Stall TV');
 });
 
@@ -457,7 +457,7 @@ test('OK while watching shows the channel bar along the bottom', async ({ page }
   expect(Math.abs(await mid() - 960)).toBeLessThan(3);
   const foc = await strip.locator('.stile.focused').boundingBox(), cur = await strip.locator('.stile.current').boundingBox();
   expect(foc.x).toBeGreaterThan(cur.x);
-  expect(await played(page)).toEqual(['https://s/kan-ok.m3u8']);
+  expect(await played(page)).toEqual(['https://s.tv/kan-ok.m3u8']);
   await press(page, 'Enter');                               // switch to it
   await expect(strip).toBeHidden();
   await watching(page, 'i24 News');
@@ -924,7 +924,7 @@ test('Down while watching opens the channel bar without leaving the channel', as
   await expect(strip.locator('.stile.focused .sname')).toHaveText('Kan 11');
   await press(page, 'ArrowRight', 'ArrowRight', 'ArrowLeft'); // browsing, still on Kan 11
   await expect(strip.locator('.stile.focused .sname')).toHaveText('i24 News');
-  expect(await played(page)).toEqual(['https://s/kan-ok.m3u8']);
+  expect(await played(page)).toEqual(['https://s.tv/kan-ok.m3u8']);
   await expect(playerState(page)).toHaveClass(/playing/);
   await press(page, 'Enter');
   await watching(page, 'i24 News');
@@ -1111,7 +1111,7 @@ const muted = (page) => page.evaluate(() => document.getElementById('video').mut
 test('Silent preview: the list is muted, full screen is not', async ({ page }) => {
   await choose(page, 'Preview in channel lists', 'Silent');
   await press(page, 'Enter');                              // Israel: Kan 11 previews
-  await expect.poll(() => played(page)).toEqual(['https://s/kan-ok.m3u8']);
+  await expect.poll(() => played(page)).toEqual(['https://s.tv/kan-ok.m3u8']);
   expect(await muted(page)).toBe(true);
   await press(page, 'Enter');
   await watching(page, 'Kan 11');
@@ -1352,7 +1352,7 @@ async function watchLongList(page, n, at) {
   await page.route('https://logos.test/**', (r) => r.fulfill({ path: 'app/icon.png' }));
   await page.evaluate(([count, start]) => {
     const list = [];
-    for (let i = 0; i < count; i++) list.push({ id: 't' + i, n: 'Test ' + i, c: 'IL', k: [], l: 'https://logos.test/' + i + '.png', s: [{ u: 'https://s/t' + i + '-ok.m3u8', q: '' }] });
+    for (let i = 0; i < count; i++) list.push({ id: 't' + i, n: 'Test ' + i, c: 'IL', k: [], l: 'https://logos.test/' + i + '.png', s: [{ u: 'https://s.tv/t' + i + '-ok.m3u8', q: '' }] });
     App.ctx.play(list, start, null, 'Test list');
   }, [n, at]);
   await expect(playerState(page)).toHaveClass(/playing/);
@@ -1393,7 +1393,7 @@ const quickly = (page, key, times, repeat) => page.evaluate(([code, n, held]) =>
   }
 }, [key, times, !!repeat]);
 const CH_UP = 33, CH_DOWN = 34;
-const url = (i) => 'https://s/t' + i + '-ok.m3u8';
+const url = (i) => 'https://s.tv/t' + i + '-ok.m3u8';
 
 test('fast CH+ tunes the first and the last channel only', async ({ page }) => {
   await watchLongList(page, 20, 10);
@@ -1508,7 +1508,7 @@ test('programme cards wait until the focus rests; opening the bar shows them at 
     window.__asked = [];
     App.Epg.lookup = (id, cb) => { window.__asked.push(id); cb(null); };
     App.ctx.play(['Kan11.il', 'Keshet12.il', 'Channel13.il', 'Now14.il'].map((id) => (
-      { id, n: id, c: 'IL', k: [], l: '', s: [{ u: 'https://s/' + id + '-ok.m3u8', q: '' }] })), 0, null, 'Test list');
+      { id, n: id, c: 'IL', k: [], l: '', s: [{ u: 'https://s.tv/' + id + '-ok.m3u8', q: '' }] })), 0, null, 'Test list');
   });
   await expect(playerState(page)).toHaveClass(/playing/);
   await quickly(page, 39, 1);

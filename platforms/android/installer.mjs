@@ -4,6 +4,7 @@
 import { copyFileSync, existsSync, mkdirSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
+import { plain } from '../../scripts/plain.mjs';
 import { appVersion } from '../../scripts/release-notes.mjs';
 import { IMAGE, SCRIPT } from './container.mjs';
 
@@ -29,10 +30,17 @@ export async function detect(ip, net) {
   if (!adb && !cast) return null;
   return {
     brand: 'android', ip,
-    model: (cast && cast.device_info && cast.device_info.model_name) || '', name: (cast && cast.name) || '',
+    model: plain(cast && cast.device_info && cast.device_info.model_name), name: plain(cast && cast.name),
     notes: { adbPort: adb },
   };
 }
+
+export const safety = {
+  shared: 'Installing needs network debugging, which gives a computer the TV approved full control of it. It has to be turned off again ' +
+    'right after every install.',
+  after: 'On the TV, open Developer options and turn off Network debugging (Fire TV: ADB debugging; newer Google TV: Wireless debugging). ' +
+    'Live TV and its favorites stay. Turn it on again only for the next update.',
+};
 
 export async function checks(ctx) {
   const { run, net, tv } = ctx;

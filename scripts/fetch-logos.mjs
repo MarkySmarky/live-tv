@@ -10,16 +10,21 @@ import sharp from 'sharp';
 // Same rule as UI.logoSrc in app/js/ui.js (tested to agree).
 export const logoFile = (id) => String(id).replace(/[^\w.-]/g, '_') + '.webp';
 
+// Only imgur itself, encrypted: the list can name any address, and this runs on the installer's computer.
+export function fromImgur(url) {
+  try { const u = new URL(url); return u.protocol === 'https:' && /(^|\.)imgur\.com$/.test(u.hostname) && !u.port; } catch { return false; }
+}
+
 async function main(catalogPath = 'app/data/catalog.json', outDir = 'app/data/logos') {
   const { channels } = JSON.parse(readFileSync(catalogPath, 'utf8'));
   mkdirSync(outDir, { recursive: true });
-  const todo = channels.filter((c) => /imgur\.com/.test(c.l || '') && !existsSync(resolve(outDir, logoFile(c.id))));
+  const todo = channels.filter((c) => fromImgur(c.l) && !existsSync(resolve(outDir, logoFile(c.id))));
   let ok = 0, failed = 0, i = 0;
   const worker = async () => {
     while (i < todo.length) {
       const c = todo[i++];
       try {
-        const r = await fetch(c.l, { signal: AbortSignal.timeout(15000) });
+        const r = await fetch(c.l, { redirect: 'error', signal: AbortSignal.timeout(15000) });
         if (!r.ok) throw new Error(r.status);
         // The original keeps its transparency (most logos have it); 280x140 is sharp on the largest plate.
         const webp = await sharp(Buffer.from(await r.arrayBuffer()))

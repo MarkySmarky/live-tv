@@ -10,8 +10,10 @@ import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
   // Keys Android would swallow (Back, CH+/-, FF/rewind, Menu, colours). platform.js maps 1000 + code.
@@ -39,6 +41,12 @@ public class MainActivity extends Activity {
         return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
       }
     });
+    webView.setWebViewClient(new WebViewClient() { // the app is one page: nothing may lead away from it
+      @Override
+      public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+        return true;
+      }
+    });
     WebSettings s = webView.getSettings();
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
@@ -47,6 +55,8 @@ public class MainActivity extends Activity {
     s.setLoadWithOverviewMode(true);
     s.setSupportZoom(false);
     s.setMediaPlaybackRequiresUserGesture(false);
+    s.setAllowFileAccess(false); // the device's files; the app's own, in android_asset, still load
+    s.setAllowContentAccess(false);
     s.setAllowFileAccessFromFileURLs(true);
     s.setAllowUniversalAccessFromFileURLs(true);
     s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);

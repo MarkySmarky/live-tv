@@ -64,17 +64,17 @@ test('parse: master playlist gives its first variant, resolved against the playl
 });
 
 test('parse: media playlist gives target duration and hold-back', () => {
-  const p = Probe.parse('#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXT-X-SERVER-CONTROL:CAN-BLOCK-RELOAD=YES,HOLD-BACK=24.5\n', 'https://h/a.m3u8');
+  const p = Probe.parse('#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXT-X-SERVER-CONTROL:CAN-BLOCK-RELOAD=YES,HOLD-BACK=24.5\n', 'https://h.tv/a.m3u8');
   assert.equal(p.master, false);
   assert.equal(p.target, 10);
   assert.equal(p.holdBack, 24.5);
-  assert.equal(Probe.parse(LIVE, 'https://h/a.m3u8').holdBack, null);
+  assert.equal(Probe.parse(LIVE, 'https://h.tv/a.m3u8').holdBack, null);
 });
 
 test('check: a live media playlist is alive, with its timing', async () => {
   const net = fakeNet();
   const probe = new Probe(net.factory, net.now);
-  const done = probe.check('https://h/live.m3u8', 4000);
+  const done = probe.check('https://h.tv/live.m3u8', 4000);
   assert.equal(net.reqs[0].timeout, 4000);
   assert.equal(net.reqs[0].method, 'GET');
   net.advance(420);
@@ -84,16 +84,16 @@ test('check: a live media playlist is alive, with its timing', async () => {
   assert.equal(r.status, 200);
   assert.equal(r.ms, 420);
   assert.equal(r.target, 6);
-  assert.equal(r.url, 'https://h/live.m3u8');
+  assert.equal(r.url, 'https://h.tv/live.m3u8');
 });
 
 test('check: an alive master also reads its first variant for the timing', async () => {
   const net = fakeNet();
   const probe = new Probe(net.factory, net.now);
-  const done = probe.check('https://h/m.m3u8', 4000);
+  const done = probe.check('https://h.tv/m.m3u8', 4000);
   net.reqs[0].respond(200, MASTER);
   await tick();
-  assert.equal(net.reqs[1].url, 'https://h/low/index.m3u8');
+  assert.equal(net.reqs[1].url, 'https://h.tv/low/index.m3u8');
   net.reqs[1].respond(200, '#EXTM3U\n#EXT-X-TARGETDURATION:4\n');
   const r = await done;
   assert.equal(r.kind, 'alive');
@@ -103,7 +103,7 @@ test('check: an alive master also reads its first variant for the timing', async
 test('check: a master whose variant cannot be read is still alive, timing unknown', async () => {
   const net = fakeNet();
   const probe = new Probe(net.factory, net.now);
-  const done = probe.check('https://h/m.m3u8', 4000);
+  const done = probe.check('https://h.tv/m.m3u8', 4000);
   net.reqs[0].respond(200, MASTER);
   await tick();
   net.reqs[1].respond(404);
@@ -115,10 +115,10 @@ test('check: a master whose variant cannot be read is still alive, timing unknow
 test('check: errors, timeouts and HTTP failures', async () => {
   const net = fakeNet();
   const probe = new Probe(net.factory, net.now);
-  const a = probe.check('https://h/a', 4000), b = probe.check('https://h/b', 4000), c = probe.check('https://h/c', 4000);
-  net.at('https://h/a')[0].fail();
-  net.at('https://h/b')[0].expire();
-  net.at('https://h/c')[0].respond(404);
+  const a = probe.check('https://h.tv/a', 4000), b = probe.check('https://h.tv/b', 4000), c = probe.check('https://h.tv/c', 4000);
+  net.at('https://h.tv/a')[0].fail();
+  net.at('https://h.tv/b')[0].expire();
+  net.at('https://h.tv/c')[0].respond(404);
   assert.equal((await a).kind, 'unknown');
   assert.equal((await b).kind, 'transient');
   assert.equal((await c).kind, 'dead');
@@ -127,22 +127,22 @@ test('check: errors, timeouts and HTTP failures', async () => {
 test('check: results are reused for 45 s, then fetched again', async () => {
   const net = fakeNet();
   const probe = new Probe(net.factory, net.now);
-  const first = probe.check('https://h/live.m3u8', 4000);
+  const first = probe.check('https://h.tv/live.m3u8', 4000);
   net.reqs[0].respond(200, LIVE);
   await first;
-  const again = probe.check('https://h/live.m3u8', 4000);   // same promise, no new request
+  const again = probe.check('https://h.tv/live.m3u8', 4000);   // same promise, no new request
   assert.equal(net.reqs.length, 1);
   assert.equal((await again).kind, 'alive');
   net.advance(45001);
-  probe.check('https://h/live.m3u8', 4000);
+  probe.check('https://h.tv/live.m3u8', 4000);
   assert.equal(net.reqs.length, 2);
 });
 
 test('check: a request still in flight is shared, not repeated', () => {
   const net = fakeNet();
   const probe = new Probe(net.factory, net.now);
-  probe.check('https://h/x', 4000);
-  probe.check('https://h/x', 4000);
+  probe.check('https://h.tv/x', 4000);
+  probe.check('https://h.tv/x', 4000);
   assert.equal(net.reqs.length, 1);
 });
 
@@ -150,22 +150,22 @@ test('race: the first-ranked URL alive wins without waiting for the rest', async
   const net = fakeNet();
   const probe = new Probe(net.factory, net.now);
   let out = null;
-  probe.race(['https://h/1', 'https://h/2'], 4000).then((r) => { out = r; });
-  net.at('https://h/1')[0].respond(200, LIVE);
+  probe.race(['https://h.tv/1', 'https://h.tv/2'], 4000).then((r) => { out = r; });
+  net.at('https://h.tv/1')[0].respond(200, LIVE);
   await tick(); await tick();
   assert.ok(out, 'resolved');
-  assert.deepEqual(out.map((r) => r.url + ':' + r.kind), ['https://h/1:alive', 'https://h/2:pending']);
+  assert.deepEqual(out.map((r) => r.url + ':' + r.kind), ['https://h.tv/1:alive', 'https://h.tv/2:pending']);
 });
 
 test('race: a later URL alive waits until the earlier ones have answered', async () => {
   const net = fakeNet();
   const probe = new Probe(net.factory, net.now);
   let out = null;
-  probe.race(['https://h/1', 'https://h/2', 'https://h/3'], 4000).then((r) => { out = r; });
-  net.at('https://h/2')[0].respond(200, LIVE);
+  probe.race(['https://h.tv/1', 'https://h.tv/2', 'https://h.tv/3'], 4000).then((r) => { out = r; });
+  net.at('https://h.tv/2')[0].respond(200, LIVE);
   await tick(); await tick();
   assert.equal(out, null, 'URL 1 may still be the better choice');
-  net.at('https://h/1')[0].respond(404);
+  net.at('https://h.tv/1')[0].respond(404);
   await tick(); await tick();
   assert.deepEqual(out.map((r) => r.kind), ['dead', 'alive', 'pending']);
 });
@@ -174,11 +174,11 @@ test('race: when nothing is alive it waits for every answer', async () => {
   const net = fakeNet();
   const probe = new Probe(net.factory, net.now);
   let out = null;
-  probe.race(['https://h/1', 'https://h/2'], 4000).then((r) => { out = r; });
-  net.at('https://h/1')[0].respond(404);
+  probe.race(['https://h.tv/1', 'https://h.tv/2'], 4000).then((r) => { out = r; });
+  net.at('https://h.tv/1')[0].respond(404);
   await tick(); await tick();
   assert.equal(out, null);
-  net.at('https://h/2')[0].respond(403);
+  net.at('https://h.tv/2')[0].respond(403);
   await tick(); await tick();
   assert.deepEqual(out.map((r) => r.kind), ['dead', 'forbidden']);
 });
@@ -186,8 +186,8 @@ test('race: when nothing is alive it waits for every answer', async () => {
 test('warm: checks URLs in the background', () => {
   const net = fakeNet();
   const probe = new Probe(net.factory, net.now);
-  probe.warm(['https://h/1', 'https://h/2'], 4000);
-  assert.deepEqual(net.reqs.map((r) => r.url), ['https://h/1', 'https://h/2']);
+  probe.warm(['https://h.tv/1', 'https://h.tv/2'], 4000);
+  assert.deepEqual(net.reqs.map((r) => r.url), ['https://h.tv/1', 'https://h.tv/2']);
 });
 
 test('classify: only an HTML page is invalid; DASH and other bodies are left for <video> to try', () => {
@@ -200,24 +200,24 @@ test('classify: only an HTML page is invalid; DASH and other bodies are left for
 
 test('check: the variant read for timing gets at most 1.5 s', async () => {
   const net = fakeNet(), probe = new Probe(net.factory, net.now);
-  probe.check('https://h/master.m3u8', 4000);
+  probe.check('https://h.tv/master.m3u8', 4000);
   net.reqs[0].respond(200, MASTER);
   await tick();
-  assert.equal(net.at('https://h/low/index.m3u8')[0].timeout, 1500);
+  assert.equal(net.at('https://h.tv/low/index.m3u8')[0].timeout, 1500);
 });
 
 test('check: a variant is resolved against the address the master was served from', async () => {
   const net = fakeNet(), probe = new Probe(net.factory, net.now);
-  probe.check('https://h/live.php', 4000);
-  net.reqs[0].responseURL = 'https://cdn/x/master.m3u8';
+  probe.check('https://h.tv/live.php', 4000);
+  net.reqs[0].responseURL = 'https://cdn.tv/x/master.m3u8';
   net.reqs[0].respond(200, MASTER);
   await tick();
-  assert.equal(net.at('https://cdn/x/low/index.m3u8').length, 1);
+  assert.equal(net.at('https://cdn.tv/x/low/index.m3u8').length, 1);
 });
 
 test('race: reports answers as they come in', async () => {
   const net = fakeNet(), probe = new Probe(net.factory, net.now), seen = [];
-  probe.race(['https://h/a.m3u8', 'https://h/b.m3u8'], 4000, (r) => seen.push(r.map((x) => x.kind).join()));
+  probe.race(['https://h.tv/a.m3u8', 'https://h.tv/b.m3u8'], 4000, (r) => seen.push(r.map((x) => x.kind).join()));
   net.reqs[0].respond(404);
   await tick();
   assert.deepEqual(seen, ['dead,pending']);
@@ -226,23 +226,23 @@ test('race: reports answers as they come in', async () => {
 test('known: a finished, fresh answer is given at once; nothing while in flight or once stale', async () => {
   const net = fakeNet();
   const probe = new Probe(net.factory, net.now);
-  assert.equal(probe.known('https://h/live.m3u8'), null, 'never asked');
-  const p = probe.check('https://h/live.m3u8', 4000);
-  assert.equal(probe.known('https://h/live.m3u8'), null, 'still in flight');
+  assert.equal(probe.known('https://h.tv/live.m3u8'), null, 'never asked');
+  const p = probe.check('https://h.tv/live.m3u8', 4000);
+  assert.equal(probe.known('https://h.tv/live.m3u8'), null, 'still in flight');
   net.reqs[0].respond(200, LIVE);
   await p;
-  const r = probe.known('https://h/live.m3u8');
+  const r = probe.known('https://h.tv/live.m3u8');
   assert.equal(r.kind, 'alive');
   assert.equal(r.target, 6);
   net.advance(45001);
-  assert.equal(probe.known('https://h/live.m3u8'), null, 'stale after 45 s');
+  assert.equal(probe.known('https://h.tv/live.m3u8'), null, 'stale after 45 s');
 });
 
 test('check: stale answers are dropped, so the cache does not grow over a long evening', async () => {
   const net = fakeNet();
   const probe = new Probe(net.factory, net.now);
   for (let i = 0; i < 50; i++) {
-    const p = probe.check('https://h/' + i + '.m3u8', 4000);
+    const p = probe.check('https://h.tv/' + i + '.m3u8', 4000);
     net.reqs[net.reqs.length - 1].respond(200, LIVE);
     await p;
     net.advance(60000);                                       // every answer goes stale
@@ -255,7 +255,7 @@ const SOUND = '\ufffd\ufffd\u0090d\u0000\u0000';                  // MP3 bytes, 
 
 test('audio: the first bytes of a station prove it works, and the connection is closed at once', async () => {
   const net = fakeNet(), probe = new Probe(net.factory, net.now);
-  const done = probe.check('https://r/live', 4000, true);
+  const done = probe.check('https://r.tv/live', 4000, true);
   net.advance(300);
   net.reqs[0].flow(200, SOUND);
   assert.equal(net.reqs[0].aborted, true);
@@ -263,12 +263,12 @@ test('audio: the first bytes of a station prove it works, and the connection is 
   assert.equal(r.kind, 'alive');
   assert.equal(r.stream, true);
   assert.equal(r.ms, 300);
-  assert.equal(probe.known('https://r/live').kind, 'alive');
+  assert.equal(probe.known('https://r.tv/live').kind, 'alive');
 });
 
 test('audio: a station with a playlist is read to the end, like a TV channel', async () => {
   const net = fakeNet(), probe = new Probe(net.factory, net.now);
-  const done = probe.check('https://r/live.m3u8', 4000, true);
+  const done = probe.check('https://r.tv/live.m3u8', 4000, true);
   for (const part of ['', '#EX', LIVE.slice(0, 20)]) net.reqs[0].flow(200, part);
   assert.ok(!net.reqs[0].aborted);
   net.reqs[0].respond(200, LIVE);
@@ -280,7 +280,7 @@ test('audio: a station with a playlist is read to the end, like a TV channel', a
 
 test('audio: an error or a web page is not a station', async () => {
   const net = fakeNet(), probe = new Probe(net.factory, net.now);
-  const gone = probe.check('https://r/gone', 4000, true), page = probe.check('https://r/page', 4000, true);
+  const gone = probe.check('https://r.tv/gone', 4000, true), page = probe.check('https://r.tv/page', 4000, true);
   net.reqs[0].flow(404, 'Not found');
   net.reqs[0].respond(404, 'Not found');
   net.reqs[1].flow(200, '\n<html>');
@@ -291,8 +291,8 @@ test('audio: an error or a web page is not a station', async () => {
 
 test('audio: race and warm check stations the same way', async () => {
   const net = fakeNet(), probe = new Probe(net.factory, net.now);
-  const raced = probe.race(['https://r/1'], 4000, null, true);
-  probe.warm(['https://r/2'], 4000, true);
+  const raced = probe.race(['https://r.tv/1'], 4000, null, true);
+  probe.warm(['https://r.tv/2'], 4000, true);
   net.reqs.forEach((r) => r.flow(200, SOUND));
   assert.equal((await raced)[0].kind, 'alive');
   assert.deepEqual(net.reqs.map((r) => r.aborted), [true, true]);
@@ -300,7 +300,7 @@ test('audio: race and warm check stations the same way', async () => {
 
 test('a TV channel is never cut short: its check reads the whole answer', () => {
   const net = fakeNet(), probe = new Probe(net.factory, net.now);
-  probe.check('https://h/tv', 4000);
+  probe.check('https://h.tv/tv', 4000);
   net.reqs[0].flow(200, SOUND);
   assert.ok(!net.reqs[0].aborted);
 });

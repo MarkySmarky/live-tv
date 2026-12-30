@@ -65,13 +65,13 @@ test('stale after the configured age, or when there is no date', () => {
 // A tiny iptv-org: one playable channel.
 const RAW = {
   channels: [{ id: 'k.il', name: 'Kan', country: 'IL', categories: ['news'], is_nsfw: false, closed: null }],
-  streams: [{ channel: 'k.il', url: 'https://s/k.m3u8', quality: '720p', labels: [] }],
+  streams: [{ channel: 'k.il', url: 'https://s.tv/k.m3u8', quality: '720p', labels: [] }],
   logos: [], countries: [{ code: 'IL', name: 'Israel', flag: '' }], categories: [{ id: 'news', name: 'News' }], blocklist: [],
 };
 const loadRaw = (url) => Promise.resolve(RAW[url.split('/').pop().replace('.json', '')]);
 
 test('build without a worker: fetch, build, date it, hand back JSON text', async () => {
-  const r = await S.build({ api: 'https://x/', load: loadRaw, minChannels: 1, now: '2026-12-20T00:00:00Z' });
+  const r = await S.build({ api: 'https://x.tv/', load: loadRaw, minChannels: 1, now: '2026-12-20T00:00:00Z' });
   assert.equal(r.channels, 1);
   assert.equal(r.updated, '2026-12-20T00:00:00Z');
   const c = S.parse(r.json);
@@ -79,7 +79,7 @@ test('build without a worker: fetch, build, date it, hand back JSON text', async
 });
 
 test('build refuses a suspiciously small list (keeps the one it has)', async () => {
-  await assert.rejects(S.build({ api: 'https://x/', load: loadRaw, minChannels: 1000 }), /only 1 channels/);
+  await assert.rejects(S.build({ api: 'https://x.tv/', load: loadRaw, minChannels: 1000 }), /only 1 channels/);
 });
 
 // Some TV engines cannot start a worker from a Blob (or it dies at once): build on the screen's
@@ -87,26 +87,26 @@ test('build refuses a suspiciously small list (keeps the one it has)', async () 
 const kit = (WorkerImpl) => ({ Worker: WorkerImpl, Blob: function () {}, URL: { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }, script: '' });
 
 test('build: a worker that cannot start → built without it', async () => {
-  const r = await S.build({ api: 'https://x/', load: loadRaw, minChannels: 1, now: '2026-12-20T00:00:00Z', worker: kit(function () { throw new Error('SecurityError'); }) });
+  const r = await S.build({ api: 'https://x.tv/', load: loadRaw, minChannels: 1, now: '2026-12-20T00:00:00Z', worker: kit(function () { throw new Error('SecurityError'); }) });
   assert.equal(r.channels, 1);
 });
 
 test('build: a worker that fails while running → built without it', async () => {
   function Dying() { const w = this; w.terminate = () => {}; w.postMessage = () => setTimeout(() => w.onerror({ message: 'script error' })); }
-  const r = await S.build({ api: 'https://x/', load: loadRaw, minChannels: 1, now: '2026-12-20T00:00:00Z', worker: kit(Dying) });
+  const r = await S.build({ api: 'https://x.tv/', load: loadRaw, minChannels: 1, now: '2026-12-20T00:00:00Z', worker: kit(Dying) });
   assert.equal(r.channels, 1);
 });
 
 test('build: the worker reporting a bad list is final (no second download)', async () => {
   let loads = 0;
   function Refusing() { const w = this; w.terminate = () => {}; w.postMessage = () => setTimeout(() => w.onmessage({ data: { error: 'iptv-org gave only 3 channels; keeping the current list' } })); }
-  await assert.rejects(S.build({ api: 'https://x/', load: (u) => { loads++; return loadRaw(u); }, minChannels: 1, worker: kit(Refusing) }), /only 3 channels/);
+  await assert.rejects(S.build({ api: 'https://x.tv/', load: (u) => { loads++; return loadRaw(u); }, minChannels: 1, worker: kit(Refusing) }), /only 3 channels/);
   assert.equal(loads, 0);
 });
 
 // ----- the list read a piece at a time, behind a Home that is already there -----
 const big = (n) => ({ v: 3, updated: '2026-01-01T00:00:00Z', countries: [{ code: 'FR', name: 'France', flag: '', count: n }], categories: [{ id: 'news', name: 'News', count: n }],
-  channels: Array.from({ length: n }, (_, i) => ({ id: 'c' + i, n: `A "quoted" },{"id":"x name ${i} \u05d0`, c: 'FR', k: ['news'], l: '', s: [{ u: 'https://s/' + i, q: '' }, { u: 'https://t/' + i, q: '' }] })) });
+  channels: Array.from({ length: n }, (_, i) => ({ id: 'c' + i, n: `A "quoted" },{"id":"x name ${i} \u05d0`, c: 'FR', k: ['news'], l: '', s: [{ u: 'https://s.tv/' + i, q: '' }, { u: 'https://t.tv/' + i, q: '' }] })) });
 
 test('parseInSteps reads the same list as parse, in pieces', async () => {
   for (const n of [1, 2, 9000]) {

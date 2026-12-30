@@ -171,8 +171,8 @@ test('with Favorites hidden, a favorite watched lately shows in Recent', async (
 test('resting on a channel checks its stream; passing over one does not, and nothing plays', async ({ page }) => {
   await open(page, { favorites: ['kan.il', 'tv.br', 'f24.fr'] });
   await press(page, 'ArrowRight', 'ArrowRight');
-  await expect.poll(() => page.probed).toContain('https://s/f24-ok.m3u8');
-  expect(page.probed).not.toContain('https://s/br-ok.m3u8');
+  await expect.poll(() => page.probed).toContain('https://s.tv/f24-ok.m3u8');
+  expect(page.probed).not.toContain('https://s.tv/br-ok.m3u8');
   expect(await played(page)).toEqual([]);
 });
 

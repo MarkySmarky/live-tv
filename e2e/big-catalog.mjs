@@ -7,7 +7,7 @@ export function bigCatalog() {
   const channels = Array.from({ length: 10000 }, (_, i) => {
     const country = countries[i % 6 ? i % 180 : 0], category = categories[i % 29];   // Israel gets the long list
     country.count++; category.count++;
-    return { id: 'perf' + i, n: 'Channel ' + i, c: country.code, k: [category.id], l: '', s: [{ u: `https://s/p${i}-ok.m3u8`, q: '' }] };
+    return { id: 'perf' + i, n: 'Channel ' + i, c: country.code, k: [category.id], l: '', s: [{ u: `https://s.tv/p${i}-ok.m3u8`, q: '' }] };
   });
   return { updated: new Date().toISOString(), countries, categories, channels };
 }

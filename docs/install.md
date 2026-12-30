@@ -14,6 +14,9 @@ npm run tv -- doctor <lg|samsung|android> --tv <ip> # what's missing, and who fi
 npm run tv -- install <lg|samsung|android> --tv <ip>
 ```
 
+The first time, `install` asks where the TV stands: add `--place home`, or `--place shared` in an office or another shared place.
+At the end it says what to close on the TV. Do that: until then, others on the network have a way in.
+
 `doctor` walks you through the TV side. In short:
 
 ## LG (webOS)

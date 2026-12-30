@@ -41,7 +41,7 @@ function rankStream(stream) {
 
 function pickLogo(logos) {
   if (!logos || !logos.length) return '';
-  const usable = logos.filter((l) => l.in_use && !BAD_LOGO_FORMATS.has(l.format));
+  const usable = logos.filter((l) => l.in_use && !BAD_LOGO_FORMATS.has(l.format) && App.isPublicUrl(l.url));
   const channelLevel = usable.find((l) => !l.feed);
   const chosen = channelLevel || usable[0];
   return chosen ? chosen.url : '';
@@ -67,6 +67,7 @@ function buildCatalog(raw, opts = {}) {
     if (!channelsById.has(s.channel)) { bump(report.streams.dropped, 'unknown_channel'); continue; }
     if (s.referrer || s.user_agent) { bump(report.streams.dropped, 'needs_headers'); continue; }
     if (!/^https?:\/\//.test(s.url)) { bump(report.streams.dropped, 'not_http'); continue; }
+    if (!App.isPublicUrl(s.url)) { bump(report.streams.dropped, 'local_address'); continue; }
     if (!streamsByChannel.has(s.channel)) streamsByChannel.set(s.channel, []);
     streamsByChannel.get(s.channel).push(s);
   }
