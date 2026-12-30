@@ -918,7 +918,7 @@ test('the arrows follow what you see: up and down in a list, left and right in a
   from = await at();
   await press(page, 'ArrowRight');
   to = await at();
-  expect(to.y).toBe(from.y);
+  expect(to.y + to.height / 2).toBeCloseTo(from.y + from.height / 2, 1);   // their middles: a button grows as it gets the focus
   expect(to.x).toBeGreaterThan(from.x);
   await press(page, 'ArrowDown');
   await expect(page.locator('.list .grow.focused')).toHaveText('Kan 11');
