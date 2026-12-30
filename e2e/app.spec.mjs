@@ -831,8 +831,11 @@ test('the list preview shows what is on now', async ({ page }) => {
   await expect(page.locator('.list .full-info .onnow .prog i')).toHaveCount(1);
   await expect(page.locator('.list .full-info .onnow .next .show').first()).toHaveText('Next Show');
   await expect(page.locator('.list .full-info .onnow .prog i')).toHaveAttribute('style', /width: 50%/);
-  const size = (sel) => page.locator(sel).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-  expect(await size('.list .full-info .now .show')).toBeGreaterThan(2 * await size('.list .full-info .title'));   // the show is the headline
+  // Read at one moment: the words are drawn again once, right after the list opens.
+  await expect.poll(() => page.evaluate(() => {
+    const [show, name] = ['.now .show', '.title'].map((sel) => parseFloat(getComputedStyle(document.querySelector('.list .full-info ' + sel) || document.body).fontSize));
+    return show / name;
+  })).toBeGreaterThan(2);                                    // the show is the headline
   expect(await page.locator('.list').innerText()).not.toMatch(/חדשות הערב[^]*חדשות הערב/);   // said once
 });
 
