@@ -63,7 +63,7 @@ to send one back here for everyone.
 </p>
 
 - **Channels by country and category,** with your own country first, search, favorites and what you watched lately.
-- **Instant preview:** rest on a channel and it plays beside the list. OK makes it full screen without tuning again.
+- **Instant preview:** rest on a channel and it plays across the whole screen, behind the list. OK makes it full screen without tuning again.
 - **Copes with unreliable streams:** it tries a channel's other sources, recovers from stalls, and says clearly when a channel
   is off-air.
 - **Radio on a dial:** a country's stations, by genre too. A station plays on while you browse.
@@ -86,7 +86,7 @@ to send one back here for everyone.
 
 | Remote | What it does |
 |---|---|
-| Arrows + **OK** | Move and open. Resting on a channel in a list plays it in the preview box. |
+| Arrows + **OK** | Move and open. Resting on a channel in a list plays it behind the list. |
 | **◀ Left** at the edge | Open the side menu (Home, Search, Favorites, Countries, Categories, Radio, Settings). |
 | **▶ Right** in a channel list | In a country, its categories; in a category, its countries. |
 | **OK** on a previewed channel | Full screen, without re-tuning. |

@@ -1,9 +1,9 @@
 // Home as a TV: the focused channel plays across the whole screen, its name and programme over it, and one row of
-// channels low on the screen. The rows are Home's (home.js), the live picture is GuidePanel's (list.js). Settings > Home
+// channels low on the screen. The rows are Home's (home.js), the live picture is GuidePanel's (list.js), over the whole screen. Settings > Home
 // can keep the picture still, and a TV that answers slowly while it plays gets a still one by itself.
 (function (App) {
   'use strict';
-  var UI = App.UI, Home = App.Screens.Home, Panel = App.Screens.GuidePanel;
+  var UI = App.UI, Home = App.Screens.Home, Panel = App.Screens.WidePanel;
   var PRESSES = 12;   // this many answers are timed before deciding that the TV is slow
 
   function Full(ctx) {
@@ -18,7 +18,7 @@
   }
   var P = Full.prototype = Object.create(Home.prototype);
   ['current', 'focusChanged', 'rested', 'held', 'startPreview', 'stopPreview', 'hushPreview', 'onState', 'stopButton',
-    'stopRadio', 'radioChanged', 'showStation'].forEach(function (k) { P[k] = Panel.prototype[k]; });
+    'stopRadio', 'radioChanged', 'showStation', 'showInfo', 'showState'].forEach(function (k) { P[k] = Panel.prototype[k]; });
 
   P.still = function () {
     var store = this.ctx.store, how = store.choice('homePicture');
@@ -33,22 +33,6 @@
   P.play = function (list, i) {
     this.follow = this.keep = !list[i].r;
     this.ctx.play(list, i, this.follow ? function () {} : null);
-  };
-
-  P.showInfo = function (ch) {
-    Panel.prototype.showInfo.call(this, ch);
-    this.info.querySelector('.title span').appendChild(UI.el('div', 'run')).appendChild(UI.el('div')).setAttribute('data-name', ch.n);
-  };
-
-  // Until the picture comes, only light runs through the channel's name: no box, no words.
-  P.showState = function (st) {
-    var opening = (st.type === 'idle' || st.type === 'tuning') && !st.station && !st.channel.r && !this.still();
-    this.el.classList.toggle('live', st.type === 'playing' || st.type === 'buffering');
-    this.el.classList.toggle('opening', opening);
-    if (!opening) return Panel.prototype.showState.call(this, st);
-    this.radioBox = '';
-    this.pstate.className = 'pstate ' + st.type;
-    this.pstate.innerHTML = '';
   };
 
   // A tile that is no channel leaves the picture as it is.

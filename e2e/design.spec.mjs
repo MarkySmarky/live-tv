@@ -123,6 +123,7 @@ const STATES = [
   { name: 'Search, on a country', go: keys('ArrowDown'), ready: '.found .tile.country.focused' },
   { name: 'Search, on a category', go: keys(...Array(2).fill('ArrowRight')), ready: '.found .tile.category.focused' },
   { name: 'Search, on a channel', go: keys('ArrowDown'), ready: '.search.in-list .pstate.playing' },
+  { name: 'Search, a channel connecting', start: USED, stream: { type: 'tuning' }, go: async (page) => { await section('search')(page); await type('kan', /TV · [1-9]/)(page); await press(page, 'ArrowDown'); }, ready: '.search.in-list .pstate.tuning .note' },
 
   { name: 'Settings', go: section('settings'), ready: '.setting.focused' },
   { name: 'Settings, end', go: keys(...Array(30).fill('ArrowDown')) },

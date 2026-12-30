@@ -203,8 +203,8 @@ test('the flag stands beside the name in the previews, and the country\'s name o
   const flag = page.locator('.screen:visible .flag'), inWords = page.locator('.screen:visible .flag-name');
   await page.route('https://flagcdn.com/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4"/>' }));
   await page.evaluate(() => App.ctx.openList('category', 'news'));
-  await expect(page.locator('.preview-info .title .flag')).toHaveCount(1);
-  await expect(page.locator('.preview-info')).not.toContainText('Israel');
+  await expect(page.locator('.list .full-info .title .flag')).toHaveCount(1);
+  await expect(page.locator('.list .full-info')).not.toContainText('Israel');
   await press(page, 'Escape');
   await toStations(page);
   await page.evaluate(() => App.ctx.play(App.ctx.radio.current.data.channels, 0));   // a dial with no country in its title
@@ -273,17 +273,17 @@ test('a page with a flag in its title does not repeat that flag below it', async
     await expect(flags).toHaveCount(1);
   };
   await page.evaluate(() => App.ctx.openList('country', 'IL'));
-  await expect(page.locator('.preview-info .title')).toHaveText('Kan 11');
+  await expect(page.locator('.list .full-info .title')).toHaveText('Kan 11');
   await once('Israel');
   await press(page, 'ArrowDown');
-  await expect(page.locator('.preview-info .title')).toHaveText('i24 News');
+  await expect(page.locator('.list .full-info .title')).toHaveText('i24 News');
   await once('Israel');
   await title(page).locator('img').evaluate((f) => f.onerror());   // in words, it is not repeated either
-  await expect(page.locator('.preview-info')).not.toContainText('Israel');
+  await expect(page.locator('.list .full-info')).not.toContainText('Israel');
   await expect(flags).toHaveCount(0);
   await press(page, 'Escape');
   await page.evaluate(() => App.ctx.openList('category', 'news', 'FR'));
-  await expect(page.locator('.preview-info .title')).toHaveText('France 24');
+  await expect(page.locator('.list .full-info .title')).toHaveText('France 24');
   await once('France');
   await press(page, 'Escape');
   await toStations(page);

@@ -808,7 +808,7 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .full .pstate { position: absolute; background: none; }
 /* Until the picture plays: the room's light, which goes the moment it does. */
 .curtain { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--night) var(--base); }
-.home > .curtain { position: absolute; will-change: opacity; }  /* kept drawn: it goes at once, and nothing above it is drawn again */
+.full .curtain { position: absolute; will-change: opacity; }  /* kept drawn: it goes at once, and nothing above it is drawn again */
 .live .curtain { opacity: 0; }
 .curtain::after { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: radial-gradient(1500px 900px at 50% 20%, rgba(var(--light), 0.24), rgba(var(--light), 0)); }
 .theme-black .curtain::after, .sky-plain .curtain::after { display: none; }
@@ -861,13 +861,42 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .full .browse .track { margin-left: -23px; }
 #top.full ~ #radiobar { left: 90px; }
 #top.beside ~ #radiobar { left: 160px; }
-.menu-open .full .rows, .menu-open .full .full-info { visibility: hidden; }
+.menu-open .full .rows, .menu-open .home .full-info, .menu-open .wide .header, .menu-open .wide .guide-list { visibility: hidden; }
 .menu.away:not(.open) { width: 30px; opacity: 0; }
 .menu.away:not(.open) .mi { pointer-events: none; }
 /* The time and the weather end where the hints end. */
 #top.full { right: 90px; }
 #top.full ~ #hints { padding: 0 90px; justify-content: flex-end; background: none; border: 0; }
 .full ~ #hints .hint:last-child { margin: 0; }
+
+/* A list of channels, over the whole screen too: the list on the left, the channel's name and show low on the right. */
+.wide.over .pstate::before { background: var(--fade-side); }
+.wide.over .pstate .mid { left: 1010px; top: 300px; width: 820px; }
+.wide .guide::before { display: none; }
+.wide .guide-list { left: 150px; top: 154px; width: 650px; clip-path: inset(14px 0px 12px 0px); }
+.wide .guide-list .tile.grow { height: 116px; padding: 0; border-radius: 0; transition: none; }
+.wide .grow:not(.focused) .info { opacity: 0.72; }
+.wide .guide-list .tile.grow.focused { background: none; color: var(--text); }
+.wide .header { position: relative; z-index: 1; }  /* over the shade */
+.wide .grow .badge { position: absolute; right: auto; }
+.wide .grow .badge.fav { left: 132px; top: 19px; width: 32px; height: 32px; margin: 0; padding: 0; border-radius: 17px; background: var(--veil); color: var(--on-veil); font-size: 18px; line-height: 32px; text-align: center; }  /* on its card, as on Home */
+.wide .grow .badge.off { left: 14px; bottom: 17px; margin: 0; font-size: 16px; }
+.wide .grow .plate.lg { width: 160px; height: 90px; margin: 0 24px 0 10px; border-radius: 12px; }
+.wide .grow .plate.lg.has-logo:not(.sq) { background: var(--plate-lit); }
+.wide .grow .plate .logo { max-width: 62%; max-height: 54%; }
+.wide .grow.failed .plate.has-logo { opacity: 1; }  /* the frame stays white */
+.wide .grow.failed .logo { opacity: 0.4; }
+.wide .grow.focused .plate { box-shadow: 0 0 0 4px var(--base), 0 0 0 8px var(--focus); }
+.wide .grow .name { max-width: 84%; font-size: 28px; line-height: 34px; transform-origin: 0 50%; }
+.wide .grow.focused .name { transform: scale(1.16); }  /* larger without laying the row out again */
+.wide .grow .where { color: var(--t1); }
+.row-now { height: 41px; }
+.row-now .show { font-size: 22px; line-height: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--t1); }
+.row-now .prog, .row-now .prog i { display: block; width: 260px; height: 5px; border-radius: 3px; background: var(--track); }
+.row-now .prog { margin-top: 8px; }
+.row-now .prog i { background: var(--accent); }
+.wide .full-info { left: 1010px; bottom: 110px; width: 820px; }
+#top.wide ~ .menu:not(.open) { background: none; }
 
 /* Settings: Animations off (what says "working" still turns), Button hints off. */
 .still *, .still *::before, .still *::after { transition: none !important; animation: none !important; }
