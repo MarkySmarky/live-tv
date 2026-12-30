@@ -268,7 +268,7 @@ test('it is plain that there are more rows: the next one peeks in, fainter, and 
   await expect(rows.nth(1)).toHaveClass(/here/);             // Favorites, Recent, Browse
   await expect(hints).toContainText('More rows');
   const next = page.locator('.full .row.here + .row');
-  const peek = () => next.evaluate((r) => { const t = r.querySelector('.tile').getBoundingClientRect(), box = r.closest('.rows').getBoundingClientRect(); return { shown: Math.round(box.bottom - t.top), of: Math.round(t.height), faint: getComputedStyle(r).opacity }; });
+  const peek = () => next.evaluate((r) => { const t = r.querySelector('.tile').getBoundingClientRect(), box = r.closest('.rows').getBoundingClientRect(); return { shown: Math.round(box.bottom - t.top), of: Math.round(t.height), faint: getComputedStyle(r.querySelector('.track')).opacity }; });
   await expect.poll(async () => (await peek()).shown).toBeGreaterThan(60);
   const p = await peek();
   expect(p.shown).toBeLessThan(p.of);
@@ -278,16 +278,21 @@ test('it is plain that there are more rows: the next one peeks in, fainter, and 
   await expect(page.locator('.full .row.here')).toHaveCount(1);
 });
 
-test('while a channel connects, a line runs on its own card, and there is no box or word on the empty screen', async ({ page }) => {
+test('while a channel connects, a wide line runs under its name at once, and there is no box or word on the empty screen', async ({ page }) => {
   await open(page);
   await expect(state(page)).toHaveClass(/playing/);
-  await expect(page.locator('.full .loadbar')).toHaveCount(0);
+  const line = page.locator('.full .loadline'), shown = () => line.evaluate((e) => getComputedStyle(e).opacity);
+  expect(await shown()).toBe('0');
   await expect(page.locator('.full .curtain')).toHaveCSS('opacity', '0');
   await page.evaluate(() => { App.ctx.tuner.tune = (channel, answer) => answer({ type: 'tuning', channel, source: 1, total: 1 }); });
   await press(page, 'ArrowUp', 'ArrowRight');
   await expect(state(page)).toHaveClass(/tuning/);
-  await expect(page.locator('.full .focused .loadbar')).toBeVisible();
-  await expect(page.locator('.full .loadbar')).toHaveCount(1);
+  expect(await shown()).toBe('1');
+  const box = await line.boundingBox(), under = await page.locator('.full-info').boundingBox(), row = await page.locator('.full .rows').boundingBox();
+  expect(box.width).toBeGreaterThan(1500);                   // seen from the couch
+  expect(box.height).toBeGreaterThanOrEqual(8);
+  expect(box.y).toBeGreaterThanOrEqual(under.y + under.height);
+  expect(box.y + box.height).toBeLessThanOrEqual(row.y);
   expect(await state(page).innerHTML()).toBe('');
   await expect(page.locator('.full .curtain')).toHaveCSS('opacity', '1');
 });

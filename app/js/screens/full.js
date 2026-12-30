@@ -15,7 +15,7 @@
     this.items = [];                   // the focused channel's row
     this.grid = { index: 0 };          // what GuidePanel asks of its list
     this.took = [];
-    this.bar = UI.loadbar();
+    this.el.appendChild(UI.el('div', 'loadline')).appendChild(UI.el('i'));
   }
   var P = Full.prototype = Object.create(Home.prototype);
   ['current', 'focusChanged', 'rested', 'held', 'startPreview', 'stopPreview', 'hushPreview', 'onState', 'stopButton',
@@ -36,12 +36,11 @@
     this.ctx.play(list, i, this.follow ? function () {} : null);
   };
 
-  // Until the picture comes, only a line on the channel's own card moves: no box, no words.
+  // Until the picture comes, only a line under the channel's name moves: no box, no words.
   P.showState = function (st) {
-    var opening = (st.type === 'idle' || st.type === 'tuning') && !st.station && !st.channel.r && !this.still(), on = this.bar.parentNode;
+    var opening = (st.type === 'idle' || st.type === 'tuning') && !st.station && !st.channel.r && !this.still();
     this.el.classList.toggle('live', st.type === 'playing' || st.type === 'buffering');
-    if (opening && on !== this.card) this.card.appendChild(this.bar);
-    if (!opening && on) on.removeChild(this.bar);
+    this.el.classList.toggle('opening', opening);
     if (!opening) return Panel.prototype.showState.call(this, st);
     this.radioBox = '';
     this.pstate.className = 'pstate ' + st.type;
@@ -58,7 +57,6 @@
       this.here.classList.add('here');
     }
     if (item.ch) {
-      this.card = this.rows.tracks[r].children[this.rows.pos.c].firstChild;
       this.items = this.row().items.map(function (x) { return x.ch; });
       this.grid.index = this.rows.pos.c;
       if (!this.showing && (!ch || ch.id !== item.id)) this.focusChanged();
@@ -120,11 +118,11 @@
   P.onAction = function (a) {
     if (a === 'red') return this.stopRadio();
     if (a === 'green' && !this.editing) return this.sound();
-    if (this.previewing && this.ctx.tuner.state.type === 'playing') this.time();
+    if (this.previewing) this.time();
     return Home.prototype.onAction.call(this, a);
   };
 
-  // From a press to the frame after the one that answers it, while the picture plays.
+  // From a press to the frame after the one that answers it, while the picture plays or starts.
   P.time = function () {
     var self = this, at = performance.now(), took = this.took, store = this.ctx.store;
     if (store.choice('homePicture') !== 'auto') return;

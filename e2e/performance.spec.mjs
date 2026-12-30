@@ -22,6 +22,7 @@ const LIMITS = {
   'layouts per key press': 2.7,
   'layouts when the menu opens': 2.7,
   'layouts per key press on Home': 1.3,
+  'pieces drawn when Home\'s picture comes and goes': 10,
   'change channel to the next frame (ms)': 80,
   'layouts per channel change': 1.3,
   'page elements on Home': 180,
@@ -167,6 +168,23 @@ for (const layout of ['full', 'rows']) test(`moving around Home: ${layout}`, asy
     await page.waitForTimeout(300);
   }));
   await expect(page.locator('.menu.open')).toBeVisible();
+});
+
+// A fade over the whole screen made a TV draw everything above the picture again, on every channel passed.
+test('the picture on Home comes and goes', async ({ page }) => {
+  await launch(page);
+  await page.waitForTimeout(1500);
+  let pieces = 0;
+  cdp.on('Tracing.dataCollected', ({ value }) => { pieces += value.filter((e) => e.ph === 'X' && e.name === 'RasterTask').length; });
+  await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline', 'cc'] } });
+  for (const on of [true, false]) {
+    await page.evaluate((v) => document.querySelector('.full').classList.toggle('live', v), on);
+    await page.waitForTimeout(600);
+  }
+  const done = new Promise((r) => cdp.once('Tracing.tracingComplete', r));
+  await cdp.send('Tracing.end');
+  await done;
+  check('pieces drawn when Home\'s picture comes and goes', pieces);
 });
 
 test('changing channels in full screen', async ({ page }) => {
