@@ -16,9 +16,12 @@ updating needs something from you, **minor** for something new, **patch** for fi
 **On the TV**
 - A new top on Home: the greeting, the weather, the time and the date in one size, instead of a huge clock. Settings chooses
   the weather's town, Celsius or Fahrenheit, and only now or the next days too.
+- Moving through Home, channel lists and Countries is lighter work for the TV, most of all on older ones.
+- Holding Down in a long channel list no longer freezes, and the box beside the list follows when you stop on a channel.
 
 **For people who build it**
 - The package a TV gets has no comment lines, so there is less to read at every start. The size limit went down with it.
+- `npm run tv -- speed lg --tv <ip> --try <ideas.json>` tries CSS and JavaScript ideas on the TV without a build for each.
 
 ## 1.1.0
 

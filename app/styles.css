@@ -109,6 +109,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
   position: relative; border-radius: 18px; background: var(--pane); overflow: hidden;
   transition: transform var(--move);
 }
+.tile.left { z-index: 1; }  /* UI.leave */
 .tile.focused {
   transform: scale(1.08); z-index: 2;
   box-shadow: 0 0 0 6px var(--focus);
@@ -144,7 +145,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 
 /* ---------- home rows ---------- */
 .rows { position: absolute; left: 0; top: 160px; width: 100%; height: 860px; overflow: hidden; }
-.rows-inner { transition: transform var(--move); }
+.rows-inner { transition: transform var(--move); will-change: transform; }
 .row { padding: 10px 90px 20px; }
 .row h2 { font-size: 30px; font-weight: 600; margin: 0 0 14px; color: var(--t2); }
 .track { white-space: nowrap; transition: transform var(--move); padding: 16px 0; will-change: transform; }  /* kept drawn: 45 -> 55 frames a second on a 2020 TV */
@@ -153,7 +154,7 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 
 /* ---------- grids ---------- */
 .vgrid { position: relative; overflow: hidden; margin-top: 20px; }
-.vgrid-inner { position: absolute; left: 0; top: 0; width: 100%; transition: transform var(--move); }
+.vgrid-inner { position: absolute; left: 0; top: 0; width: 100%; transition: transform var(--move); will-change: transform; }
 .vgrid .tile { height: 250px; margin-left: 12px; }
 .vgrid .empty, .settings .empty { font-size: 32px; color: var(--t5); padding: 60px 12px; }
 
@@ -507,7 +508,8 @@ body { position: relative; width: 1920px; margin: 0 auto; }  /* centred on a wid
 .pstate { position: absolute; left: 0; top: 0; width: 100%; height: 100%; color: var(--text); }
 .pstate.tuning, .pstate.offair, .pstate.idle { background: var(--base); }
 .pstate.tuning, .pstate.idle { background: radial-gradient(600px 400px at 50% 45%, var(--pit), var(--pit-edge)); }
-.pstate .plate.mini { width: 300px; height: 168px; border-radius: 16px; box-shadow: 0 18px 40px rgba(var(--shadow), 0.5); animation: hold 2.6s ease-in-out infinite; }
+.pstate .plate.mini { width: 300px; height: 168px; border-radius: 16px; box-shadow: 0 18px 40px rgba(var(--shadow), 0.5); }
+.pstate.tuning .plate.mini { animation: hold 2.6s ease-in-out infinite; }
 .pstate .plate.mini .initials { font-size: 34px; }
 .pstate.tuning .note, .pstate.idle .note { color: var(--dim); margin-top: 26px; }
 .pstate .loadbar { width: 240px; margin-top: 28px; }
