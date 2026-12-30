@@ -35,18 +35,25 @@
     return null;
   }
 
-  // cb(nowNext result or null), at most once; cached for half an hour per channel.
+  // cb(nowNext result or null), at most once; cached for half an hour per channel. Those who ask while it loads share it.
+  // Not by fetch(): its first call held an LG for 90 ms.
+  var asking = {}; // id -> the callbacks
   function lookup(id, cb) {
     var now = Date.now(), c = cache[id], url = guideUrl(id, now);
     if (!url) return cb(null);
     if (c && now - c.at < FRESH_MS) return cb(nowNext(c.list, now));
-    fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (list) {
-        list.sort(function (x, y) { return Date.parse(x.since) - Date.parse(y.since); });
-        cache[id] = { at: now, list: list };
-        cb(nowNext(list, Date.now()));
-      })
-      .catch(function () { cb(null); });
+    if (asking[id]) { asking[id].push(cb); return; }
+    asking[id] = [cb];
+    function answer(r) {
+      var all = asking[id];
+      delete asking[id];
+      all.forEach(function (f) { f(r); });
+    }
+    App.loadJson(url, WAIT_MS).then(function (list) {
+      list.sort(function (x, y) { return Date.parse(x.since) - Date.parse(y.since); });
+      cache[id] = { at: now, list: list };
+      return nowNext(list, Date.now());
+    }).catch(function () { return null; }).then(answer);
   }
 
   // Gets the guides of these channels, for find(). cb() once: when all answered or failed, or after a while.

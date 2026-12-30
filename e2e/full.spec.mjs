@@ -298,7 +298,13 @@ test('while a channel connects, light runs through its name, and there is no box
   await page.evaluate(() => { App.ctx.tuner.tune = (channel, answer) => { window.__answer = (type) => answer({ type, channel, source: 1, total: 1 }); window.__answer('tuning'); }; });
   await press(page, 'ArrowUp', 'ArrowRight');
   await expect(state(page)).toHaveClass(/tuning/);
-  // On a real TV a copy that moved, cut slantwise, took 10 of 54 frames a second: only the opacity of five still pieces changes.
+  // On a real TV a light that changed on every frame took 10 of 55 frames a second. Five still pieces, in steps, took none.
+  const changes = await page.evaluate(() => document.getAnimations().map((a) => a.effect).flatMap((e) => {
+    const { duration, delay } = e.getTiming();
+    return e.getKeyframes().map((k) => [k.easing, Math.round((delay + k.computedOffset * duration) / 130 * 100) / 100]);
+  }));
+  expect(new Set(changes.map(([how]) => how))).toEqual(new Set(['steps(1)']));
+  changes.forEach(([, at]) => expect(at % 1).toBe(0));        // and together, so that the screen changes 8 times a second at most
   const pieces = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').map((a) => Object.keys(a.effect.getKeyframes()[0]).filter((k) => !/offset|easing|composite/i.test(k)).join()));
   expect(pieces).toEqual(Array(5).fill('opacity'));
   // Together they are the name: the same letters in the same places, each piece where the last one ends.

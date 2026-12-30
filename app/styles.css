@@ -825,22 +825,23 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .name-small .full-info .title { font-size: 44px; letter-spacing: -1px; line-height: 56px; }
 .name-large .full-info .title { font-size: 104px; letter-spacing: -3px; line-height: 116px; }
 .full-info .title span { position: relative; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* While the channel loads, light runs through its name: a bright copy in five pieces, which light up one after the other. Only
-   their opacity changes: a copy that moved, cut slantwise, cost an LG 10 of 54 frames a second. */
+/* While the channel loads, light runs through its name: a bright copy in five pieces, which light up one after the other.
+   In steps, all at the same moments: whatever changes on every frame here makes a TV put the whole screen together again over the
+   video, and cost an LG 10 of 55 frames a second. */
 .full-info { will-change: transform; }  /* its own layer: nothing beside it is drawn again */
 .opening .title span { color: var(--t6); }
-.run { display: none; position: absolute; left: 0; top: 0; width: 20%; height: 100%; overflow: hidden; color: var(--text); opacity: 0; animation: run 1.3s linear infinite; }
+.run { display: none; position: absolute; left: 0; top: 0; width: 20%; height: 100%; overflow: hidden; color: var(--text); opacity: 0; animation: run 1.3s step-end infinite; }
 .run::before { content: attr(data-name); position: absolute; left: 0; top: 0; }
 .opening .run { display: block; }
-.run:nth-child(2) { left: 20%; animation-delay: 0.14s; }
+.run:nth-child(2) { left: 20%; animation-delay: 0.13s; }
 .run:nth-child(2)::before { left: -100%; }
-.run:nth-child(3) { left: 40%; animation-delay: 0.28s; }
+.run:nth-child(3) { left: 40%; animation-delay: 0.26s; }
 .run:nth-child(3)::before { left: -200%; }
-.run:nth-child(4) { left: 60%; animation-delay: 0.42s; }
+.run:nth-child(4) { left: 60%; animation-delay: 0.39s; }
 .run:nth-child(4)::before { left: -300%; }
-.run:nth-child(5) { left: 80%; animation-delay: 0.56s; }
+.run:nth-child(5) { left: 80%; animation-delay: 0.52s; }
 .run:nth-child(5)::before { left: -400%; }
-@keyframes run { from { opacity: 0; } 22% { opacity: 1; } 55% { opacity: 0; } to { opacity: 0; } }
+@keyframes run { from { opacity: 0.5; } 10% { opacity: 1; } 30% { opacity: 0.5; } 40% { opacity: 0; } to { opacity: 0; } }
 .full-info .sub, .full-info .times { font-size: 26px; color: var(--t2); }
 .full-info.has-guide { padding-bottom: 104px; }  /* kept free before the programme comes: the name doesn't jump */
 .full-info.has-guide .sub, .full.noshow .onnow, .full-info .next + .next { display: none; }
@@ -907,7 +908,7 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 /* Settings: Animations off (what says "working" still turns), Button hints off. */
 .still *, .still *::before, .still *::after { transition: none !important; animation: none !important; }
 .still .spinner { animation: spin 0.8s linear infinite !important; }
-.still .run { animation: run 1.3s linear infinite !important; }
+.still .run { animation: run 1.3s step-end infinite !important; }
 .still .loadbar i { animation: loadsweep 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite !important; }
 .still #splash .loadbar { opacity: 1; }
 .nohints #hints { display: none; }
