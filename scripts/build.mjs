@@ -24,6 +24,12 @@ export function readBrand(id, { root = REPO } = {}) {
   }
 }
 
+// Comments are for people who read the code: without the lines that hold nothing else, a TV has a sixth less to read
+// at every start. Only whole lines, so nothing else can change (test/build.test.mjs compares what is left).
+export function withoutComments(text, css) {
+  return text.replace(css ? /^[ \t]*\/\*(?:(?!\*\/)[\s\S])*\*\/[ \t]*\n/gm : /^[ \t]*\/\/.*\n/gm, '').replace(/\n{2,}/g, '\n');
+}
+
 export function build(id, { outDir, root = REPO, speed = false } = {}) {
   const known = brands({ root });
   if (!known.includes(id)) throw new Error(`Unknown brand "${id}". Known: ${known.join(', ')}`);
@@ -33,6 +39,10 @@ export function build(id, { outDir, root = REPO, speed = false } = {}) {
   cpSync(join(root, 'app'), out, { recursive: true, filter: (f) => !f.endsWith('.md') }); // app/AGENTS.md is for agents, not TVs
   cpSync(join(brandDir, 'platform.js'), join(out, 'js', 'platform.js'));
   if (existsSync(join(brandDir, 'files'))) cpSync(join(brandDir, 'files'), out, { recursive: true });
+  for (const f of readdirSync(out, { recursive: true }).map(String).filter((x) => /\.(js|css)$/.test(x))) {
+    const file = join(out, f);
+    writeFileSync(file, withoutComments(readFileSync(file, 'utf8'), f.endsWith('.css')));
+  }
   if (speed) {
     cpSync(join(REPO, 'tools', 'speed', 'speed.js'), join(out, 'js', 'speed.js'));
     const page = join(out, 'index.html'), main = '<script src="js/main.js"></script>', html = readFileSync(page, 'utf8');

@@ -16,6 +16,10 @@
     radioServers: ['de1.api.radio-browser.info', 'fi1.api.radio-browser.info'],
     radioMax: 500,         // the most played stations of a country
     radioMaxAgeHours: 24,
+    // The weather on Home: the forecast, places by name, and about where the TV's internet address is.
+    weatherApi: 'https://api.open-meteo.com/v1/forecast',
+    placesApi: 'https://geocoding-api.open-meteo.com/v1/search',
+    placeApi: 'https://get.geojs.io/v1/ip/geo.json',
     // Two-letter code to put first in Countries; empty = guess from the TV's language setting.
     homeCountry: '',
     // Playback timings (ms): source start timeout, guide preview delay, stall badge delay, stuck limit.

@@ -3,7 +3,7 @@
   'use strict';
   var UI = App.UI, S = App.Screens;
   var stack = [];
-  var root, ctx, menu, bar, lastBack = 0, napTimer;
+  var root, ctx, menu, bar, weather, lastBack = 0, napTimer;
 
   function top() { return stack[stack.length - 1]; }
 
@@ -21,21 +21,28 @@
     var t = top();
     if (menu && t) menu.setSection(t.section || null, !t.fullscreen && !t.stage);
     if (bar && t) bar.show(t.section === 'home' || t.bigClock ? t : null);
-    if (t) document.getElementById('clock').className = t.fullscreen && !t.clock ? 'off' : t.stage ? 'stage-clock' : t.section === 'home' || t.bigClock ? 'big' : t.panel ? 'cards' : '';
+    showWeather();
+    if (t) document.getElementById('top').className = t.fullscreen && !t.clock ? 'off' : t.stage ? 'stage-clock' : t.section === 'home' || t.bigClock ? 'big' : t.panel ? 'cards' : '';
   }
+
+  function showWeather() { if (weather) weather.show(top() && top().section === 'home' ? top() : null, bar.shown()); }
 
   // Every few seconds: the clock on every screen, the light (Home and the loading screen), and Settings' motion and hints.
   function tick() {
     var now = new Date();
     UI.time(document.getElementById('clock'), now, ctx.store.setting('h12'));
+    document.getElementById('date').className = ctx.store.setting('h12') ? 'h12' : '';
+    document.getElementById('date').textContent = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
     document.body.className = App.Format.sky(ctx.store.choice('light'), now) +
       (ctx.store.choice('motion') === 'off' ? ' still' : '') + (ctx.store.choice('hints') === 'off' ? ' nohints' : '');
+    if (weather) weather.tick();
   }
 
   // The station plays, stops or changes: the menu's line, and the screen on top.
   function radioChanged() {
     menu.setRadio(bar.channel(), bar.on);
     if (top() && top().onRadio) top().onRadio();
+    showWeather();
     touched(false);
   }
 
@@ -354,6 +361,7 @@
       back: function () { if (stack.length > 1) pop(); },
       openSearch: function () { push(new S.Search(ctx)); },
       openThemes: function () { push(new S.Themes(ctx)); },
+      openPlace: function () { push(new S.Place(ctx)); },
       openLegal: function () { push(new S.Legal()); },
       // Settings asked for a fresh list: build it and show it now.
       refreshList: function () { return buildFromIptv().then(function (r) { waiting = r.json; applyWaiting(); }); },
@@ -373,6 +381,7 @@
     App.ctx = ctx; // handy for debugging with ares-inspect
     menu = new App.SideMenu(document.getElementById('menu'), goSection);
     bar = ctx.bar = new App.RadioBar(ctx, document.getElementById('radiobar'), document.getElementById('video-layer'), radioChanged);
+    weather = ctx.weather = new App.Weather({ load: App.loadJson, store: store, storage: window.localStorage, el: document.getElementById('weather') });
 
     App.Platform.registerKeys(window);
     document.addEventListener('keydown', onKey);
@@ -433,7 +442,7 @@
         if (open === 'last' && last.length) top().play(last, 0);
         else if (open === 'favorites' && ctx.catalog.listFor('favorites').length) ctx.openList('favorites');
       }
-      setTimeout(function () { saveStart(); maybeRefresh(); }, App.config.refreshDelayMs);
+      setTimeout(function () { weather.ready = true; weather.tick(); saveStart(); maybeRefresh(); }, App.config.refreshDelayMs);
     }).catch(function (err) {
       starting = false;
       if (early) { newestDate = ''; endEarly(null); return; }
