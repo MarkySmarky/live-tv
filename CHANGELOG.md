@@ -6,6 +6,13 @@ updating needs something from you, **minor** for something new, **patch** for fi
 
 ## Unreleased
 
+**Safer on shared networks**
+- The app only contacts addresses on the internet, never ones on the network the TV is on. A channel from a server in your own
+  home no longer plays.
+- Installing asks once whether the TV is at home or shared, such as in an office, and says at the end what to close on the TV:
+  `npm run tv -- install` takes `--place home` or `--place shared`, and `--tv` takes only an IP address.
+- `npm run serve` answers only the computer it runs on.
+
 **On the TV**
 - A new Home, like TV: the channel you're on plays across the whole screen, silent, with its name and programme, your
   channels below and the next row peeking in. Left opens the menu and the green button turns the sound on. In Settings: the

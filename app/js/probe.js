@@ -57,6 +57,17 @@
     return out;
   }
 
+  // Does a playlist send the player to an address on the TV's own network? Each server is looked at once.
+  function leadsInside(text) {
+    var re = /(?:^|["',\s])((?:https?:)?\/\/[^\/\s"',?#]+)/gim, seen = {}, m;
+    while ((m = re.exec(text))) {
+      if (seen[m[1]]) continue;
+      seen[m[1]] = true;
+      if (!App.isPublicUrl(m[1].charAt(0) === '/' ? 'http:' + m[1] : m[1])) return true;
+    }
+    return false;
+  }
+
   // xhrFactory() -> XMLHttpRequest-like; now() -> ms.
   function Probe(xhrFactory, now) {
     this.xhr = xhrFactory || function () { return new XMLHttpRequest(); };
@@ -67,9 +78,14 @@
   // audio: a radio station can be one endless sound file, whose answer never finishes. Its first
   // bytes are proof enough, and hanging up then leaves the station's connection to the player.
   Probe.prototype.get = function (url, timeoutMs, audio) {
+    var LOCAL = { status: 0, text: '', local: true };
+    if (!App.isPublicUrl(url)) return Promise.resolve(LOCAL);   // never asked
     var xhr = this.xhr();
     return new Promise(function (done) {
-      function finish(status) { done({ status: status, text: status ? xhr.responseText : '', at: xhr.responseURL || url }); }
+      function finish(status) {
+        var at = xhr.responseURL || url, text = status ? xhr.responseText : '';
+        done((at !== url && !App.isPublicUrl(at)) || (text.indexOf('#EXTM3U') >= 0 && leadsInside(text)) ? LOCAL : { status: status, text: text, at: at });
+      }
       xhr.open('GET', url, true);
       xhr.timeout = timeoutMs;
       if (audio) xhr.onreadystatechange = function () {
@@ -96,14 +112,15 @@
     entry.promise = this.get(url, timeoutMs, audio).then(function (res) {
       var r = {
         url: url, status: res.status, ms: self.now() - t0, target: null, holdBack: null,
-        kind: res.stream ? 'alive' : res.timedOut ? 'transient' : classify(res.status, res.text), stream: !!res.stream
+        kind: res.local ? 'dead' : res.stream ? 'alive' : res.timedOut ? 'transient' : classify(res.status, res.text), stream: !!res.stream
       };
       if (r.kind !== 'alive' || r.stream) return r;
       var p = parse(res.text, res.at || url);                       // after any redirect
       r.target = p.target; r.holdBack = p.holdBack;
       if (!p.master || !p.variant) return r;
       return self.get(p.variant, Math.min(timeoutMs, 1500)).then(function (v) {  // timing only: brief
-        if (classify(v.status, v.text) === 'alive') {
+        if (v.local) r.kind = 'dead';
+        else if (classify(v.status, v.text) === 'alive') {
           var vp = parse(v.text, v.at || p.variant);
           r.target = vp.target; r.holdBack = vp.holdBack;
         }

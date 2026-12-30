@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- Nothing from outside may run here: scripts and styles come only from the package. blob: is the list's own worker (child-src for old TVs). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; worker-src 'self' blob:; child-src blob:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: http: https:; media-src 'self' file: blob: http: https:; connect-src 'self' file: http: https:; font-src 'self' file:; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=1920, height=1080">
   <title>Live TV</title>
   <script src="js/theme.js"></script>  <!-- first: the saved theme is there from the first paint -->
@@ -27,6 +29,7 @@
   <div id="hints"></div>
   <div id="toast"></div>
   <!-- Classic scripts (not ES modules): module scripts don't load from file:// on webOS. -->
+  <script src="js/address.js"></script>
   <script src="js/config.js"></script>
   <script src="js/keys.js"></script>
   <script src="js/platform.js"></script>  <!-- the TV brand's adapter, put here by scripts/build.mjs -->

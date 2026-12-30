@@ -54,7 +54,7 @@ test('README and AGENTS.md link the architecture diagrams', () => {
 
 test('platforms/README.md names every adapter member and installer export', () => {
   const doc = read('platforms/README.md');
-  for (const m of ['id', 'keys', 'registerKeys', 'exit', 'onResume', 'detect', 'checks', 'install', 'remote']) {
+  for (const m of ['id', 'keys', 'registerKeys', 'exit', 'onResume', 'detect', 'checks', 'install', 'remote', 'safety']) {
     assert.ok(doc.includes('`' + m), m);
   }
 });

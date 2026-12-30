@@ -1,7 +1,7 @@
 // scripts/speed.mjs: what `tv speed` does to a TV, in which order, and what it refuses.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SAVED, speedRun, table, tryRun, versionsFor } from '../scripts/speed.mjs';
+import { SAVED, quoted, speedRun, table, tryRun, versionsFor } from '../scripts/speed.mjs';
 
 const report = (start) => ({ engine: '68', start, screens: { home: { presses: 10, usual: 20, slowest: 40, fps: 55, stop: 30 } }, channels: { played: 4, usual: 900, slowest: 1500 } });
 const same = { busy: false, favorites: 3, pins: 1, settings: '{}', home: '[]' };
@@ -90,4 +90,10 @@ test('the table puts the versions side by side, with a dash for a screen that on
 test('an unknown baseline is refused before anything happens', () => {
   assert.throws(() => versionsFor('lg', 'no-such-version'), /--baseline.*no-such-version/);
   assert.deepEqual(versionsFor('lg', '').list.map((v) => v.name), ['this folder']);
+});
+
+test('text for the TV stays text, whatever it holds', () => {
+  const odd = '</script> // "x" \' \\ \n \u2028 \u2029 ${1}';
+  assert.equal(new Function('return ' + quoted(odd))(), odd);
+  assert.doesNotMatch(quoted(odd), /[<>/\u2028\u2029]/);
 });

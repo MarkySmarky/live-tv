@@ -8,7 +8,7 @@
 // Exit codes: 0 done · 2 waiting on the person at the TV (a "human" check failed) · 1 anything else.
 // Each brand's work is in platforms/<brand>/installer.mjs; the contract is in platforms/README.md.
 import { spawn } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import dgram from 'node:dgram';
 import net from 'node:net';
 import { homedir } from 'node:os';
@@ -19,10 +19,10 @@ import { save, speedRun, table, tryRun, versionsFor } from './speed.mjs';
 import { brands as listBrands, readBrand, build as buildBrand } from './build.mjs';
 
 const REPO = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const USAGE = 'usage: tv find | doctor <brand> --tv <ip> | install <brand> --tv <ip> [--skip-catalog] [--speed] [--package-only] [--passphrase <code>] [--apk latest|<file>] [--port <n>] [--pair-port <n>] | speed <brand> --tv <ip> [--baseline <git ref>] [--try <ideas.json> --part <home|live|menu|countries|list|dial|player>] [--anyway] | remote <brand> --tv <ip> <key…>   [--json]';
+const USAGE = 'usage: tv find | doctor <brand> --tv <ip> | install <brand> --tv <ip> [--skip-catalog] [--speed] [--package-only] [--place home|shared] [--passphrase <code>] [--apk latest|<file>] [--port <n>] [--pair-port <n>] | speed <brand> --tv <ip> [--baseline <git ref>] [--try <ideas.json> --part <home|live|menu|countries|list|dial|player>] [--anyway] | remote <brand> --tv <ip> <key…>   [--json]';
 
 export function parseArgs(argv) {
-  const opts = { json: false, skipCatalog: false, speed: false, baseline: '', try: '', part: '', anyway: false, tv: '', passphrase: '', apk: '', packageOnly: false, port: '', pairPort: '' };
+  const opts = { json: false, place: '', skipCatalog: false, speed: false, baseline: '', try: '', part: '', anyway: false, tv: '', passphrase: '', apk: '', packageOnly: false, port: '', pairPort: '' };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -34,6 +34,7 @@ export function parseArgs(argv) {
     else if (a === '--anyway') opts.anyway = true;
     else if (a === '--part') opts.part = argv[++i] || '';
     else if (a === '--tv') opts.tv = argv[++i] || '';
+    else if (a === '--place') opts.place = argv[++i] || '';
     else if (a === '--passphrase') opts.passphrase = argv[++i] || '';
     else if (a === '--package-only') opts.packageOnly = true;
     else if (a === '--apk') opts.apk = argv[++i] || '';
@@ -42,6 +43,25 @@ export function parseArgs(argv) {
     else rest.push(a);
   }
   return { verb: rest[0] || '', brand: rest[1] || '', args: rest.slice(2), opts };
+}
+
+// Where the TV stands, asked once and remembered for each TV: a shared one, such as in an office, has other people's network
+// to protect. → a check that waits for the person, or null when it is known.
+function placeCheck(ctx, safety) {
+  const file = join(ctx.stateDir, 'places.json'), key = ctx.tv || 'default';
+  let places = {};
+  try { places = JSON.parse(readFileSync(file, 'utf8')); } catch { /* none yet */ }
+  if (ctx.opts.place) {
+    mkdirSync(ctx.stateDir, { recursive: true, mode: 0o700 });
+    writeFileSync(file, JSON.stringify({ ...places, [key]: ctx.opts.place }) + '\n', { mode: 0o600 });
+    return null;
+  }
+  if (places[key]) return null;
+  return {
+    id: 'place', ok: false, who: 'human', detail: 'Nobody has said yet where this TV stands.',
+    fix: 'Is this TV at home, or shared (an office, a shop, a waiting room)? Ask, never guess. Before they choose shared, tell them: ' +
+      `${safety.shared} Then run install again with --place home or --place shared.`,
+  };
 }
 
 // Exit code for a list of checks: the first failure decides who acts next.
@@ -86,6 +106,10 @@ export async function runVerb(argv, deps) {
     if (!['doctor', 'install', 'speed', 'remote'].includes(verb) || !brand) throw new Error(USAGE);
     if (opts.packageOnly && opts.apk) throw new Error('--package-only builds the APK; --apk installs one: use one of them');
     if (opts.speed && opts.apk) throw new Error('--speed needs its own build; --apk installs a ready one: use one of them');
+    // They end up in commands and in addresses: only what they are meant to be.
+    if (opts.tv && !net.isIP(opts.tv)) throw new Error('--tv takes an IP address, such as 192.0.2.10 (find it with: npm run tv -- find)');
+    for (const [flag, v] of [['--port', opts.port], ['--pair-port', opts.pairPort]]) if (v && !/^\d{1,5}$/.test(v)) throw new Error(`${flag} takes a number`);
+    if (opts.place && !['home', 'shared'].includes(opts.place)) throw new Error('--place takes home or shared');
     const inst = await deps.loadInstaller(brand);
     if (!opts.tv && brand !== 'lg' && !opts.packageOnly) throw new Error(`--tv <ip> is required (find it with: npm run tv -- find)`);
     const ctx = {
@@ -104,6 +128,11 @@ export async function runVerb(argv, deps) {
     if (!opts.json) printChecks(say, checks);
     const code = codeFor(checks);
     if (verb === 'doctor' || code !== 0) return finish(code, { ok: code === 0, brand, tv: opts.tv, checks });
+    const ask = verb === 'install' && !opts.packageOnly && inst.safety ? placeCheck(ctx, inst.safety) : null;
+    if (ask) {
+      if (!opts.json) printChecks(say, [ask]);
+      return finish(2, { ok: false, brand, tv: opts.tv, checks: [...checks, ask] });
+    }
     if (verb === 'speed') {
       if (!opts.skipCatalog) { say('Refreshing the channel list…'); await deps.refreshCatalog(); }   // the same list for every version
       const { results, file } = await deps.measureSpeed(inst, ctx, brand, say);
@@ -117,7 +146,9 @@ export async function runVerb(argv, deps) {
     say('Installing…');
     await inst.install(ctx);
     say('Done: Live TV is on the TV.');
-    return finish(0, { ok: true, brand, tv: opts.tv, installed: true });
+    const after = inst.safety && !opts.packageOnly ? inst.safety.after : '';
+    if (after) say(`One thing left, for the person at the TV: ${after}`);
+    return finish(0, { ok: true, brand, tv: opts.tv, installed: true, ...(after && { after }) });
   } catch (e) {
     // who: 'human' — the person at the TV has to act (e.g. Allow on a TV prompt): exit 2, like a check.
     if (e.who === 'human') return finish(2, { ok: false, error: e.message, who: 'human' });

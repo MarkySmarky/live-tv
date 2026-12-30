@@ -2,7 +2,9 @@
 // (scripts/tv-lib.mjs); the installer contract is in platforms/README.md.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
+import { isIP } from 'node:net';
 import { join } from 'node:path';
+import { plain } from '../../scripts/plain.mjs';
 import { IMAGE, SCRIPT, APP_ID } from './container.mjs';
 import { connect as wsConnect } from './remote-ws.mjs';
 
@@ -16,10 +18,17 @@ export async function detect(ip, net) {
   try { d = JSON.parse(r.body).device; } catch (e) { return null; }
   if (!d || (d.type !== 'Samsung SmartTV' && d.OS !== 'Tizen')) return null;
   return {
-    brand: 'samsung', ip, model: d.modelName || d.model || '', name: d.name || '',
-    notes: { developerMode: d.developerMode === '1', developerIP: d.developerIP || '' },
+    brand: 'samsung', ip, model: plain(d.modelName || d.model), name: plain(d.name),
+    notes: { developerMode: d.developerMode === '1', developerIP: isIP(d.developerIP) ? d.developerIP : '' },
   };
 }
+
+export const safety = {
+  shared: 'Developer Mode stays on, and lets the computer at its Host PC IP install apps on the TV. Whoever gets that address on the ' +
+    'network could do the same: ask whoever runs the network to reserve this computer\'s address.',
+  after: 'Leave Developer Mode on: turning it off may delete Live TV and its favorites. It only accepts the computer at its Host PC IP, ' +
+    'so keep that address for this computer.',
+};
 
 export async function checks(ctx) {
   const { run, net, tv } = ctx;

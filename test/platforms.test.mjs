@@ -16,7 +16,7 @@ const ACTIONS = ['back', 'chup', 'chdown', 'fav', 'red', 'green', 'blue'];
 const REQUIRED_ACTIONS = ['back', 'chup', 'chdown', 'fav'];
 const SHARED_CODES = ['13', '37', '38', '39', '40'];
 const PLATFORM_MEMBERS = ['exit', 'id', 'keys', 'onResume', 'registerKeys'];
-const INSTALLER_EXPORTS = ['checks', 'detect', 'inspect', 'install', 'remote', 'reopen'];
+const INSTALLER_EXPORTS = ['checks', 'detect', 'inspect', 'install', 'remote', 'reopen', 'safety'];
 const INSTALLER_REQUIRED = ['checks', 'detect', 'install'];
 
 // A window where every property exists and every call is recorded: exit() must do *something*.
@@ -76,6 +76,7 @@ for (const id of brands()) {
       const mod = await import(file);
       const names = Object.keys(mod).sort();
       for (const n of names) assert.ok(INSTALLER_EXPORTS.includes(n), `${id}: installer exports "${n}", not in the contract`);
+      if (mod.safety) assert.deepEqual(Object.entries(mod.safety).map(([k, v]) => `${k} ${typeof v}`), ['shared string', 'after string'], `${id}: safety`);
       for (const n of INSTALLER_REQUIRED) assert.equal(typeof mod[n], 'function', `${id}: installer must export ${n}()`);
     });
 

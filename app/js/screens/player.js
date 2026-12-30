@@ -249,7 +249,7 @@
   // progress: 0..1 for the show on now, null for the others.
   function programmeCard(p, progress) {
     var on = progress !== null, c = UI.el('div', 'scard' + (on ? ' now' : '')), src = App.Epg.picture(p, 360, 202);
-    if (src) {
+    if (App.isPublicUrl(src)) {
       var img = new Image();
       img.onload = function () { c.classList.add('has-pic'); };
       img.onerror = function () { c.removeChild(img); };

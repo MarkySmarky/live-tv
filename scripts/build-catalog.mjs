@@ -9,9 +9,9 @@ import { dirname } from 'node:path';
 import vm from 'node:vm';
 
 // The same builder the TV runs (app/js/catalog-build.js), loaded as the classic script it is.
-const sandbox = { self: {} };
+const sandbox = { self: {}, URL };
 vm.createContext(sandbox);
-vm.runInContext(readFileSync(new URL('../app/js/catalog-build.js', import.meta.url), 'utf8'), sandbox);
+for (const f of ['address.js', 'catalog-build.js']) vm.runInContext(readFileSync(new URL('../app/js/' + f, import.meta.url), 'utf8'), sandbox);
 const { buildCatalog } = sandbox.self.App;
 
 const API = 'https://iptv-org.github.io/api/';

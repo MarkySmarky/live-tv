@@ -187,7 +187,7 @@ test('the dial works with a pointer', async ({ page }) => {
 
 test('a station that fails says so on the dial, and it still turns', async ({ page }) => {
   await open(page);
-  answers = (url) => url.includes('countrycode=IL') ? [IL[0], station('Gone', { url_resolved: 'https://s/gone-dead.mp3' }), IL[1]] : answer(url);
+  answers = (url) => url.includes('countrycode=IL') ? [IL[0], station('Gone', { url_resolved: 'https://s.tv/gone-dead.mp3' }), IL[1]] : answer(url);
   await toRadio(page);
   await expect(focused(page)).toContainText('Alef');
   await press(page, ...right(3), 'Enter', 'ArrowRight');
@@ -391,7 +391,7 @@ test('CH+ and CH- stay in one kind: from a list with both, TV goes to TV and rad
 
 test('a station that is off-air says so on the dial: OK tries again, Right moves on', async ({ page }) => {
   await open(page);
-  answers = (url) => url.includes('countrycode=IL') ? [station('Gone', { url_resolved: 'https://s/gone-dead.mp3' }), IL[0]] : answer(url);
+  answers = (url) => url.includes('countrycode=IL') ? [station('Gone', { url_resolved: 'https://s.tv/gone-dead.mp3' }), IL[0]] : answer(url);
   await toRadio(page);
   await expect(focused(page)).toContainText('Gone');
   await press(page, 'Enter');

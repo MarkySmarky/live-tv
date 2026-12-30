@@ -38,6 +38,8 @@ test('an endless station plays on one connection, with no errors', async ({ page
   await expect(page.locator('.home .tile.focused')).toBeVisible();
 
   await page.evaluate((u) => {
+    const real = App.isPublicUrl;        // the test's station is on this computer, where the app plays nothing
+    App.isPublicUrl = (x) => x.startsWith(u) || real(x);
     App.ctx.tuner.setMuted(true);        // Chromium starts sound by itself only when muted
     App.ctx.tuner.tune({ id: 'radio', n: 'Radio', r: 1, s: [{ u }] }, (st) => { window.__state = st.type; });
   }, station.url);

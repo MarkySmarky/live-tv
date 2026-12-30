@@ -13,14 +13,14 @@ export const catalog = {
     { id: 'news', name: 'News', count: 4 },
   ],
   channels: [
-    { id: 'kan.il', n: 'Kan 11', an: ['כאן 11'], o: 11, c: 'IL', k: ['news'], l: '', s: [{ u: 'https://s/kan-ok.m3u8', q: '' }] },
-    { id: 'i24.il', n: 'i24 News', c: 'IL', k: ['news'], l: '', s: [{ u: 'https://s/i24-silent-dead.m3u8', q: '' }, { u: 'https://s/i24-ok.m3u8', q: '' }] },
-    { id: 'gone.il', n: 'Gone TV', c: 'IL', k: [], l: '', s: [{ u: 'https://s/gone-dead.m3u8', q: '' }, { u: 'https://s/gone-hang.m3u8', q: '' }] },
-    { id: 'f24.fr', n: 'France 24', c: 'FR', k: ['news', 'kids'], l: '', s: [{ u: 'https://s/f24-ok.m3u8', q: '' }] },
-    { id: 'tv.br', n: 'Brasil TV', c: 'BR', k: [], l: '', s: [{ u: 'https://s/br-ok.m3u8', q: '' }] },
-    { id: 'erste.de', n: 'Das Erste', c: 'DE', k: [], l: '', s: [{ u: 'https://s/de-ok.m3u8', q: '' }] },
-    { id: 'geo.de', n: 'Geo TV', c: 'DE', k: [], l: '', s: [{ u: 'https://s/geo-x.m3u8', q: '', g: 1 }] },
-    { id: 'stall.fr', n: 'Stall TV', c: 'FR', k: ['news'], l: '', s: [{ u: 'https://s/f24-stall.m3u8', q: '' }] },
+    { id: 'kan.il', n: 'Kan 11', an: ['כאן 11'], o: 11, c: 'IL', k: ['news'], l: '', s: [{ u: 'https://s.tv/kan-ok.m3u8', q: '' }] },
+    { id: 'i24.il', n: 'i24 News', c: 'IL', k: ['news'], l: '', s: [{ u: 'https://s.tv/i24-silent-dead.m3u8', q: '' }, { u: 'https://s.tv/i24-ok.m3u8', q: '' }] },
+    { id: 'gone.il', n: 'Gone TV', c: 'IL', k: [], l: '', s: [{ u: 'https://s.tv/gone-dead.m3u8', q: '' }, { u: 'https://s.tv/gone-hang.m3u8', q: '' }] },
+    { id: 'f24.fr', n: 'France 24', c: 'FR', k: ['news', 'kids'], l: '', s: [{ u: 'https://s.tv/f24-ok.m3u8', q: '' }] },
+    { id: 'tv.br', n: 'Brasil TV', c: 'BR', k: [], l: '', s: [{ u: 'https://s.tv/br-ok.m3u8', q: '' }] },
+    { id: 'erste.de', n: 'Das Erste', c: 'DE', k: [], l: '', s: [{ u: 'https://s.tv/de-ok.m3u8', q: '' }] },
+    { id: 'geo.de', n: 'Geo TV', c: 'DE', k: [], l: '', s: [{ u: 'https://s.tv/geo-x.m3u8', q: '', g: 1 }] },
+    { id: 'stall.fr', n: 'Stall TV', c: 'FR', k: ['news'], l: '', s: [{ u: 'https://s.tv/f24-stall.m3u8', q: '' }] },
   ],
 };
 
@@ -93,7 +93,7 @@ export const test = base.extend({
     // The fake stream server, as the app's probe sees it: "dead" 404, "geo" 403, "hang" never
     // answers, anything else a live playlist. page.probed lists what was asked.
     page.probed = [];
-    await page.route('https://s/**', (r) => {
+    await page.route('https://s.tv/**', (r) => {
       const url = r.request().url(), cors = { 'Access-Control-Allow-Origin': '*' };
       page.probed.push(url);
       if (url.includes('hang')) return;
@@ -136,7 +136,7 @@ export async function weatherServer(page, say = {}) {
 }
 
 // ----- radio -----
-export const station = (name, o) => ({ stationuuid: name, name, url_resolved: `https://s/${name.replace(/\s/g, '')}-ok.m3u8`, homepage: '', favicon: '', tags: 'news', countrycode: 'IL', codec: 'MP3', bitrate: 128, hls: 0, lastcheckok: 1, ...o });
+export const station = (name, o) => ({ stationuuid: name, name, url_resolved: `https://s.tv/${name.replace(/\s/g, '')}-ok.m3u8`, homepage: '', favicon: '', tags: 'news', countrycode: 'IL', codec: 'MP3', bitrate: 128, hls: 0, lastcheckok: 1, ...o });
 
 // Radio Browser as the TV sees it. answer(url) → JSON, or null for a server that never answers. Returns what was asked.
 export async function radioBrowser(page, answer) {
