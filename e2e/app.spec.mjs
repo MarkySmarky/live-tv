@@ -1337,6 +1337,7 @@ test('Motion off: focus jumps, spinners still turn, and it lasts', async ({ page
 
 test('Motion off: the loading screen still shows it is working', async ({ page }) => {
   await choose(page, 'Animations', 'Off');
+  await page.evaluate(() => { document.getElementById('splash').appendChild(App.UI.loadbar()); });   // it went when Home came
   expect(await page.locator('#splash .loadbar i').evaluate((el) => getComputedStyle(el).animationName)).toBe('loadsweep');
   await expect(page.locator('#splash .loadbar')).toHaveCSS('opacity', '1');
 });

@@ -250,7 +250,9 @@
     setCatalog(data);
     pinLocalCountry();
     push(newHome());
-    document.getElementById('splash').style.display = 'none';
+    var splash = document.getElementById('splash'), bar = splash.querySelector('.loadbar');
+    splash.style.display = 'none';
+    if (bar) splash.removeChild(bar);   // it is over: nothing hidden that moves
   }
 
   function cache(key) { return Src.idbCache(window.indexedDB, key); }

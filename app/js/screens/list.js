@@ -258,7 +258,7 @@
       b.appendChild(UI.el('span', null, st.note));
       p.appendChild(b);
     }
-    p.appendChild(mid);
+    if (mid.firstChild) p.appendChild(mid);
   };
 
   // "Radio is playing: <station>", with the player's sound bars.
