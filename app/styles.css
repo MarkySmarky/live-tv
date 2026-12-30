@@ -71,7 +71,6 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 /* Light plate: one surface for logos (drawn for white) and, without one, the name as type. */
 .plate.lit, .plate.lit:not(.has-logo) { background: var(--lift); box-shadow: 0 24px 60px rgba(var(--shadow), 0.55), inset 0 0 0 1px rgba(var(--ink), 0.06); }
 .plate.lit.has-logo { background: var(--plate-lit); }
-.plate.lit .logo { max-width: 62%; max-height: 52%; }
 .plate.lit .initials { color: var(--text); font-weight: 600; letter-spacing: -0.5px; line-height: 1.15; text-align: center; padding: 0 30px; }
 @keyframes hold { 50% { transform: scale(1.025); } }
 
@@ -98,7 +97,7 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .plate:not(.has-logo) { background: var(--lift); }  /* no logo: dark, gold initials */
 .plate.has-logo .initials { display: none; }
 .plate .logo {
-  position: absolute; max-width: 72%; max-height: 64%;
+  position: absolute; width: 68%; height: 60%; object-fit: contain;  /* the same part of every plate; UI.plate keeps a small one from blurring */
   opacity: 0;
 }
 .player .plate .logo { filter: drop-shadow(0 0 1.5px var(--logo-line)); }  /* still screens only */
@@ -212,8 +211,8 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .disc .plate { width: 340px; height: 340px; border-radius: 38px; }
 .disc.mini .plate { width: 220px; height: 220px; border-radius: 28px; }
 .plate .initials .icon { width: 96px; height: 96px; stroke-width: 1.4; color: var(--t2); }
-.plate.sq .logo, .tile.card .sq .logo { max-width: 78%; max-height: 78%; }
-.plate.lg.sq .logo { max-height: 90%; }
+.plate.sq .logo { width: 78%; height: 78%; }
+.plate.lg.sq .logo { height: 90%; }
 /* Many station logos are white, made for a dark page: the same grey as in the lists shows them and dark ones. */
 .plate.sq.has-logo, .row.channels .tile.card .art.sq.has-logo { background: var(--plate-row); }
 .pstate.playing .loadbar, .pstate.idle .loadbar { visibility: hidden; }
@@ -429,7 +428,6 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 }
 /* Light only behind a logo that loaded (logos are drawn for white); without one: dark, the name in white. */
 .row.channels .tile.card .art.has-logo { background: var(--plate-lit); }
-.tile.card .logo { max-width: 58%; max-height: 48%; }
 .tile.card .initials {
   font-size: 30px; font-weight: 600; letter-spacing: -0.3px; line-height: 1.15; color: var(--text);
   padding: 0 26px; text-align: center; max-height: 70px; overflow: hidden;

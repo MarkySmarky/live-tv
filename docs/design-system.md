@@ -114,6 +114,16 @@ Blur is never allowed, and neither is `backdrop-filter`. A blurred shadow is slo
 | `app/styles.css` | `.player .plate .logo` | `drop-shadow(0 0 1.5px var(--logo-line))` | Keeps a white logo visible on its light plate. The player's screens hold still. |
 | `app/styles.css` | `.player .plate.big.grey` | `grayscale(1)` | The logo of a channel that is off the air, on a screen that holds still. |
 
+## Logos
+
+A logo fills the same part of every plate, 68% of its width or 60% of its height, whichever it reaches first, so it is larger on
+a large card and smaller on a small one (`.plate .logo`). A station's fills 78% of its square. Don't give a screen percentages
+of its own. `UI.plate` lets a small picture grow to one and a half times its size and no further, as more would blur, and shows
+the name instead of a picture as small as a browser tab's icon.
+
+The copies an install carries are made ready for the light plates (`tidy` in `scripts/fetch-logos.mjs`): no empty room or white
+box around them, and a white logo turned dark. The largest plate is 420 pixels wide: when one grows, `LARGEST` there grows too.
+
 ## Focus
 
 Most remotes have no pointer, so the focused item must be obvious from across the room. Use one of these:
