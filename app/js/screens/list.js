@@ -14,42 +14,30 @@
   // ----- Guide panel: numbered channel rows + a live preview of the focused one -----
   var PREVIEW = { left: 770, top: 170, width: 1120, height: 630 }; // screen px, the video's spot (.preview in styles.css)
   var LIST = { tileH: 92, rowGap: 8, height: 844 };
-  var WIDE = { tileH: 116, rowGap: 2, height: 870 }; // over the whole-screen picture
+  var WIDE = { tileH: 108, rowGap: 18, height: 866 }; // logos over the whole-screen picture
   var REST = 120; // ms without a move before the box beside the list follows
   var PAGE = 8; // rows per CH+/CH- page
 
   // p: the show that search found on this channel, told instead of the country.
-  // wide: over the whole-screen picture, a larger card with what is on now, and no number.
+  // wide: over the whole-screen picture, only the channel's card. The words stand once, low on the screen.
   function guideRow(ctx, ch, i, showCountry, p, wide) {
     var t = UI.el('div', 'tile grow');
     if (!wide) t.appendChild(UI.el('div', 'num', String(i + 1)));
-    t.appendChild(UI.plate(ch, 'lg'));
-    var info = UI.el('div', 'info');
+    t.appendChild(UI.plate(ch, 'lg', wide));
+    var info = UI.el('div', 'info'), country = ctx.catalog.countryByCode[ch.c];
     info.appendChild(UI.el('div', 'name', ch.n));
-    var country = ctx.catalog.countryByCode[ch.c], guided = wide && App.Epg.ids[ch.id];
     if (p) {
       var when = info.appendChild(UI.el('div', 'where'));
       when.appendChild(UI.el('span', 'found-show', p.title)).dir = 'auto';
       when.appendChild(UI.el('span', null, '\u00a0· ' + (Date.parse(p.since) <= Date.now() ? 'Now' : App.Epg.clock(p.since))));
-    } else if (showCountry && country && !guided) info.appendChild(UI.where(country, ch.r && !ctx.stations));
-    if (guided) onNow(ch, info);
-    t.appendChild(info);
+    } else if (showCountry && country) info.appendChild(UI.where(country, ch.r && !ctx.stations));
+    if (!wide) t.appendChild(info);
     if (ctx.store.isFav(ch.id)) t.appendChild(UI.favBadge('favorites'));
     if (ctx.store.isFailed(ch.id)) {
       t.classList.add('failed');
       t.appendChild(UI.el('div', 'badge off', 'May be off-air'));
     }
     return t;
-  }
-
-  // The show and how far it is. Its room is kept before the guide comes, so nothing jumps.
-  function onNow(ch, info) {
-    var box = info.appendChild(UI.el('div', 'row-now'));
-    App.Epg.lookup(ch.id, function (r) {
-      if (!r) { info.removeChild(box); return; }
-      box.appendChild(UI.el('div', 'show', r.now.title)).dir = 'auto';
-      box.appendChild(UI.el('i', 'prog')).appendChild(UI.el('i')).style.width = Math.round(100 * r.progress) + '%';
-    });
   }
 
   // opts: {items, showCountry, place, onOk(i), emptyText, shows}
@@ -158,7 +146,7 @@
       });
       box.appendChild(later);
       info.appendChild(box);
-      if (self.arrange) self.arrange(info);                  // Home: the show is the headline
+      if (self.arrange) self.arrange(info);                  // the show is the headline
     });
   };
 
@@ -312,18 +300,17 @@
 
   GuidePanel.prototype.destroy = function () { this.stopPreview(); };
 
-  // ----- The same over the whole screen: the picture everywhere, the list on the left, the channel's name low on the right -----
+  // ----- The same over the whole screen: the picture everywhere, logos down the left, the words low beside them -----
   function WidePanel(ctx, opts) {
     GuidePanel.call(this, ctx, opts);
     this.spot = App.cover;
     this.el.removeChild(this.box);
-    this.info.className = 'full-info';
+    this.info.className = 'full-info hero';
     this.el.insertBefore(this.pstate, this.grid.el);
     this.el.insertBefore(UI.el('div', 'curtain'), this.pstate);   // between the picture and everything else until it plays
   }
   var W = WidePanel.prototype = Object.create(GuidePanel.prototype);
   W.wide = true;
-  W.still = function () { return this.ctx.store.choice('preview') === 'off'; };
 
   // The copies of the name that light up while the channel loads (.run in styles.css).
   W.showInfo = function (ch) {
@@ -332,10 +319,35 @@
     for (var i = 0; i < 5; i++) name.appendChild(UI.el('div', 'run')).setAttribute('data-name', ch.n);
   };
 
+  // Under the show: when it began, how far it is, when it ends.
+  W.arrange = function (info) {
+    var times = info.querySelector('.times'), hours = times.textContent.split(' – ');
+    times.textContent = hours[0];
+    times.appendChild(info.querySelector('.prog'));
+    times.appendChild(document.createTextNode(hours[1]));
+    info.querySelector('.onnow').insertBefore(times, info.querySelector('.later'));
+    [].forEach.call(info.querySelectorAll('.at'), function (at) { at.textContent = 'Next'; });
+  };
+
+  // While the radio plays, or on a station: bars, which rise when the station is heard. Its name is in the player on Home, and in words where there is none.
+  W.station = function (st) {
+    var bar = this.ctx.bar, c = this.el.classList, own = st && st.channel.r, on = !!(bar.on || own);
+    if (on && !this.bars) {
+      this.bars = this.el.insertBefore(UI.bars(32, 4, 30, function (i, b) {
+        b.style.opacity = i / 42;                        // faint beside the words
+        return 190 + 75 * Math.sin(i * 0.42) + 65 * Math.sin(i * 1.7) + 45 * Math.sin(i * 3.1);
+      }), this.info);
+    }
+    c.toggle('radio-on', on);
+    c.toggle('named', bar.on && bar.shown());
+    c.toggle('heard', on && (own && !bar.on ? st : bar.st).type === 'playing');
+  };
+
   // Until the picture comes, only light runs through the channel's name: no box, no words.
   W.showState = function (st) {
-    var opening = (st.type === 'idle' || st.type === 'tuning') && !st.station && !st.channel.r && !this.still();
-    this.el.classList.toggle('live', st.type === 'playing' || st.type === 'buffering');
+    var opening = (st.type === 'idle' || st.type === 'tuning') && !st.station && !st.note && this.how(st.channel) !== 'off';
+    this.station(st);
+    this.el.classList.toggle('live', !st.channel.r && (st.type === 'playing' || st.type === 'buffering'));
     this.el.classList.toggle('opening', opening);
     if (!opening) return GuidePanel.prototype.showState.call(this, st);
     this.radioBox = this.disc = '';
@@ -350,8 +362,8 @@
     var self = this;
     this.ctx = ctx; this.type = type; this.id = id; this.country = country || null;
     this.section = type === 'favorites' ? 'favorites' : null;
-    this.wide = true;          // app.js: the clock and the hints stand over a picture
-    this.el = UI.el('div', 'screen list full over wide');
+    this.wide = ' full over wide' + (ctx.store.choice('sideMenu') === 'shown' ? ' beside' : '');   // app.js: the clock and the hints stand over a picture
+    this.el = UI.el('div', 'screen list' + this.wide + (this.section ? ' favorites' : ''));
     var header = UI.el('div', 'header');
     var place = this.place = ctx.catalog.countryByCode[type === 'country' ? id : this.country];
     header.appendChild(UI.title(ctx.catalog.titleFor(type, id, this.country), place, type === 'country' ? '' : ctx.catalog.titleFor(type, id)));
@@ -427,6 +439,7 @@
   ChannelList.prototype.focusHeader = function (i) {
     if (!this.buttons.length) return;
     this.inHeader = true;
+    this.el.classList.add('up');                           // the buttons show only now
     this.panel.blur();
     this.buttons[this.bi].el.classList.remove('focused');
     this.bi = i;
@@ -436,6 +449,7 @@
   ChannelList.prototype.focusList = function () {
     if (!this.list.length) return;
     this.inHeader = false;
+    this.el.classList.remove('up');
     if (this.buttons.length) this.buttons[this.bi].el.classList.remove('focused');
     this.panel.refocus();
   };

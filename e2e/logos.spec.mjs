@@ -35,6 +35,9 @@ test('a logo fills the same part of every box, small or large', async ({ page })
   await open(page);
   await expect(page.locator('.home .has-logo')).toHaveCount(3);
   fits(await drawn(page, '.home'), 'Home');
+  await page.evaluate(() => App.ctx.openList('country', 'IL'));
+  await expect(page.locator('.wide .grow .has-logo')).toHaveCount(3);
+  fits(await drawn(page, '.wide .grow'), 'a list');
   for (const cls of ['mini lit', 'big lit', 'art', 'lg']) {
     await page.evaluate(([c, list]) => {
       const box = document.body.appendChild(App.UI.el('div', 'screen player try'));

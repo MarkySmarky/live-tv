@@ -216,7 +216,7 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 /* Many station logos are white, made for a dark page: the same grey as in the lists shows them and dark ones. */
 .plate.sq.has-logo, .row.channels .tile.card .art.sq.has-logo { background: var(--plate-row); }
 .pstate.playing .loadbar, .pstate.idle .loadbar { visibility: hidden; }
-.guide .pstate.radio { background: var(--card); }
+.preview .pstate.radio { background: var(--card); }
 .pstate.radio .plate { animation: none; }
 .pstate.radio .note { height: 26px; margin-top: 8px; color: var(--t4); }
 .pstate.radio .loadbar { margin-top: 16px; }
@@ -850,8 +850,8 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .name-small .hero .title, .name-small .hero .now .show { font-size: 44px; letter-spacing: -1px; line-height: 56px; }
 .name-large .hero .title, .name-large .hero .now .show { font-size: 104px; letter-spacing: -3px; line-height: 116px; }
 .hero .sub, .hero .onnow .times { margin: 12px 0 0; line-height: 36px; color: var(--t1); }
-.home:not(.noshow) .has-guide .title { font-size: 32px; font-weight: 700; letter-spacing: 0; line-height: 44px; }
-.home:not(.noshow) .has-guide .flag { width: 36px; height: 24px; margin-left: 14px; }
+:not(.noshow) > .hero.has-guide .title { font-size: 32px; font-weight: 700; letter-spacing: 0; line-height: 44px; }
+:not(.noshow) > .hero.has-guide .flag { width: 36px; height: 24px; margin-left: 14px; }
 .hero.has-guide { padding-bottom: 136px; }
 .name-small .has-guide { padding-bottom: 104px; }
 .name-large .has-guide { padding-bottom: 164px; }
@@ -878,12 +878,12 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .full .browse .track { margin-left: -23px; }
 #top.full ~ #radiobar { left: 90px; }
 #top.beside ~ #radiobar { left: 160px; }
-.menu-open .full .rows, .menu-open .home .full-info, .menu-open .wide .header, .menu-open .wide .guide-list { visibility: hidden; }
+.menu-open .full .rows, .menu-open .full-info, .menu-open .wide .header, .menu-open .wide .guide-list { visibility: hidden; }
 .menu.away:not(.open) { width: 30px; opacity: 0; }
 .menu.away:not(.open) .mi { pointer-events: none; }
 /* A station plays, so there is no picture: the theme's light, and the dial's bars, large. They go in steps, all at the same moments,
    as the light in the name does. */
-.radio-on.named .pstate, .radio-on .pstate .plate, .radio-on .note, .full > .eq { display: none; }
+.radio-on.named .pstate, .radio-on .pstate .plate, .radio-on .disc, .radio-on .loadbar, .radio-on .pstate:not(.radio) .note, .radio-on .pstate::before, .full > .eq, .guide > .eq { display: none; }
 .radio-on .curtain::after { background: radial-gradient(1300px 700px at 90% 55%, rgba(var(--light), 0.34), rgba(var(--light), 0.08) 60%, rgba(var(--light), 0) 90%); }
 .radio-on > .eq { display: block; position: absolute; left: 960px; top: 200px; width: 960px; height: 400px; }
 .radio-on .full-info { width: 840px; }  /* its words end where the bars begin */
@@ -900,33 +900,29 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 #top.full ~ #hints { padding: 0 90px; justify-content: flex-end; background: none; border: 0; }
 .full ~ #hints .hint:last-child { margin: 0; }
 
-/* A list of channels, over the whole screen too: the list on the left, the channel's name and show low on the right. */
+/* A list of channels, over the whole screen too: only logos down the left side, and the words once, low beside them. */
 .wide.over .pstate::before { background: var(--fade-side); }
-.wide.over .pstate .mid { left: 1010px; top: 300px; width: 820px; }
 .wide .guide::before { display: none; }
-.wide .guide-list { left: 150px; top: 154px; width: 650px; clip-path: inset(14px 0px 12px 0px); }
-.wide .guide-list .tile.grow { height: 116px; padding: 0; border-radius: 0; transition: none; }
-.wide .grow:not(.focused) .info { opacity: 0.72; }
-.wide .guide-list .tile.grow.focused { background: none; color: var(--text); }
-.wide .header { position: relative; z-index: 1; }  /* over the shade */
-.wide .grow .badge { position: absolute; right: auto; }
-.wide .grow .badge.fav { left: 132px; top: 19px; width: 32px; height: 32px; margin: 0; padding: 0; border-radius: 17px; background: var(--veil); color: var(--on-veil); font-size: 18px; line-height: 32px; text-align: center; }  /* on its card, as on Home */
-.wide .grow .badge.off { left: 14px; bottom: 17px; margin: 0; font-size: 16px; }
-.wide .grow .plate.lg { width: 160px; height: 90px; margin: 0 24px 0 10px; border-radius: 12px; }
+.wide.over .pstate .mid { left: 370px; top: 180px; width: 560px; align-items: flex-start; text-align: left; }
+.wide .guide-list { left: 90px; top: 152px; width: 208px; clip-path: inset(14px 0px 12px 0px); }
+.wide .guide-list .tile.grow, .wide .guide-list .tile.grow.focused { height: 108px; margin: 0; padding: 0 8px; background: none; overflow: visible; transition: none; }
+.wide .grow .plate.lg { width: 192px; height: 108px; margin: 0; border-radius: 12px; }
 .wide .grow .plate.lg.has-logo:not(.sq) { background: var(--plate-lit); }
-.wide .grow .plate .logo { max-width: 62%; max-height: 54%; }
+.wide .grow .initials { max-height: 78px; padding: 0 12px; font-size: 22px; line-height: 26px; text-align: center; overflow: hidden; }
+.wide .grow .badge { position: absolute; right: auto; margin: 0; }
+.wide .grow .badge.fav { left: 160px; top: 8px; width: 32px; height: 32px; padding: 0; border-radius: 17px; background: var(--veil); color: var(--on-veil); font-size: 18px; line-height: 32px; text-align: center; }  /* on its card, as on Home */
+.wide .grow .badge.off { left: 16px; bottom: 8px; font-size: 16px; }
 .wide .grow.failed .plate.has-logo { opacity: 1; }  /* the frame stays white */
 .wide .grow.failed .logo { opacity: 0.4; }
 .wide .grow.focused .plate { box-shadow: 0 0 0 4px var(--base), 0 0 0 8px var(--focus); }
-.wide .grow .name { max-width: 84%; font-size: 28px; line-height: 34px; transform-origin: 0 50%; }
-.wide .grow.focused .name { transform: scale(1.16); }  /* larger without laying the row out again */
-.wide .grow .where { color: var(--t1); }
-.row-now { height: 41px; }
-.row-now .show { font-size: 22px; line-height: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--t1); }
-.row-now .prog, .row-now .prog i { display: block; width: 260px; height: 5px; border-radius: 3px; background: var(--track); }
-.row-now .prog { margin-top: 8px; }
-.row-now .prog i { background: var(--accent); }
-.wide .full-info { left: 1010px; bottom: 110px; width: 820px; }
+.wide .header { position: relative; z-index: 1; margin-left: -102px; }  /* over the shade, on the cards' edge */
+.wide:not(.up) .header:not(:hover) .button { opacity: 0; }  /* they wait until somebody goes up to them, or points there */
+.wide .header .button:not(.focused) { background: var(--over); color: var(--text); }
+.wide .guide.bare .guide-list { left: 86px; width: 1000px; }
+.wide .hero { left: 370px; bottom: 112px; width: 1460px; }
+.wide.beside .guide .guide-list { left: 152px; }
+.wide.beside .header { margin-left: -40px; }
+.wide.beside .hero, .wide.beside .pstate .mid { left: 432px; }
 #top.wide ~ .menu:not(.open) { background: none; }
 
 /* Settings: Animations off (what says "working" still turns), Button hints off. */

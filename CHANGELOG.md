@@ -25,8 +25,8 @@ updating needs something from you, **minor** for something new, **patch** for fi
   the radio and brings the picture back.
 - The channel list over a full-screen channel looks like Home: its cards, with the name above them. The programmes before and
   after show as picture cards by themselves, and the picture stays visible behind.
-- The channels of a country or a category, and Favorites, stand over the whole screen too: the channel you're on plays behind
-  them, each has its logo and what is on now, and the name and the programme are low on the right.
+- The channels of a country or a category, and Favorites, stand over the whole screen too: only their logos down the left side,
+  the channel you're on playing behind them, and its name, its show and what is next once, low on the screen.
 - Logos are larger and fill every card alike, large or small. White logos show on their light cards, and the white boxes and
   empty room around many are gone. Of several logos a channel has, the app takes one that is sharp and light enough for a TV.
   The first install after this fetches all logos again, so it takes longer.
