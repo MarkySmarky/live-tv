@@ -57,7 +57,7 @@ function placeCheck(ctx, safety) {
   return {
     id: 'place', ok: false, who: 'human', detail: 'Nobody has said yet where this TV stands.',
     fix: 'Is this TV at home, or shared (an office, a shop, a waiting room)? Ask, never guess. Before they choose shared, tell them: ' +
-      `${safety.shared} Then run install again with --place home or --place shared.`,
+      `${safety.shared} For a shared TV, go through docs/offices.md with them first. Then run install again with --place home or --place shared.`,
   };
 }
 

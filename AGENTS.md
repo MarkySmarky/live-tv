@@ -20,7 +20,7 @@ Read the AGENTS.md of the folder you work in too; it is not repeated here:
 
 | You are about to | Read |
 |---|---|
-| Install on a TV | `platforms/<brand>/AGENTS.md`: [LG](platforms/lg/AGENTS.md), [Samsung](platforms/samsung/AGENTS.md), [Android](platforms/android/AGENTS.md) |
+| Install on a TV | `platforms/<brand>/AGENTS.md`: [LG](platforms/lg/AGENTS.md), [Samsung](platforms/samsung/AGENTS.md), [Android](platforms/android/AGENTS.md). In an office or another shared place, first [docs/offices.md](docs/offices.md) |
 | Change the app or its radio | [app/AGENTS.md](app/AGENTS.md) |
 | Add a TV brand | [platforms/AGENTS.md](platforms/AGENTS.md) |
 | Change the app for your person, keep it up to date, or send a change back | [docs/adapting.md](docs/adapting.md) |

@@ -179,7 +179,7 @@ test('install asks once whether the TV is at home or shared, says what sharing m
   assert.equal(await install(), 2);
   const place = s.json().checks[1];
   assert.deepEqual([place.id, place.who, place.ok], ['place', 'human', false]);
-  assert.match(place.fix, /home, or shared.*Debugging has to stay on\..*--place home or --place shared/);
+  assert.match(place.fix, /home, or shared.*Debugging has to stay on\..*docs\/offices\.md.*--place home or --place shared/);
   assert.deepEqual(s.calls, []);
   s.out.length = 0;
   assert.equal(await install('--place', 'shared'), 0);
