@@ -14,14 +14,18 @@ function frame(op, payload) {
   return Buffer.concat([head, mask, body]);
 }
 
-// connect({ host, path, timeout }) → { next(): Promise<object>, send(obj), close() }
+// connect({ host, path, timeout }) → { certificate, next(): Promise<object>, send(obj), close() }
+// The TV's certificate is signed by nobody a computer knows, so it can't be validated the usual way. path(certificate) gets
+// its SHA-256 fingerprint before anything is sent, so the caller sends a secret only to a certificate it has met before.
 export function connect({ host, port = 8002, path, timeout = 30000 }) {
   return new Promise((resolve, reject) => {
     const queue = [], waiting = [];
     let upgraded = false;
-    const s = tls.connect({ host, port, rejectUnauthorized: false }, () => s.write(
-      `GET ${path} HTTP/1.1\r\nHost: ${host}:${port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n` +
-      `Sec-WebSocket-Key: ${crypto.randomBytes(16).toString('base64')}\r\nSec-WebSocket-Version: 13\r\n\r\n`));
+    const s = tls.connect({ host, port, rejectUnauthorized: false }, () => {
+      session.certificate = s.getPeerCertificate().fingerprint256;
+      s.write(`GET ${path(session.certificate)} HTTP/1.1\r\nHost: ${host}:${port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n` +
+      `Sec-WebSocket-Key: ${crypto.randomBytes(16).toString('base64')}\r\nSec-WebSocket-Version: 13\r\n\r\n`);
+    });
     const deliver = (msg) => (waiting.length ? waiting.shift()(msg) : queue.push(msg));
     s.on('data', (d) => {
       if (!upgraded) {
@@ -41,6 +45,7 @@ export function connect({ host, port = 8002, path, timeout = 30000 }) {
     s.on('error', reject);
     s.setTimeout(timeout, () => { s.destroy(); reject(new Error('The TV did not answer on port 8002')); });
     const session = {
+      certificate: '',
       next: () => new Promise((r) => (queue.length ? r(queue.shift()) : waiting.push(r))),
       send: (obj) => s.write(frame(1, JSON.stringify(obj))),
       close: () => s.end(),
