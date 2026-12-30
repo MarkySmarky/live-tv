@@ -136,7 +136,7 @@ const decisions = (doc) => (doc.split('## Decisions that stay')[1] || '').split(
   .filter((l) => /^\|(?! *(Decision|-))/.test(l)).map((line) => ({ line, guards: [...line.matchAll(/`([^`]+)`: "([^"]+)"/g)].map((m) => ({ file: m[1], name: m[2] })) }));
 const unguarded = (doc) => decisions(doc).flatMap(({ line, guards }) => {
   if (!guards.length) return [`${line}: name the test that guards it, as \`file\`: "test name"`];
-  return guards.filter((g) => !existsSync(new URL('../' + g.file, import.meta.url)) || ![`test('${g.name.replace(/'/g, "\\'")}'`, `test("${g.name}"`].some((t) => read(g.file).includes(t)))
+  return guards.filter((g) => !existsSync(new URL('../' + g.file, import.meta.url)) || ![`test('${g.name.replace(/[\\']/g, '\\$&')}'`, `test("${g.name}"`].some((t) => read(g.file).includes(t)))
     .map((g) => `${g.file} has no test "${g.name}". Don't drop the guard of a decision: ask the person first, then update AGENTS.md`);
 });
 
