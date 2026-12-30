@@ -32,6 +32,7 @@ only you can do on the TV, such as turning on Developer Mode.
 | Android TV, Google TV, Fire TV, car head units (experimental) | Android 7+, Fire OS 6+ | not yet on a real device | `adb` for the ready-made app; Docker or Colima to build your own |
 
 The computer also needs [Node.js](https://nodejs.org) 22+. Rather do it yourself? [Install by hand](docs/install.md).
+**In an office or another shared place?** Read [this first](docs/offices.md).
 
 **No agent and no commands?** Install the ready-made package of the
 [newest release](https://github.com/MarkySmarky/live-tv/releases/latest): on [LG](docs/install.md#with-an-app-no-commands)
