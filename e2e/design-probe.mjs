@@ -208,6 +208,11 @@ export function probe() {
   }
   // The best mark's contrast: with what surrounds it, and (a fill, a border) with the same thing unfocused.
   function checkFocus(f) {
+    const track = f.el.closest('.shelf .track');             // the one row of channels: size and strength, no ring (docs/design-system.md, Focus)
+    if (track) {
+      const strength = (t) => parseFloat(getComputedStyle(t).opacity), rest = Array.from(track.children).filter((t) => t !== f.el);
+      return new DOMMatrix(getComputedStyle(f.el).transform).a >= 1.2 && strength(f.el) === 1 && rest.every((t) => strength(t) <= 0.5) ? Infinity : 0;
+    }
     const lit = f.parts.map((p) => marks(p.part));
     f.el.classList.remove('focused');
     const plain = f.parts.map((p) => marks(p.part));

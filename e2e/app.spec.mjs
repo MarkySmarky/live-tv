@@ -73,7 +73,7 @@ test('Back after zapping lands on the channel you ended on', async ({ page }) =>
 
 test('a dead first source starts at once and is dropped as soon as the check answers', async ({ page }) => {
   await page.evaluate(() => { App.config.startTimeout = 20000; });   // the player alone would wait 20 s
-  await press(page, 'Enter', 'ArrowDown', 'Enter');         // Israel -> i24 News
+  await press(page, 'Enter', 'ArrowRight', 'Enter');        // Israel -> i24 News
   await watching(page, 'i24 News', { timeout: 3000 });
   await expect(playerState(page)).toHaveClass(/playing/);
   expect(await played(page)).toEqual(['https://s.tv/i24-silent-dead.m3u8', 'https://s.tv/i24-ok.m3u8']);
@@ -83,7 +83,7 @@ test('a dead first source starts at once and is dropped as soon as the check ans
 test('a channel refused in this country says so', async ({ page }) => {
   await page.evaluate(() => App.ctx.openList('country', 'DE'));
   await expect(screenTitle(page)).toHaveText('Germany');
-  await press(page, 'ArrowDown', 'Enter');                  // Das Erste, Geo TV
+  await press(page, 'ArrowRight', 'Enter');                 // Das Erste, Geo TV
   await expect(page.locator('.player .state.offair')).toContainText("Geo TV isn't available in your country");
   await expect(page.locator('.player .state.offair')).toContainText('Its broadcaster only allows viewers in Germany.');
 });
@@ -95,7 +95,7 @@ test('resting on a channel in a guide checks its neighbours too', async ({ page 
 });
 
 test('off-air screen waits for a button', async ({ page }) => {
-  await press(page, 'Enter', 'ArrowDown', 'ArrowDown', 'Enter');   // Gone TV: dead, then hangs
+  await press(page, 'Enter', 'ArrowRight', 'ArrowRight', 'Enter');   // Gone TV: dead, then hangs
   await expect(page.locator('.player .state.offair')).toContainText("Gone TV isn't responding right now", { timeout: 5000 });
   await expect(page.locator('.player .state .plate .initials')).toBeVisible();
   await page.waitForTimeout(3000);
@@ -110,7 +110,7 @@ test('off-air screen waits for a button', async ({ page }) => {
 
 test('buffering badge appears on a stall and then reconnects', async ({ page }) => {
   await page.evaluate(() => App.ctx.openList('category', 'news'));
-  await press(page, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter'); // Stall TV
+  await press(page, 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Enter'); // Stall TV
   await expect(page.locator('.player .state.buffering')).toContainText('Buffering…');
   await expect(page.locator('.player .state.buffering')).toContainText('Reconnecting…', { timeout: 3000 });
 });
@@ -141,7 +141,7 @@ test('going to the background stops and resumes', async ({ page }) => {
 });
 
 test('favorite a channel with Yellow; it appears on Home and survives a restart', async ({ page }) => {
-  await press(page, 'Enter', 'ArrowDown', 'y');
+  await press(page, 'Enter', 'ArrowRight', 'y');
   await expect(page.locator('#toast')).toHaveText('Added i24 News to Favorites');
   await expect(focused(page).locator('.badge.fav svg')).toBeVisible();
   await press(page, 'Escape');
@@ -162,10 +162,9 @@ test("the TV's country is in Browse on the first start; unpinned, it stays away"
 test('pin a country from its page; Browse gets a tile for it', async ({ page }) => {
   await page.evaluate(() => App.ctx.openList('country', 'FR'));
   await expect(screenTitle(page)).toHaveText('France');
-  await press(page, 'ArrowUp', 'ArrowRight');              // past the Categories button
-  await expect(page.locator('.button.focused')).toContainText('Pin to Home');
-  await press(page, 'Enter');
-  await expect(page.locator('.button.focused')).toContainText('Unpin from Home');
+  await expect(page.locator('#hints')).toContainText('Pin to Home');
+  await press(page, 'b');                                  // Blue
+  await expect(page.locator('#hints')).toContainText('Unpin from Home');
   await press(page, 'Escape');
   await expect(browse(page)).toHaveText(['Israel', 'France', 'All countries', 'All categories', 'Radio']);
 });
@@ -375,26 +374,27 @@ test('a long Home row stays inside its card, on both sides', async ({ page }) =>
   expect(outside).toEqual([]);
 });
 
-const rowNames = (page) => page.locator('.screen:visible .grow .name');
-// Guide rows are absolutely positioned (and re-added when refreshed): read them top to bottom.
+const rowNames = (page) => page.locator('.screen:visible .tile .initials');   // no logos here: a card shows the name
+// Cards are absolutely positioned: read them as they stand.
 const onScreen = (page, sel) => page.locator(sel).evaluateAll((els) =>
-  els.map((e) => [e.getBoundingClientRect().top, e.textContent]).sort((a, b) => a[0] - b[0]).map((x) => x[1]));
+  els.map((e) => [e.getBoundingClientRect().left, e.textContent]).sort((a, b) => a[0] - b[0]).map((x) => x[1]));
 
 test("a category list shows each channel's country; a country list doesn't", async ({ page }) => {
   await page.evaluate(() => App.ctx.openList('category', 'news'));
   await expect(screenTitle(page)).toHaveText('News');
-  await expect.poll(() => onScreen(page, '.screen:visible .grow .where')).toEqual(['Israel', 'Israel', 'France', 'France']);
+  const country = page.locator('.list .full-info .title .flag, .list .full-info .title .flag-name');
+  await expect(country).toHaveCount(1);
   await press(page, 'Escape', 'Enter');                     // Browse -> Israel
   await expect(screenTitle(page)).toHaveText('Israel');
   await expect(rowNames(page)).toHaveCount(3);
-  await expect(page.locator('.screen:visible .grow .where')).toHaveCount(0);
+  await expect(country).toHaveCount(0);
 });
 
 test('preview starts only after focus rests (a quarter second)', async ({ page }) => {
   await page.evaluate(() => App.ctx.openList('category', 'news'));
-  await press(page, 'ArrowDown', 'ArrowDown', 'ArrowDown');
+  await press(page, 'ArrowRight', 'ArrowRight', 'ArrowRight');
   expect(await page.evaluate(() => window.__played)).toEqual([]);
-  await expect(page.locator('.list .guide')).toHaveClass(/opening/);   // light runs through the name, as on Home
+  await expect(page.locator('.list')).toHaveClass(/opening/);   // light runs through the name, as on Home
   await page.waitForTimeout(600);
   expect(await page.evaluate(() => window.__played)).toEqual(['https://s.tv/f24-stall.m3u8']);
   await expect(page.locator('.list .full-info .title > span').first()).toHaveText('Stall TV');
@@ -415,10 +415,10 @@ test('preview never adds to Recent', async ({ page }) => {
 });
 
 test('a dead preview marks the channel without reordering', async ({ page }) => {
-  await press(page, 'Enter', 'ArrowDown', 'ArrowDown');     // Israel -> Gone TV
+  await press(page, 'Enter', 'ArrowRight', 'ArrowRight');   // Israel -> Gone TV
   await expect(page.locator('.list .pstate.offair')).toContainText('Not responding right now', { timeout: 5000 });
-  await expect(page.locator('.screen:visible .grow', { hasText: 'Gone TV' })).toContainText('May be off-air');
-  expect(await onScreen(page, '.screen:visible .grow .name')).toEqual(['Kan 11', 'i24 News', 'Gone TV']);
+  await expect(page.locator('.screen:visible .tile', { hasText: 'Gone TV' })).toContainText('May be off-air');
+  expect(await onScreen(page, '.screen:visible .tile .initials')).toEqual(['Kan 11', 'i24 News', 'Gone TV']);
 });
 
 test('empty Favorites shows a hint and Left still opens the menu', async ({ page }) => {
@@ -431,122 +431,91 @@ test('empty Favorites shows a hint and Left still opens the menu', async ({ page
   await expect(page.locator('#menu.open')).toBeVisible();
 });
 
-test('OK while watching shows the channel bar along the bottom', async ({ page }) => {
-  await press(page, 'Enter', 'Enter');                      // Israel -> Kan 11
-  await expect(page.locator('.player .state')).toHaveClass(/playing/);
-  await press(page, 'Enter');
-  const strip = page.locator('.player .strip');
-  const settled = () => strip.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((x) => x.finished)));   // slides are over
-  await expect(strip).toBeVisible();
-  await expect(page.locator('#hints')).toBeEmpty();         // nothing over the bar
-  const name = strip.locator('.full-info .title > span').first();
-  await expect(name).toHaveText('Kan 11');
-  await expect(strip.locator('.stile.current .dot')).toBeVisible();                  // the playing channel
-  await expect(strip.locator('.stile .initials')).toHaveText(['Kan 11', 'i24 News', 'Gone TV']); // list order
-  await expect(strip.locator('.stile .snum')).toHaveText(['11']);   // only channels that have a number
-  await expect(strip.locator('.scards')).toBeHidden();      // no guide, no programmes
+test('any arrow over a channel brings back the row of the list it came from, in the same place', async ({ page }) => {
+  const settled = () => page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect.getTiming().iterations !== Infinity).map((x) => x.finished)));
+  const box = (sel) => page.locator(sel).evaluate((el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); });
+  await press(page, 'Enter');                               // Israel
   await settled();
-  const box = await strip.boundingBox();
-  expect(box.y + box.height).toBe(1080);
-  expect((await strip.locator('.slist').boundingBox()).y).toBeGreaterThan(780);     // the picture stays free above it
-  const left = async () => (await strip.locator('.stile.focused').boundingBox()).x;
-  expect(await left()).toBe(90);                            // where Home's cards start
-  await expect(strip.locator('.stile.focused .art')).toHaveCSS('width', '260px');    // and as large as they are
-  await press(page, 'ArrowLeft');                           // the start of the list: stays, no wrap
+  const words = await box('.list .full-info .title'), card = await box('.list .tile.focused'), label = await box('.list .shelf h2');
+  await press(page, 'Enter');                               // Kan 11
+  await expect(page.locator('.player .state')).toHaveClass(/playing/);
+  const strip = page.locator('.player .strip'), name = strip.locator('.full-info .title > span').first();
+  await press(page, 'Enter');
+  await expect(strip).toBeVisible();
+  await expect(page.locator('#hints')).toBeEmpty();         // nothing over the row
+  await expect(name).toHaveText('Kan 11');
+  await expect(strip.locator('.tile.now.focused .initials')).toHaveText('Kan 11');      // the playing channel
+  await expect(strip.locator('.tile .initials')).toHaveText(['Kan 11', 'i24 News', 'Gone TV']); // list order
+  await expect(strip.locator('h2')).toHaveText('All channels Channel 11');              // a channel that has a number says it
+  await settled();
+  expect(await box('.strip .full-info .title')).toEqual(words);
+  expect(await box('.strip .tile.focused')).toEqual(card);
+  expect(await box('.strip .shelf h2')).toEqual(label);
+  await press(page, 'ArrowLeft');                           // the start of the list: stays, no wrap, and no menu
   await expect(name).toHaveText('Kan 11');
   await press(page, 'ArrowRight');                          // look at i24 without leaving Kan 11
   await expect(name).toHaveText('i24 News');
+  await expect(strip.locator('h2')).toHaveText('All channels 2 of 3');
+  await expect(strip.locator('.tile.now .initials')).toHaveText('Kan 11');
   await settled();
-  expect(await left()).toBe(380);                           // three channels fit: the row stays, as on Home
-  const foc = await strip.locator('.stile.focused').boundingBox(), cur = await strip.locator('.stile.current').boundingBox();
-  expect(foc.x).toBeGreaterThan(cur.x);
+  expect(await box('.strip .tile.focused')).toEqual(card);  // the row slides, the chosen card stands still
+  await press(page, 'ArrowDown');                           // the next list: News
+  await expect(strip.locator('h2')).toContainText('News');
+  await press(page, 'ArrowUp');                             // and back to where it was
+  await expect(name).toHaveText('i24 News');
   expect(await played(page)).toEqual(['https://s.tv/kan-ok.m3u8']);
   await press(page, 'Enter');                               // switch to it
-  await expect(strip).toBeHidden();
+  await expect(strip).toHaveCount(0);
   await watching(page, 'i24 News');
-  for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {   // every arrow opens it
+  for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {   // every arrow only opens it
     await press(page, key);
-    await expect(strip).toBeVisible();
+    await expect(name).toHaveText('i24 News');
     await press(page, 'Escape');
-    await expect(strip).toBeHidden();
+    await expect(strip).toHaveCount(0);
   }
-  await expect(page.locator('.screen.player')).toBeVisible();
   expect(await page.locator('#menu.open').count()).toBe(0);
 });
 
-test('the time stands on the top right of the channel bar, with and without a guide', async ({ page }) => {
-  const t = Date.now(), at = (min) => new Date(t + min * 60000).toISOString();
-  await page.route('https://web.freetv.tv/**', (r) => r.fulfill({ json: [{ title: 'On now', since: at(-10), till: at(10) }] }));
-  await page.evaluate(() => { App.Epg.ids['kan.il'] = 1; });
-  await press(page, 'Enter', 'Enter');                      // Israel -> Kan 11
-  await watching(page, 'Kan 11');
-  const time = page.locator('.player .sclock'), bar = page.locator('.player .strip');
-  await expect(time).toHaveCount(0);                        // only the picture
-  const onTheBar = async () => {
-    await bar.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((x) => x.finished)));   // slides are over
-    const c = await time.boundingBox(), b = await bar.boundingBox();
-    const name = await bar.locator('.full-info').boundingBox(), row = await bar.locator('.slist').boundingBox();
-    expect(c.x + c.width).toBe(1830);                       // where Home's time ends
-    expect(c.y).toBeGreaterThanOrEqual(b.y);
-    expect(c.y + c.height).toBeLessThan(row.y);             // over the cards, beside the name
-    expect(name.x + name.width).toBeLessThan(c.x);
-    return c.y;
-  };
+test('OK in another list of the row goes on from there, and Back lands on it', async ({ page }) => {
+  await page.evaluate(() => App.ctx.openList('category', 'news'));
   await press(page, 'Enter');
-  await expect(time).toHaveText(/^\d\d:\d\d$/);
-  await expect(bar.locator('.scard.now .show').first()).toHaveText('On now');
-  const guided = await onTheBar();
-  await press(page, 'ArrowRight');                          // i24 News has no guide
-  await expect(bar.locator('.onnow')).toHaveCount(0);
-  expect(await onTheBar()).toBe(guided);                    // it stays where it is
-  await press(page, 'Escape');
-  await expect(time).toHaveCount(0);
+  await watching(page, 'Kan 11');
+  await press(page, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter');   // opens the row; Israel; France: France 24
+  await watching(page, 'France 24');
+  await press(page, 'PageUp');                              // CH+ stays in France's news
+  await watching(page, 'Stall TV');
+  await press(page, 'Escape', 'Escape');
+  await expect(screenTitle(page)).toHaveText('News');
+  await expect(page.locator('.list h2')).toHaveText('France 2 of 2');
+  await expect(focused(page)).toContainText('Stall TV');
 });
 
-test('the time on the channel bar follows the 12-hour setting, with a small PM', async ({ page }) => {
-  await page.clock.setFixedTime(new Date(2026, 0, 15, 21, 5));
-  await page.evaluate(() => App.ctx.store.setSetting('h12', true));
+test('the time stands on the top right over a channel, where Home has it, and only with the row', async ({ page }) => {
+  const at = () => page.locator('#clock').evaluate((el) => { const r = el.getBoundingClientRect(); return [r.right, r.top]; });
+  await press(page, 'Enter');
+  const list = await at();
+  await press(page, 'Enter');
+  await watching(page, 'Kan 11');
+  await expect(page.locator('#top')).toHaveClass('off');    // only the picture
+  await press(page, 'Enter');
+  await expect(page.locator('#clock')).toHaveText(/^\d\d:\d\d$/);
+  expect(await at()).toEqual(list);
+  await press(page, 'ArrowRight');
+  expect(await at()).toEqual(list);                         // it stays where it is
+  await press(page, 'Escape');
+  await expect(page.locator('#top')).toHaveClass('off');
+});
+
+test("over a channel, the words say what is on and what comes next, as on Home", async ({ page }) => {
+  const t = Date.now(), at = (min) => new Date(t + min * 60000).toISOString();
+  await page.route('https://web.freetv.tv/**', (r) => r.fulfill({ json: [{ title: 'On now', since: at(-10), till: at(10) }, { title: 'After it', since: at(10), till: at(30) }] }));
+  await page.evaluate(() => { App.Epg.ids['kan.il'] = 1; });
   await press(page, 'Enter', 'Enter');
   await watching(page, 'Kan 11');
   await press(page, 'Enter');
-  await expect(page.locator('.player .sclock')).toHaveText('9:05 PM');
-  await expect(page.locator('.player .sclock small')).toHaveText('PM');
-  expect((await page.locator('.player .sclock').boundingBox()).height).toBe(48);   // the PM doesn't make it taller
-});
-
-test('the channel bar shows the focused channel\'s programmes as picture cards, without another button', async ({ page }) => {
-  const t = Date.now(), at = (min) => new Date(t + min * 60000).toISOString();
-  await page.route('https://web.freetv.tv/**', (r) => r.fulfill({ json: [
-    { title: 'Too early', since: at(-200), till: at(-130) },
-    { title: 'Before 2', since: at(-130), till: at(-70) },
-    { title: 'Before', since: at(-70), till: at(-10) },
-    { title: 'חדשות הערב', since: at(-10), till: at(10), images: { '16x9': [{ templateUrl: '//pics.test/now.jpg?h={height:177}&w={width:315}' }] } },
-    { title: 'Broken picture', since: at(10), till: at(60), images: { '16x9': [{ templateUrl: '//pics.test/broken.jpg' }] } },
-  ] }));
-  await page.route('https://pics.test/**', (r) => /now/.test(r.request().url())
-    ? r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="202"/>' }) : r.abort());
-  await page.evaluate(() => { App.Epg.ids['kan.il'] = 1; });
-  await press(page, 'Enter', 'Enter', 'Enter');             // Israel -> Kan 11 -> the bar
-  const cards = page.locator('.player .scards');
-  await expect(cards.locator('.scard:not(.empty) .show')).toHaveText(['Before 2', 'Before', 'חדשות הערב', 'Broken picture']);
-  const now = cards.locator('.scard.now');
-  await expect(now).toHaveClass(/has-pic/);
-  await expect(now.locator('.stimes')).toHaveText(/^NOW\d\d:\d\d – \d\d:\d\d$/);
-  await expect(now.locator('.prog i')).toHaveAttribute('style', /width: 50%/);
-  const b = await now.boundingBox();
-  expect(Math.abs(b.x + b.width / 2 - 960)).toBeLessThan(3);
-  await expect(cards.locator('.scard').nth(3)).not.toHaveClass(/has-pic/);   // falls back to a title card
-  await expect(cards.locator('.scard').nth(3).locator('img')).toHaveCount(0);
-  const row = await cards.boundingBox(), name = await page.locator('.player .strip .title').boundingBox();
-  expect([row.x, row.x + row.width]).toEqual([90, 1830]);   // the edges of everything else on the bar
-  expect(row.y + row.height).toBeLessThan(name.y);
-  await expect(page.locator('.player .strip .onnow')).toHaveCount(0);   // what is on is said once
-  await press(page, 'ArrowUp');                             // nothing more to open
-  await expect(cards).toBeVisible();
-  await press(page, 'ArrowRight');                          // another channel, without a guide
-  await expect(cards).toBeHidden();
-  await press(page, 'ArrowLeft');
-  await expect(cards.locator('.scard.now')).toBeVisible();
+  await expect(page.locator('.strip .onnow .show')).toHaveText(['On now', 'After it']);
+  await press(page, 'ArrowRight');                          // i24 News has no guide
+  await expect(page.locator('.strip .onnow')).toHaveCount(0);
 });
 
 const toCountries = (page) => press(page, 'ArrowLeft', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter');
@@ -586,7 +555,8 @@ test('Categories screen opens a category guide', async ({ page }) => {
   await press(page, 'ArrowLeft', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter');
   await expect(screenTitle(page)).toHaveText('Categories');
   await press(page, 'Enter');                              // starts on the TV's country (he-IL)
-  await expect(screenTitle(page)).toHaveText('News · Israel');
+  await expect(screenTitle(page)).toHaveText('Israel');    // the country's page, on its News
+  await expect(page.locator('.list h2')).toHaveText('News Channel 11');
 });
 
 test('Categories: the country picker narrows categories and their channels', async ({ page }) => {
@@ -604,93 +574,50 @@ test('Categories: the country picker narrows categories and their channels', asy
   await expect(picker).toContainText('France');
   await expect(subs).toHaveText(['1 channel', '2 channels']);
   await press(page, 'ArrowDown', 'ArrowRight', 'Enter');   // News in France
-  await expect(screenTitle(page)).toHaveText('News · France');
-  await expect(page.locator('.screen:visible .grow .name')).toHaveText(['France 24', 'Stall TV']);
+  await expect(screenTitle(page)).toHaveText('France');
+  await expect(page.locator('.list h2')).toHaveText('News 1 of 2');
+  await expect(rowNames(page)).toHaveText(['France 24', 'Stall TV']);
 });
 
 const videoSrc = (page) => page.evaluate(() => document.getElementById('video').getAttribute('src'));
 
-test('a category list can be narrowed to a country', async ({ page }) => {
+test("a country's page: Down goes to its categories, each list keeps its place, and the picture follows", async ({ page }) => {
+  const label = page.locator('.list h2'), below = page.locator('.list .below');
+  await page.evaluate(() => App.ctx.openList('country', 'FR'));
+  await expect(label).toHaveText('All channels 1 of 2');
+  await expect(below).toHaveText('Kids');                  // the next list, by name
+  await expect(page.locator('#hints')).toContainText('More lists');
+  await press(page, 'ArrowRight', 'ArrowDown');
+  await expect(label).toHaveText('Kids 1 of 1');
+  await expect(rowNames(page)).toHaveText(['France 24']);
+  await press(page, 'ArrowDown');
+  await expect(label).toHaveText('News 1 of 2');
+  await expect(below).toHaveText('');                      // the last one
+  await expect.poll(() => videoSrc(page)).toContain('f24-ok');
+  await press(page, 'ArrowDown');                          // nothing further down
+  await expect(label).toHaveText('News 1 of 2');
+  await press(page, 'ArrowUp', 'ArrowUp');
+  await expect(label).toHaveText('All channels 2 of 2');   // where it was left
+  await press(page, 'ArrowUp');
+  await expect(focused(page)).toContainText('Stall TV');
+});
+
+test("a category's page: Down goes to its countries, yours first", async ({ page }) => {
   await page.evaluate(() => App.ctx.openList('category', 'news'));
-  await expect.poll(() => videoSrc(page), { timeout: 3000 }).toBeTruthy();   // previewing
-  await press(page, 'ArrowUp');
-  await expect(page.locator('.button.focused')).toContainText('Countries');
-  await press(page, 'Enter');
-  await expect(screenTitle(page)).toHaveText('News by country');
-  await expect.poll(() => videoSrc(page)).toBeFalsy();     // no sound from the list underneath
-  await expect(page.locator('.screen:visible .cgrid .tile .name')).toHaveText(['France', 'Israel']);
-  await expect(page.locator('.screen:visible .cgrid .tile .sub')).toHaveText(['2 channels', '2 channels']);
-  await press(page, 'ArrowDown', 'Enter');                 // Yours (Israel) -> France
-  await expect(screenTitle(page)).toHaveText('News · France');
-  await expect(page.locator('.screen:visible .header .button')).toHaveCount(1);   // Pin only: Back changes country
-  await press(page, 'Escape', 'Escape');
-  await expect(screenTitle(page)).toHaveText('News');
+  await expect(page.locator('.list h2')).toHaveText('All countries Channel 11');
+  await press(page, 'ArrowDown');
+  await expect(page.locator('.list h2')).toHaveText('Israel Channel 11');
+  await expect(rowNames(page)).toHaveText(['Kan 11', 'i24 News']);
+  await press(page, 'ArrowDown');
+  await expect(page.locator('.list h2')).toHaveText('France 1 of 2');
 });
 
-test('a country list can be narrowed to a category', async ({ page }) => {
-  await page.evaluate(() => App.ctx.openList('country', 'FR'));
-  await press(page, 'ArrowUp');
-  await expect(page.locator('.button.focused')).toContainText('Categories');
-  await press(page, 'ArrowRight', 'ArrowLeft', 'Enter');
-  await expect(screenTitle(page)).toHaveText('Categories');
-  await expect(page.locator('.screen:visible .picker')).toContainText('France');
-  await press(page, 'ArrowRight', 'Enter');
-  await expect(screenTitle(page)).toHaveText('News · France');
-  await press(page, 'Escape', 'Escape');
-  await expect(screenTitle(page)).toHaveText('France');
-});
-
-test('a channel going off-air while a header button is focused does not light its row up', async ({ page }) => {
-  await press(page, 'Enter', 'ArrowDown', 'ArrowDown');    // Israel -> Gone TV
-  await page.locator('.screen:visible .header .button').first().hover();
-  await expect(page.locator('.screen:visible .grow .badge.off')).toBeVisible();
-  await expect(focused(page)).toHaveText(['Categories']);
-});
-
-test('a country without categories has no Categories button', async ({ page }) => {
+test('a country without categories is one list', async ({ page }) => {
   await page.evaluate(() => App.ctx.openList('country', 'BR'));
-  await expect(screenTitle(page)).toHaveText('Brazil');
-  await expect(page.locator('.screen:visible .header .button')).toHaveText(['Pin to Home']);
-});
-
-const hintBar = (page) => page.locator('#hints');
-
-test('▶ from any row of a country opens its categories; from a narrowed list it goes back to them', async ({ page }) => {
-  await page.evaluate(() => App.ctx.openList('country', 'FR'));
-  await press(page, 'ArrowDown');                          // second row
-  await expect(hintBar(page)).toContainText('Categories');
-  await expect.poll(() => videoSrc(page), { timeout: 3000 }).toBeTruthy();   // previewing
-  await press(page, 'ArrowRight');
-  await expect(screenTitle(page)).toHaveText('Categories');
-  await expect(page.locator('.screen:visible .picker')).toContainText('France');
-  await expect.poll(() => videoSrc(page)).toBeFalsy();
-  await press(page, 'ArrowRight', 'Enter');
-  await expect(screenTitle(page)).toHaveText('News · France');
-  await expect(hintBar(page)).toContainText('Categories');
+  await expect(page.locator('.list .below')).toBeEmpty();
+  await expect(page.locator('#hints')).not.toContainText('More lists');
   await press(page, 'ArrowDown', 'ArrowRight');
-  await expect(screenTitle(page)).toHaveText('Categories');
-  await press(page, 'Escape');
-  await expect(screenTitle(page)).toHaveText('France');
-});
-
-test('▶ from any row of a category opens its countries; from a narrowed list it goes back to them', async ({ page }) => {
-  await page.evaluate(() => App.ctx.openList('category', 'news'));
-  await press(page, 'ArrowDown');                          // second row
-  await expect(hintBar(page)).toContainText('Countries');
-  await press(page, 'ArrowRight');
-  await expect(screenTitle(page)).toHaveText('News by country');
-  await press(page, 'Enter');
-  await expect(screenTitle(page)).toHaveText('News · Israel');
-  await expect(hintBar(page)).toContainText('Countries');
-  await press(page, 'ArrowRight');
-  await expect(screenTitle(page)).toHaveText('News by country');
-});
-
-test('▶ does nothing in a list with nothing to narrow', async ({ page }) => {
-  await page.evaluate(() => App.ctx.openList('country', 'BR'));
-  await expect(hintBar(page)).not.toContainText(/Categories|Countries/);
-  await press(page, 'ArrowRight');
-  await expect(screenTitle(page)).toHaveText('Brazil');
+  await expect(focused(page)).toContainText('Brasil TV');
 });
 
 // Many countries and categories, one with a long name.
@@ -826,13 +753,16 @@ test('the list preview shows what is on now', async ({ page }) => {
   const show = page.locator('.list .full-info .onnow .show').first();
   await expect(show).toHaveText('חדשות הערב');
   await expect(show).toHaveAttribute('dir', 'auto');         // Hebrew and Arabic titles read right to left
-  await expect(page.locator('.list .full-info .onnow .times')).toHaveText(/^\d\d:\d\d – \d\d:\d\d$/);
+  await expect(page.locator('.list .full-info .onnow .times')).toHaveText(/^\d\d:\d\d\d\d:\d\d$/);   // the bar stands between
   await expect(page.locator('.list .full-info .onnow .prog i')).toHaveCount(1);
   await expect(page.locator('.list .full-info .onnow .next .show').first()).toHaveText('Next Show');
-  const row = page.locator('.screen:visible .grow').first();   // and on the channel's own row
-  await expect(row.locator('.show')).toHaveText('חדשות הערב');
-  await expect(row.locator('.show')).toHaveAttribute('dir', 'auto');
-  await expect(row.locator('.prog i')).toHaveAttribute('style', /width: 50%/);
+  await expect(page.locator('.list .full-info .onnow .prog i')).toHaveAttribute('style', /width: 50%/);
+  // Read at one moment: the words are drawn again once, right after the list opens.
+  await expect.poll(() => page.evaluate(() => {
+    const [show, name] = ['.now .show', '.title'].map((sel) => parseFloat(getComputedStyle(document.querySelector('.list .full-info ' + sel) || document.body).fontSize));
+    return show / name;
+  })).toBeGreaterThan(2);                                    // the show is the headline
+  expect(await page.locator('.list').innerText()).not.toMatch(/חדשות הערב[^]*חדשות הערב/);   // said once
 });
 
 const edges = (page, sel) => page.locator(sel).first().evaluate((e) => {
@@ -845,67 +775,77 @@ const listCard = (page) => page.locator('.screen:visible .guide').evaluate((g) =
   return { left: n('left'), right: n('left') + n('width'), top: n('top'), bottom: n('top') + n('height') };
 });
 
-test('a list stands over the whole screen: the picture everywhere, the channels on the left, the name low on the right', async ({ page }) => {
-  await press(page, 'Enter');                               // Israel: Kan 11 previews
-  await expect.poll(() => videoSrc(page), { timeout: 3000 }).toBeTruthy();
+test('every list is the same row: in the same place on Home, in a country and in Favorites, with the words once above it', async ({ page }) => {
+  await page.evaluate(() => { App.ctx.store.toggleFav('kan.il'); App.ctx.store.toggleFav('f24.fr'); App.ctx.store.setChoice('homeLayout', 'full'); App.ctx.openCountries(); App.ctx.back(); });
+  const place = async (screen) => {
+    await expect(page.locator(screen + ' .shelf .tile.focused')).toHaveCount(1);
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect.getTiming().iterations !== Infinity).map((x) => x.finished)));
+    return [await edges(page, screen + ' .shelf .tile.focused'), (await edges(page, screen + ' .shelf h2')).top, (await edges(page, screen + ' .full-info')).left];
+  };
+  const home = await place('.home');
+  await page.evaluate(() => App.ctx.openList('country', 'IL'));
+  expect(await place('.list')).toEqual(home);
   expect(await edges(page, '#video')).toEqual({ left: 0, right: 1920, top: 0, bottom: 1080 });
-  const title = await edges(page, '.list h1'), card = await edges(page, '.list .grow .plate'), info = await edges(page, '.list .full-info');
-  expect(card.left).toBe(title.left);
-  expect((await edges(page, '.list .guide-list')).right).toBeLessThan(info.left);
-  expect(info.bottom).toBeLessThan((await edges(page, '#hints')).top);
-  expect(info.right).toBeLessThanOrEqual((await edges(page, '#clock')).right);
-  expect(await page.locator('.list .guide').evaluate((g) => getComputedStyle(g.querySelector('.curtain')).opacity)).toBe('0');
+  expect(Math.round(home[0].left)).toBe(90);
+  expect((await edges(page, '.list h1')).left).toBe(90);    // everything starts on one line
+  await expect(page.locator('.list .tile .name, .list .tile .where')).toHaveCount(0);
+  expect((await edges(page, '.list .full-info')).bottom).toBeLessThan(home[1]);
+  expect((await edges(page, '.list .below')).bottom).toBeLessThan(1040);
   // What a person reads and presses is over the shade, not under it.
-  for (const sel of ['.list h1', '.list .header .button', '.list .grow .name', '.list .full-info .title']) {
+  for (const sel of ['.list h1', '.list .tile.focused', '.list .full-info .title']) {
     const r = await edges(page, sel);
-    expect(await page.evaluate(([s, x, y]) => !!document.elementFromPoint(x, y).closest(s), [sel, r.left + 6, (r.top + r.bottom) / 2]), sel).toBe(true);
+    expect(await page.evaluate(([s, x, y]) => !!document.elementFromPoint(x, y).closest(s), [sel, r.left + 20, (r.top + r.bottom) / 2]), sel).toBe(true);
   }
+  await page.evaluate(() => { App.ctx.back(); App.ctx.openList('favorites'); });
+  expect(await place('.list')).toEqual(home);
+});
+
+test('Settings: a menu that always shows moves a list aside', async ({ page }) => {
+  await page.evaluate(() => App.ctx.store.setChoice('sideMenu', 'shown'));
+  await press(page, 'Enter');
+  await expect(page.locator('#menu')).not.toHaveClass(/away/);
+  const title = await edges(page, '.list h1'), card = await edges(page, '.list .tile.focused');
+  expect(Math.round(card.left)).toBe(title.left);
+  expect(card.left).toBeGreaterThan((await edges(page, '#menu')).right);
+  expect((await edges(page, '.list .full-info')).left).toBe(title.left);
 });
 
 test('Back from full screen returns to the same channel in the list, and the picture never stops', async ({ page }) => {
-  await press(page, 'Enter', 'ArrowDown');                  // Israel -> i24 News
+  await press(page, 'Enter', 'ArrowRight');                 // Israel -> i24 News
   await expect.poll(() => videoSrc(page), { timeout: 3000 }).toContain('i24');
   const n = await page.evaluate(() => window.__played.length);
   await press(page, 'Enter');
   await expect(page.locator('.player')).toBeVisible();
   await press(page, 'Escape');
   while (await page.locator('.player').count()) await press(page, 'Escape');
-  await expect(page.locator('.list .grow.focused .name')).toHaveText('i24 News');
-  await expect(page.locator('.list .guide')).toHaveClass(/live/);
+  await expect(page.locator('.list .tile.focused')).toHaveText('i24 News');
+  await expect(page.locator('.list')).toHaveClass(/live/);
   expect(await page.evaluate(() => window.__played.length)).toBe(n);
 });
 
-// One rule everywhere: the arrows follow the way things stand on the screen.
-test('the arrows follow what you see: up and down in a list, left and right in a row', async ({ page }) => {
-  const at = () => page.locator('.screen:visible .focused').first().boundingBox();
+// One rule everywhere: the row slides under the chosen card, and the lists stand below each other.
+test('Left and Right change the channel, Up and Down the list, and the chosen card stands still', async ({ page }) => {
+  const still = async () => {
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect.getTiming().iterations !== Infinity).map((x) => x.finished)));
+    return page.locator('.list .tile.focused').evaluate((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width].map(Math.round); });
+  };
   await press(page, 'Enter');
-  let from = await at();
-  await press(page, 'ArrowDown');
-  let to = await at();
-  expect(to.x).toBe(from.x);
-  expect(to.y).toBeGreaterThan(from.y);
-  await press(page, 'ArrowUp', 'ArrowUp');                  // above the first channel: the buttons, which stand in a row
-  from = await at();
-  await press(page, 'ArrowRight');
-  to = await at();
-  expect(to.y).toBe(from.y);
-  expect(to.x).toBeGreaterThan(from.x);
-  await press(page, 'ArrowDown');
-  await expect(page.locator('.list .grow.focused .name')).toHaveText('Kan 11');
-  await press(page, 'ArrowLeft');
+  const from = await still();
+  for (const [key, name] of [['ArrowRight', 'i24 News'], ['ArrowRight', 'Gone TV'], ['ArrowRight', 'Gone TV'], ['ArrowDown', 'Kan 11'], ['ArrowRight', 'i24 News'], ['ArrowUp', 'Gone TV'], ['ArrowLeft', 'i24 News']]) {
+    await press(page, key);
+    await expect(focused(page)).toContainText(name);
+    expect(await still(), key).toEqual(from);
+  }
+  await press(page, 'ArrowLeft', 'ArrowLeft');              // past the first one
   await expect(page.locator('#menu.open')).toBeVisible();   // the menu is on the left
 });
 
-test('the focused row stays in line with the others, and a long name stays on one line', async ({ page }) => {
+test('a long name stays inside its card', async ({ page }) => {
   await page.evaluate(() => { App.ctx.catalog.listFor('country', 'IL')[1].n = 'A Channel With A Remarkably Long Name Indeed'; });
   await press(page, 'Enter');
-  await expect(page.locator('.screen:visible .grow')).toHaveCount(3);
-  await page.waitForTimeout(250);                           // any focus movement is over
-  const lefts = (part) => page.locator('.screen:visible .grow ' + part).evaluateAll((els) => new Set(els.map((e) => e.getBoundingClientRect().left)).size);
-  expect(await lefts('.name')).toBe(1);
-  expect(await lefts('.plate')).toBe(1);
-  const heights = await page.locator('.screen:visible .grow .name').evaluateAll((els) => els.map((e) => e.offsetHeight));
-  expect(new Set(heights).size).toBe(1);
+  await expect(page.locator('.list .tile')).toHaveCount(3);
+  const inside = await page.locator('.list .tile').evaluateAll((els) => els.map((e) => { const p = e.querySelector('.plate'), t = e.querySelector('.initials'); return t.offsetHeight < p.offsetHeight && t.offsetWidth <= p.offsetWidth; }));
+  expect(inside).toEqual([true, true, true]);
 });
 
 test('without a guide, or when it fails to load, the card shows the channel alone', async ({ page }) => {
@@ -914,7 +854,7 @@ test('without a guide, or when it fails to load, the card shows the channel alon
   await press(page, 'Enter');                               // Kan 11: its guide fails
   await expect(page.locator('.list .full-info')).not.toHaveClass(/has-guide/);
   await expect(page.locator('.list .full-info .title > span:not(.flag-name)')).toHaveText('Kan 11');
-  await press(page, 'ArrowDown');                           // i24 News: no guide at all
+  await press(page, 'ArrowRight');                          // i24 News: no guide at all
   await expect(page.locator('.list .full-info .title > span:not(.flag-name)')).toHaveText('i24 News');
   await expect(page.locator('.list .full-info')).not.toHaveClass(/has-guide/);
   await expect(page.locator('.list .full-info .onnow')).toHaveCount(0);
@@ -958,12 +898,12 @@ test('CH+/CH- in full screen: the strip stays up and light runs through the name
   await press(page, 'PageDown');                            // wraps to Gone TV, which hangs
   const strip = page.locator('.player .strip');
   await expect(strip).toBeVisible();
-  await expect(strip.locator('.stile.current .initials')).toHaveText('Gone TV');
+  await expect(strip.locator('.tile.now .initials')).toHaveText('Gone TV');
   await expect(strip).toHaveClass(/opening/);                                     // light runs through its name, as on Home
   await expect(page.locator('.player .state .center')).toHaveCount(0);
   await expect(strip.locator('.full-info .title > span').first()).toHaveText('Gone TV');
   await press(page, 'PageUp');                              // CH+ keeps switching while the list is up
-  await expect(strip.locator('.stile.current')).toContainText('Kan 11');
+  await expect(strip.locator('.tile.now')).toContainText('Kan 11');
 });
 
 test('Down while watching opens the channel bar without leaving the channel', async ({ page }) => {
@@ -989,7 +929,7 @@ test('Recent is the first row on Home without favorites, in wide logo cards', as
   await expect(page.locator('.row').first()).toContainText('Kan 11');
   await expect(page.locator('.row').first().locator('.tile.card')).toHaveCount(1);
   await expect(page.locator('.row').first().locator('.initials')).toHaveText('Kan 11');   // no logo: the name, not "K1"
-  await press(page, 'Enter', 'ArrowDown', 'Enter');  // Israel -> i24 too
+  await press(page, 'Enter', 'ArrowRight', 'Enter');  // Israel -> i24 too
   await watching(page, 'i24 News');
   await press(page, 'Escape', 'Escape', 'Escape');
   await press(page, 'ArrowUp', 'ArrowRight');              // two cards fit: the row must not slide
@@ -1189,7 +1129,7 @@ test('CH+ can go to the previous channel; in a list it still pages down', async 
   await choose(page, 'CH+ button goes to', 'Previous channel');
   await press(page, 'Enter', 'PageUp');                    // the last of Israel's three
   await expect(focused(page)).toContainText('Gone TV');
-  await press(page, 'ArrowUp', 'Enter');
+  await press(page, 'ArrowLeft', 'Enter');
   await watching(page, 'i24 News');
   await press(page, 'PageUp');
   await watching(page, 'Kan 11');
@@ -1353,7 +1293,7 @@ test('clicking another line calls off a clear', async ({ page }) => {
 });
 
 test('a channel that only stopped answering is marked as such', async ({ page }) => {
-  await press(page, 'Enter', 'ArrowDown', 'ArrowDown');    // Gone TV: dead, then hangs
+  await press(page, 'Enter', 'ArrowRight', 'ArrowRight');  // Gone TV: dead, then hangs
   await expect.poll(() => page.evaluate(() => (App.ctx.store.d.failed['gone.il'] || {}).why), { timeout: 5000 }).toBe('down');
 });
 
@@ -1411,29 +1351,27 @@ async function watchLongList(page, n, at) {
 }
 
 for (const [where, n, at, key, kept] of [
-  ['in the middle', 20, 10, 'ArrowRight', 8], ['at the start', 20, 0, 'ArrowRight', 9],
-  ['at the end', 20, 19, 'ArrowLeft', 7], ['in a list of one', 1, 0, 'ArrowRight', 1]]) {
+  ['in the middle', 20, 10, 'ArrowRight', 9], ['at the start', 20, 0, 'ArrowRight', 8],
+  ['at the end', 20, 19, 'ArrowLeft', 3], ['in a list of one', 1, 0, 'ArrowRight', 1]]) {
   test(`the channel bar keeps its logos while moving: ${where}`, async ({ page }) => {
     await watchLongList(page, n, at);
     await press(page, 'Enter');
-    const tiles = page.locator('.player .stile');
-    await expect(tiles).toHaveCount(at === 19 ? 7 : Math.min(n, 9));     // those in view and one on each side, not the whole list
+    const tiles = page.locator('.player .tile');
+    await expect(tiles).toHaveCount({ 10: 10, 19: 3 }[at] || Math.min(n, 8));     // those in view and one or two beside them, not the whole list
     await tiles.evaluateAll((els) => els.forEach((el) => { el.kept = true; }));
     await press(page, key);
     const to = n === 1 ? at : key === 'ArrowRight' ? at + 1 : at - 1;
     await expect(page.locator('.player .strip .full-info .title > span').first()).toHaveText('Test ' + to);
     expect(await tiles.evaluateAll((els) => els.filter((el) => el.kept).length)).toBe(kept);
-    expect(await tiles.evaluateAll((els) => els.filter((el) => el.classList.contains('focused')).map((el) => el.querySelector('.initials') ? el.style.left : ''))).toEqual([to * 290 + 'px']);
-    const box = await page.locator('.player .stile.focused').boundingBox();
-    expect(box.x).toBeGreaterThanOrEqual(90);
-    expect(box.x + box.width).toBeLessThanOrEqual(1830);
+    expect(await tiles.evaluateAll((els) => els.filter((el) => el.classList.contains('focused')).map((el) => el.querySelector('.initials') ? el.style.left : ''))).toEqual([to * 270 + 'px']);
+    await expect.poll(async () => Math.round((await page.locator('.player .tile.focused').boundingBox()).x)).toBe(90);
   });
 }
 
 test('logos in the channel bar carry no filter (slow to draw on a TV)', async ({ page }) => {
   await watchLongList(page, 20, 10);
   await press(page, 'Enter');
-  await expect(page.locator('.player .stile .logo').first()).toHaveCSS('filter', 'none');
+  await expect(page.locator('.player .strip .logo').first()).toHaveCSS('filter', 'none');
 });
 
 const quickly = (page, key, times, repeat) => page.evaluate(([code, n, held]) => {
@@ -1555,7 +1493,7 @@ test('holding Back goes back one screen and never exits', async ({ page }) => {
   expect(await page.evaluate(() => window.__closed)).toBe(false);
 });
 
-test('programme cards wait until the focus rests; opening the bar shows them at once', async ({ page }) => {
+test('what is on waits until the focus rests; opening the row shows it at once', async ({ page }) => {
   await page.evaluate(() => {
     window.__asked = [];
     App.Epg.lookup = (id, cb) => { window.__asked.push(id); cb(null); };
@@ -1631,7 +1569,7 @@ test.describe('touch screen', () => {
     await expect(page.locator('.home .row.channels .focused')).toBeVisible();
     await page.locator('.tile.round', { hasText: 'Israel' }).tap();
     await expect(screenTitle(page)).toHaveText('Israel');
-    await swipe(page, 500, 700, 500, 390);                  // 310 px: two channels down
+    await swipe(page, 1000, 700, 690, 700);                 // 310 px: two channels on
     await expect(focused(page)).toContainText('Gone TV');
     await expect(page.locator('.screen.player')).toHaveCount(0);
   });
@@ -1648,29 +1586,32 @@ test.describe('touch screen', () => {
     await expect(page.locator('#menu.open')).toHaveCount(0);
   });
 
-  test('tapping a logo in the channel bar switches to it', async ({ page }) => {
+  test('tapping a card brings it to the left, and tapping it again opens it', async ({ page }) => {
     await watchLongList(page, 20, 10);
     await page.locator('.screen.player').tap({ position: { x: 900, y: 300 } });
-    await page.locator('.player .stile', { hasText: 'Test 12' }).locator('.plate').tap();
+    const card = page.locator('.player .tile', { hasText: 'Test 12' });
+    await card.tap();                                       // it comes to the left
+    await expect(card).toHaveClass(/focused/);
+    expect(await played(page)).toEqual([url(10)]);
+    await card.tap();                                       // and opens
     await expect.poll(() => played(page)).toEqual([url(10), url(12)]);
     await expect(page.locator('.player .strip')).toHaveCount(0);
   });
 });
 
-test('the wheel moves through a long list, wherever the pointer rests', async ({ page }) => {
-  await page.evaluate(() => {
-    const ch = App.ctx.catalog.data.channels[0], il = App.ctx.catalog.byCountry.IL;
-    for (let i = 0; i < 30; i++) il.push(Object.assign({}, ch, { id: 'w' + i, n: 'Wheel ' + i }));
-    App.ctx.openList('country', 'IL');
-  });
-  await page.mouse.move(500, 400);
-  const at = () => page.locator('.screen:visible .grow').evaluateAll(() => { const s = document.querySelector('.screen:last-child .grow.focused'); return Math.round((parseFloat(s.style.top) - 22) / 118); });
-  const from = await at();
-  for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(60); }
-  await expect.poll(at).toBe(from + 12);
-  await page.mouse.move(500, 420);                          // the pointer still works once it moves
-  await page.mouse.move(500, 200);
-  await expect.poll(at).toBeLessThan(from + 12);
+test('the wheel goes through the lists, wherever the pointer rests; a click brings a card to the left, the next one opens it', async ({ page }) => {
+  await press(page, 'Enter');
+  await page.mouse.move(700, 860);
+  await page.mouse.wheel(0, 120);
+  await expect(page.locator('.list h2')).toContainText('News');
+  await page.waitForTimeout(60);
+  await page.mouse.wheel(0, -120);
+  await expect(page.locator('.list h2')).toContainText('All channels');
+  await page.locator('.list .tile', { hasText: 'i24 News' }).click();
+  await expect(page.locator('.list .tile.focused')).toHaveText('i24 News');
+  await expect(page.locator('.screen.player')).toHaveCount(0);
+  await page.locator('.list .tile.focused').click();
+  await watching(page, 'i24 News');
 });
 
 for (const [w, h] of [[1920, 720], [1280, 480], [1024, 600], [1024, 560], [1920, 1080]]) {

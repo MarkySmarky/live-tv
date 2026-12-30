@@ -27,7 +27,8 @@ export function readBrand(id, { root = REPO } = {}) {
 // Comments and indents are for people who read the code: without a script's comment lines, a style's comments and the spaces
 // lines start with, a TV has a fifth less to read at every start. Nothing else can change (test/build.test.mjs compares what is left).
 export function withoutComments(text, css) {
-  return text.replace(css ? /[ \t]*\/\*[\s\S]*?\*\//g : /^[ \t]*\/\/.*\n/gm, '').replace(/\n\s+/g, '\n');
+  text = text.replace(css ? /[ \t]*\/\*[\s\S]*?\*\//g : /^[ \t]*\/\/.*\n/gm, '').replace(/\n\s+/g, '\n');
+  return css ? text.replace(/;\s*}/g, '}') : text;   // a rule's last semicolon says nothing
 }
 
 export function build(id, { outDir, root = REPO, speed = false } = {}) {

@@ -9,7 +9,7 @@
   var STEP = 240;      // px between two stations on the scale (.scale in styles.css)
   var BANDS = 1730;    // px the genres have
   var JUMP = 10;       // stations per CH+/CH- on a longer dial; a shorter one steps one, and round
-  var LAYERS = 11;     // the bars on the scale dance in this many groups: a layer for each bar is too much for a TV
+  var LAYERS = 11;     // the bars on the scale dance in this many groups
   var PLACES = [[240, 300], [1080, 620], [620, 160], [260, 700], [1100, 240], [700, 460]];   // the resting screen: left, top in px, one a minute
 
   // opts: { country, genre } for a country's stations, or { list, index, title, place, onReturn(index) }.
@@ -42,13 +42,7 @@
     this.title = this.el.appendChild(UI.el('div', 'dname'));
     this.sub = this.el.appendChild(UI.el('div', 'dsub'));
     var scale = this.el.appendChild(UI.el('div', 'scale'));
-    var eq = scale.appendChild(UI.el('div', 'eq')), i, b;
-    for (i = 0; i < LAYERS; i++) eq.appendChild(UI.el('b'));
-    for (i = 0; i < 96; i++) {                                 // tallest at the needle
-      b = eq.children[i * 7 % LAYERS].appendChild(UI.el('i'));
-      b.style.left = i * 18 + 3 + 'px';
-      b.style.height = 12 + 36 * Math.exp(-Math.pow((i - 47.5) / 22, 2)) + 'px';
-    }
+    scale.appendChild(UI.bars(96, LAYERS, 18, function (n) { return 12 + 36 * Math.exp(-Math.pow((n - 47.5) / 22, 2)); }));   // tallest at the needle
     this.tape = scale.appendChild(UI.el('div', 'tape'));
     scale.appendChild(UI.el('i', 'needle'));
 

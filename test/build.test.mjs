@@ -37,7 +37,7 @@ test('the package has no comment lines and no indents, and is otherwise the same
     assert.doesNotMatch(is, /^ /m, f);
     assert.deepEqual(tokens(is), tokens(was), f);
   }
-  const bare = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim();
+  const bare = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/;\s*}/g, '}').replace(/\s+/g, ' ').trim();
   for (const f of files.filter((x) => x.endsWith('.css'))) {
     const is = readFileSync(join(out, f), 'utf8');
     assert.ok(!is.includes('/*'), f);

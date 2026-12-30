@@ -14,25 +14,21 @@
   // ----- Guide panel: numbered channel rows + a live preview of the focused one -----
   var PREVIEW = { left: 770, top: 170, width: 1120, height: 630 }; // screen px, the video's spot (.preview in styles.css)
   var LIST = { tileH: 92, rowGap: 8, height: 844 };
-  var WIDE = { tileH: 116, rowGap: 2, height: 870 }; // over the whole-screen picture
   var REST = 120; // ms without a move before the box beside the list follows
   var PAGE = 8; // rows per CH+/CH- page
 
   // p: the show that search found on this channel, told instead of the country.
-  // wide: over the whole-screen picture, a larger card with what is on now, and no number.
-  function guideRow(ctx, ch, i, showCountry, p, wide) {
+  function guideRow(ctx, ch, i, showCountry, p) {
     var t = UI.el('div', 'tile grow');
-    if (!wide) t.appendChild(UI.el('div', 'num', String(i + 1)));
+    t.appendChild(UI.el('div', 'num', String(i + 1)));
     t.appendChild(UI.plate(ch, 'lg'));
-    var info = UI.el('div', 'info');
+    var info = UI.el('div', 'info'), country = ctx.catalog.countryByCode[ch.c];
     info.appendChild(UI.el('div', 'name', ch.n));
-    var country = ctx.catalog.countryByCode[ch.c], guided = wide && App.Epg.ids[ch.id];
     if (p) {
       var when = info.appendChild(UI.el('div', 'where'));
       when.appendChild(UI.el('span', 'found-show', p.title)).dir = 'auto';
       when.appendChild(UI.el('span', null, '\u00a0· ' + (Date.parse(p.since) <= Date.now() ? 'Now' : App.Epg.clock(p.since))));
-    } else if (showCountry && country && !guided) info.appendChild(UI.where(country, ch.r && !ctx.stations));
-    if (guided) onNow(ch, info);
+    } else if (showCountry && country) info.appendChild(UI.where(country, ch.r && !ctx.stations));
     t.appendChild(info);
     if (ctx.store.isFav(ch.id)) t.appendChild(UI.favBadge('favorites'));
     if (ctx.store.isFailed(ch.id)) {
@@ -42,21 +38,11 @@
     return t;
   }
 
-  // The show and how far it is. Its room is kept before the guide comes, so nothing jumps.
-  function onNow(ch, info) {
-    var box = info.appendChild(UI.el('div', 'row-now'));
-    App.Epg.lookup(ch.id, function (r) {
-      if (!r) { info.removeChild(box); return; }
-      box.appendChild(UI.el('div', 'show', r.now.title)).dir = 'auto';
-      box.appendChild(UI.el('i', 'prog')).appendChild(UI.el('i')).style.width = Math.round(100 * r.progress) + '%';
-    });
-  }
-
   // opts: {items, showCountry, place, onOk(i), emptyText, shows}
   // shows: optional, channel id -> the show to tell on its row.
   // place: the country in the page's title; its flag isn't shown again here.
   function GuidePanel(ctx, opts) {
-    var self = this, wide = this.wide, size = wide ? WIDE : LIST;
+    var self = this;
     this.ctx = ctx;
     this.o = opts;
     this.items = opts.items;
@@ -64,9 +50,9 @@
     this.timer = null;
     this.el = UI.el('div', 'guide');
     this.grid = new UI.VirtualGrid(gridOpts({
-      items: this.items, cols: 1, tileH: size.tileH, rowGap: size.rowGap, colGap: 0,
-      height: opts.height || size.height, emptyText: opts.emptyText,
-      make: function (ch, i) { return guideRow(ctx, ch, i, opts.showCountry, opts.shows && opts.shows[ch.id], wide); },
+      items: this.items, cols: 1, tileH: LIST.tileH, rowGap: LIST.rowGap, colGap: 0,
+      height: opts.height || LIST.height, emptyText: opts.emptyText,
+      make: function (ch, i) { return guideRow(ctx, ch, i, opts.showCountry, opts.shows && opts.shows[ch.id]); },
       ok: function (ch, i) { opts.onOk(i); },
       onFocus: function () { self.focusChanged(); }
     }));
@@ -134,7 +120,7 @@
     who.appendChild(UI.el('div', 'sub', category));
     info.appendChild(who);
     var turn = this.infoTurn = (this.infoTurn || 0) + 1, self = this;
-    if (!guided || this.strip) return;                       // the channel bar has its programmes as cards
+    if (!guided) return;
     function show(p) {
       var s = UI.el('div', 'show', p.title);
       s.setAttribute('dir', 'auto');                         // Hebrew and Arabic titles read right to left
@@ -158,7 +144,7 @@
       });
       box.appendChild(later);
       info.appendChild(box);
-      if (self.arrange) self.arrange(info);                  // Home: the show is the headline
+      if (self.arrange) self.arrange(info);                  // the show is the headline
     });
   };
 
@@ -312,30 +298,91 @@
 
   GuidePanel.prototype.destroy = function () { this.stopPreview(); };
 
-  // ----- The same over the whole screen: the picture everywhere, the list on the left, the channel's name low on the right -----
-  function WidePanel(ctx, opts) {
-    GuidePanel.call(this, ctx, opts);
+  // ----- What every screen over the whole-screen picture has: Home (full.js), a channel list (below), and the row over a
+  // channel (player.js) takes its words. The row is js/shelf.js. -----
+  function Wide() {}
+  var W = Wide.prototype = Object.create(GuidePanel.prototype);
+
+  W.stand = function () {
     this.spot = App.cover;
-    this.el.removeChild(this.box);
-    this.info.className = 'full-info';
-    this.el.insertBefore(this.pstate, this.grid.el);
-    this.el.insertBefore(UI.el('div', 'curtain'), this.pstate);   // between the picture and everything else until it plays
-  }
-  var W = WidePanel.prototype = Object.create(GuidePanel.prototype);
-  W.wide = true;
-  W.still = function () { return this.ctx.store.choice('preview') === 'off'; };
+    this.el.appendChild(UI.el('div', 'curtain'));          // between the picture and everything else until it plays
+    this.pstate = this.el.appendChild(UI.el('div', 'pstate'));
+    this.info = this.el.appendChild(UI.el('div', 'full-info hero'));
+    this.items = [];                                       // the list the focused channel is in
+    this.grid = { index: 0 };                              // what GuidePanel asks of its list
+  };
+  // Settings: the size of the name, and what is on.
+  W.words = function () {
+    var store = this.ctx.store;
+    return ' name-' + store.choice('homeName') + (store.choice('homeShow') === 'off' ? ' noshow' : '') + (this.el && this.el.classList.contains('live') ? ' live' : '');
+  };
+  W.shelf = function (rows) {
+    var self = this;
+    return new App.Shelf(rows, { store: this.ctx.store, onFocus: function (item) { self.onFocus(item); }, ok: function () { self.ok(); } });
+  };
+  // A card that is no channel leaves the picture as it is: only the words are its own.
+  W.attend = function (item) {
+    var self = this;
+    if (!item.make) {
+      this.items = this.rows.items(this.rows.pos.r);
+      this.grid.index = this.rows.pos.c;
+      this.focusChanged();
+      return;
+    }
+    clearTimeout(this.timer);
+    clearTimeout(this.warmTimer);
+    this.timer = setTimeout(function () { self.showItem(item); }, REST);
+  };
+  W.showItem = function (item) {
+    var who = UI.el('div', 'who');
+    this.infoTurn++;
+    this.flagOf = null;
+    if (!this.previewing) this.el.classList.remove('live');  // passed channels on the way here: no picture that stands still
+    this.info.innerHTML = '';
+    this.info.classList.remove('has-guide');
+    who.appendChild(UI.el('div', 'title', item.name));
+    who.appendChild(UI.el('div', 'sub', item.sub));
+    this.info.appendChild(who);
+  };
+  W.refreshRow = function () { this.rows.refresh(); };
 
   // The copies of the name that light up while the channel loads (.run in styles.css).
   W.showInfo = function (ch) {
     GuidePanel.prototype.showInfo.call(this, ch);
-    var name = this.info.querySelector('.title span');
+    var name = this.info.querySelector('.title span'), sub = this.info.querySelector('.sub');
+    if (sub.textContent === this.rows.rows[this.rows.pos.r].title) sub.textContent = '';   // the list is called that too
     for (var i = 0; i < 5; i++) name.appendChild(UI.el('div', 'run')).setAttribute('data-name', ch.n);
+  };
+
+  // Under the show: when it began, how far it is, when it ends.
+  W.arrange = function (info) {
+    var times = info.querySelector('.times'), hours = times.textContent.split(' – ');
+    times.textContent = hours[0];
+    times.appendChild(info.querySelector('.prog'));
+    times.appendChild(document.createTextNode(hours[1]));
+    info.querySelector('.onnow').insertBefore(times, info.querySelector('.later'));
+    [].forEach.call(info.querySelectorAll('.at'), function (at) { at.textContent = 'Next'; });
+  };
+
+  // While the radio plays, or on a station: bars, which rise when the station is heard. Its name is in the player on Home, and in words where there is none.
+  W.station = function (st) {
+    var bar = this.ctx.bar, c = this.el.classList, own = st && st.channel.r, on = !!(bar.on || own);
+    if (on && !this.bars) {
+      this.bars = this.el.insertBefore(UI.bars(32, 4, 30, function (i, b) {
+        b.style.opacity = i / 42;                        // faint beside the words
+        return 190 + 75 * Math.sin(i * 0.42) + 65 * Math.sin(i * 1.7) + 45 * Math.sin(i * 3.1);
+      }), this.info);
+    }
+    c.toggle('radio-on', on);
+    c.toggle('named', bar.on && bar.shown());
+    c.toggle('heard', on && (own && !bar.on ? st : bar.st).type === 'playing');
   };
 
   // Until the picture comes, only light runs through the channel's name: no box, no words.
   W.showState = function (st) {
-    var opening = (st.type === 'idle' || st.type === 'tuning') && !st.station && !st.channel.r && !this.still();
-    this.el.classList.toggle('live', st.type === 'playing' || st.type === 'buffering');
+    var opening = (st.type === 'idle' || st.type === 'tuning') && !st.station && !st.note && this.how(st.channel) !== 'off';
+    this.station(st);
+    this.el.classList.toggle('live', !st.channel.r && (st.type === 'playing' || st.type === 'buffering'));
     this.el.classList.toggle('opening', opening);
     if (!opening) return GuidePanel.prototype.showState.call(this, st);
     this.radioBox = this.disc = '';
@@ -343,165 +390,119 @@
     this.pstate.innerHTML = '';
   };
 
-  // ----- Channel list screen (country / category / favorites / recent) -----
-  // country: optional, a category list narrowed to one country (the pin still pins the whole category).
-  // from: a narrowed list's picker underneath, 'Categories' (the default) or 'Countries'.
-  function ChannelList(ctx, type, id, country, from) {
-    var self = this;
-    this.ctx = ctx; this.type = type; this.id = id; this.country = country || null;
+  // ----- Channel list screen: Home's row, with a country's categories or a category's countries below each other -----
+  // country: optional, a category in one country: that country's page, on this category.
+  function ChannelList(ctx, type, id, country) {
+    this.ctx = ctx;
+    this.type = country ? 'country' : type;
+    this.id = country || id;
     this.section = type === 'favorites' ? 'favorites' : null;
-    this.wide = true;          // app.js: the clock and the hints stand over a picture
-    this.el = UI.el('div', 'screen list full over wide');
-    var header = UI.el('div', 'header');
-    var place = this.place = ctx.catalog.countryByCode[type === 'country' ? id : this.country];
-    header.appendChild(UI.title(ctx.catalog.titleFor(type, id, this.country), place, type === 'country' ? '' : ctx.catalog.titleFor(type, id)));
-    this.count = UI.el('div', 'count');
-    header.appendChild(this.count);
-    this.buttons = [];  // [{ el, ok }], left to right
-    this.bi = 0;
-    function button(text, ok) {
-      var el = UI.el('div', 'button', text), i = self.buttons.length;
-      el.addEventListener('mouseenter', function () { self.focusHeader(i); });
-      el.addEventListener('click', ok);
-      self.buttons.push({ el: el, ok: ok });
-      return header.appendChild(el);
-    }
-    // Narrow a country to a category, or a category to a country: a button, or ▶ from any row.
-    // A narrowed list has no button: ▶ goes back to the picker it came from.
-    this.narrow = null;      // what ▶ does
-    this.narrowName = '';
-    if (this.country) {
-      this.narrowName = from || 'Categories';
-      this.narrow = function () { ctx.back(); };
-    } else if (type === 'country' && ctx.catalog.categoriesIn(id).length) {
-      this.narrowName = 'Categories';
-      this.narrow = function () { self.panel.stopPreview(); ctx.openCategories(id); };
-      UI.label(button('', this.narrow), 'categories', 'Categories');
-    } else if (type === 'category' && ctx.catalog.countriesIn(id).length) {
-      this.narrowName = 'Countries';
-      this.narrow = function () {
-        self.panel.stopPreview();
-        ctx.openCountries(function (c) { ctx.openList('category', id, c.code, 'Countries'); }, id);
-      };
-      UI.label(button('', this.narrow), 'countries', 'Countries');
-    }
-    this.pinBtn = null;
-    if (type === 'country' || type === 'category') this.pinBtn = button('', function () { self.togglePin(); });
-    this.el.appendChild(header);
-    this.inHeader = false;
-    this.resumed = false;
-    this.build(0);
+    this.wide = ' full over wide' + (ctx.store.choice('sideMenu') === 'shown' ? ' beside' : '');   // app.js: the clock and the hints stand over a picture
+    this.el = UI.el('div', 'screen list' + this.wide + (this.section ? ' favorites' : '') + this.words());
+    this.place = ctx.catalog.countryByCode[this.id];
+    this.stand();
+    var header = this.el.appendChild(UI.el('div', 'header'));
+    header.appendChild(UI.title(ctx.catalog.titleFor(this.type, this.id), this.place));
+    this.build(0, 0, country && id);
   }
+  var L = ChannelList.prototype = Object.create(W);
 
-  ChannelList.prototype.build = function (index) {
-    var ctx = this.ctx, self = this;
-    if (this.panel) { this.panel.stopPreview(); this.el.removeChild(this.panel.el); }
-    this.list = ctx.catalog.listFor(this.type, this.id, this.country);
-    this.count.textContent = App.Format.channels(this.list.length);
-    var cat = ctx.catalog, hidden = !this.list.length && (cat.byCountry[this.id] || cat.byCategory[this.id]);
-    this.panel = new WidePanel(ctx, {
-      items: this.list,
-      showCountry: !this.place, place: this.place,
-      emptyText: this.type === 'favorites' ? 'No favorites yet. Press Yellow on any channel to add it.'
-        : hidden ? "Every channel here failed recently. Settings > Channels that didn't play shows them." : 'No channels.',
-      onOk: function (i) { self.play(i); }
-    });
-    this.el.appendChild(this.panel.el);
-    this.renderPin();
-    if (this.list.length) this.panel.focusFirst(Math.min(index, this.list.length - 1));
-    else if (this.pinBtn) this.focusHeader(0);
+  L.lists = function () {
+    var cat = this.ctx.catalog, type = this.type, id = this.id;
+    function part(title, category, country) { return { title: title, id: type === 'country' ? category : country, load: function () { return cat.listFor('category', category, country); } }; }
+    var rows = [{ title: type === 'category' ? 'All countries' : 'All channels', items: cat.listFor(type, id), code: type === 'country' && id }];
+    if (type === 'country') return rows.concat(cat.categoriesIn(id).map(function (k) { return part(k.name, k.id, id); }));
+    if (type !== 'category') return rows;
+    var some = cat.countrySections(cat.local, id), mine = some.mine;
+    return rows.concat(mine.concat(some.az.filter(function (c) { return mine.indexOf(c) < 0; })).map(function (c) { return part(c.name, id, c.code); }));
   };
 
-  ChannelList.prototype.play = function (i) {
-    var self = this;
-    clearTimeout(this.panel.timer);
-    this.ctx.play(this.list, i, function (endIndex) { self.resumed = true; self.panel.resumeAt(endIndex); },
-      this.ctx.catalog.titleFor(this.type, this.id, this.country));
+  // start: a category's or a country's id, to open on its list.
+  L.build = function (r, c, start) {
+    var rows = this.lists(), cat = this.ctx.catalog, n = rows[0].items.length;
+    if (this.rows) this.el.removeChild(this.rows.el);
+    this.rows = null;
+    if (!n) {
+      this.stopPreview();
+      this.info.innerHTML = '';
+      this.el.appendChild(UI.el('div', 'empty', this.section ? 'No favorites yet. Press Yellow on any channel to add it.'
+        : cat.byCountry[this.id] || cat.byCategory[this.id] ? "Every channel here failed recently. Settings > Channels that didn't play shows them." : 'No channels.'));
+      return;
+    }
+    this.rows = this.shelf(rows);
+    this.el.appendChild(this.rows.el);
+    if (start) rows.forEach(function (row, k) { if (row.id === start) r = k; });
+    if (!this.rows.items(r).length) r = 0;
+    this.rows.focus({ r: r, c: Math.min(c, this.rows.items(r).length - 1) });
   };
 
-  ChannelList.prototype.renderPin = function () {
-    if (!this.pinBtn) return;
-    UI.label(this.pinBtn, 'pin', this.ctx.store.isPinned(this.type, this.id) ? 'Unpin from Home' : 'Pin to Home');
+  L.onFocus = function (item) {
+    this.attend(item);
+    if (this.stars && this.fav !== this.ctx.store.isFav(item.id)) this.hints();
   };
 
-  ChannelList.prototype.focusHeader = function (i) {
-    if (!this.buttons.length) return;
-    this.inHeader = true;
-    this.panel.blur();
-    this.buttons[this.bi].el.classList.remove('focused');
-    this.bi = i;
-    this.buttons[i].el.classList.add('focused');
+  L.ok = function () {
+    var self = this, pos = this.rows.pos;
+    clearTimeout(this.timer);
+    this.ctx.play(this.items, pos.c, function (c, r) {     // the stream goes on here, on the channel it ended on
+      self.resumed = true;
+      self.previewing = null;
+      self.shown = false;                                  // the words come at once
+      self.rows.focus({ r: r === undefined ? pos.r : r, c: Math.max(0, c) });
+      self.startPreview();
+    }, this.ctx.catalog.titleFor(this.type, this.id), null, this.rows.rows, pos.r);
   };
 
-  ChannelList.prototype.focusList = function () {
-    if (!this.list.length) return;
-    this.inHeader = false;
-    if (this.buttons.length) this.buttons[this.bi].el.classList.remove('focused');
-    this.panel.refocus();
-  };
-
-  ChannelList.prototype.togglePin = function () {
-    this.ctx.togglePin(this.type, this.id);
-    this.renderPin();
-  };
-
-  ChannelList.prototype.onShow = function () {
+  L.onShow = function () {
     // Favorites can change while watching; other lists keep their order until reopened.
-    if (this.type === 'favorites' && this.panel.items.length !== this.ctx.catalog.listFor('favorites').length) {
-      this.build(this.panel.index);
-    } else if (this.list.length) {
-      this.panel.grid.refreshAll();
-      if (!this.resumed && !this.panel.previewing) this.panel.focusChanged();
+    if (this.section && (this.rows ? this.rows.items(0).length : 0) !== this.ctx.catalog.listFor('favorites').length) this.build(0, this.rows ? this.rows.pos.c : 0);
+    else if (this.rows) {
+      if (this.stars !== this.marks()) this.rows.refresh(true);
+      if (!this.resumed && !this.previewing) this.focusChanged();
     }
     this.resumed = false;
-    if (this.inHeader) this.focusHeader(this.bi);
-    UI.hints([['OK', 'Full screen'], ['left', 'Menu']].concat(this.narrow ? [['right', this.narrowName]] : [],
-      [['CH+/CH−', 'Page'], ['', 'Favorite', 'yellow'], ['Back', 'Back']]));
+    this.hints();
   };
 
-  ChannelList.prototype.onRadio = function () { this.panel.radioChanged(); };
+  // What the cards' badges depend on.
+  L.marks = function () { var d = this.ctx.store.d; return JSON.stringify([d.favorites, d.failed]); };
 
-  ChannelList.prototype.onHide = function () { clearTimeout(this.panel.timer); };
-
-  ChannelList.prototype.onVisibility = function (hidden) {
-    if (hidden) this.panel.stopPreview(); else this.panel.focusChanged();
+  L.hints = function () {
+    this.stars = this.marks();
+    var store = this.ctx.store, pinned = store.isPinned(this.type, this.id);
+    this.fav = !!this.rows && store.isFav(this.rows.current().id);
+    UI.hints((this.rows ? [['OK', 'Full screen']].concat(this.rows.rows.length > 1 ? [['updown', 'More lists']] : []) : []).concat([['left', 'Menu']],
+      this.rows ? [['', this.fav ? 'Remove favorite' : 'Favorite', 'yellow']] : [], this.section ? [] : [['', pinned ? 'Unpin from Home' : 'Pin to Home', 'blue']], [['Back', 'Back']]));
   };
 
-  ChannelList.prototype.onAction = function (a) {
-    if (a === 'red') return this.panel.stopRadio();
-    if (this.inHeader) {
-      if (a === 'ok') { this.buttons[this.bi].ok(); return true; }
-      if (a === 'down') { this.focusList(); return true; }
-      if (a === 'left' && this.bi > 0) { this.focusHeader(this.bi - 1); return true; }
-      if (a === 'right' && this.bi < this.buttons.length - 1) this.focusHeader(this.bi + 1);
-      return a === 'right' || a === 'up' || a === 'fav';
-    }
-    if (a === 'up' || a === 'down') {
-      if (!this.panel.move(a) && a === 'up') this.focusHeader(0);
+  L.onRadio = function () { if (this.rows) this.radioChanged(); };
+  L.onHide = function () { clearTimeout(this.timer); this.stars = this.marks(); };
+  L.onVisibility = function (hidden) { if (hidden) this.stopPreview(); else this.focusChanged(); };
+
+  L.onAction = function (a) {
+    var rows = this.rows, on = rows && rows.current();
+    if (a === 'red') return this.stopRadio();
+    if (a === 'blue') {
+      if (!this.section) { this.ctx.togglePin(this.type, this.id); this.hints(); }
       return true;
     }
-    if (a === 'right') { if (this.narrow) this.narrow(); return true; }
-    if (a === 'left') return false; // opens the side menu
-    if (a === 'chup') { this.panel.page(1); return true; }
-    if (a === 'chdown') { this.panel.page(-1); return true; }
-    if (a === 'ok') { if (this.panel.current()) this.play(this.panel.index); return true; }
+    if (!on) return false;
+    if (a === 'up' || a === 'down' || a === 'left' || a === 'right') return rows.move(a) || a !== 'left';   // Left from the first card: the side menu
+    if (a === 'chup' || a === 'chdown') { rows.page(a === 'chup' ? 1 : -1); return true; }
+    if (a === 'ok') { this.ok(); return true; }
     if (a === 'fav') {
-      var cur = this.panel.current();
-      if (cur) {
-        this.ctx.toggleFav(cur);
-        if (this.type === 'favorites') this.build(this.panel.index); else this.panel.refreshRow(this.panel.index);
-      }
+      this.ctx.toggleFav(on);
+      if (this.section) this.build(0, rows.pos.c); else rows.refresh();
+      this.hints();
       return true;
     }
     return false;
   };
 
-  ChannelList.prototype.destroy = function () { this.panel.destroy(); };
-
   App.Screens = App.Screens || {};
   App.Screens.ChannelList = ChannelList;
   App.Screens.GuidePanel = GuidePanel;
   App.Screens.guideRow = guideRow;
-  App.Screens.WidePanel = WidePanel;
+  App.Screens.Wide = Wide;
   App.Screens.gridOpts = gridOpts;
 })(window.App = window.App || {});

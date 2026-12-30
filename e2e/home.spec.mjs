@@ -131,6 +131,12 @@ test('the hint bar says what Yellow does here', async ({ page }) => {
   await press(page, 'ArrowRight');
   await expect(hints).not.toContainText('Unpin');
   await expect(hints).toContainText('Edit rows');
+  await page.evaluate(() => App.ctx.openList('country', 'IL'));   // and in a list
+  await expect(hints).toContainText('Remove favorite');
+  await press(page, 'ArrowRight');
+  await expect(hints).not.toContainText('Remove');
+  await press(page, 'y');
+  await expect(hints).toContainText('Remove favorite');
 });
 
 test('Blue, then Left and Right put the favorites in your order, and it lasts', async ({ page }) => {

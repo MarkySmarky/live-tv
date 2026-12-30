@@ -219,15 +219,11 @@
     return t;
   }
 
-  // A country's flag; its code until the flag loads.
+  // A country's flag; its code when the flag can't be had.
   function flagArt(country) {
-    var art = el('div', 'art');
-    var code = el('div', 'initials', country.code);
-    art.appendChild(code);
-    var img = new Image();
+    var art = el('div', 'art'), img = new Image();
     img.className = 'flag-art';   // .flag is the one beside a name
-    img.onload = function () { code.style.display = 'none'; };
-    img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); };
+    img.onerror = function () { art.innerHTML = ''; art.appendChild(el('div', 'initials', country.code)); };
     img.src = flagUrl(country.code);
     art.appendChild(img);
     return art;
@@ -239,6 +235,14 @@
     var t = el('div', 'tile round' + (cls ? ' ' + cls : ''));
     t.appendChild(art);
     t.appendChild(el('div', 'name', name));
+    return t;
+  }
+
+  // The same as a card in the row over the picture (js/shelf.js): a flag fills it.
+  function artTile(name, art) {
+    var t = el('div', 'tile card door');
+    t.appendChild(art);
+    if (!art.querySelector('.flag-art')) t.appendChild(el('div', 'name', name));
     return t;
   }
 
@@ -350,6 +354,15 @@
     if (!next) return false;
     this.focus(next);
     return true;
+  };
+
+  // The tile with this id, in row r if it is there.
+  Rows.prototype.find = function (id, r) {
+    var hit = null;
+    this.rows.forEach(function (row, k) {
+      row.items.forEach(function (item, c) { if (id && item.id === id && (!hit || (k === r && hit.r !== r))) hit = { r: k, c: c }; });
+    });
+    return hit;
   };
 
   // Restore focus near a remembered row key / column after a rebuild.
@@ -478,6 +491,18 @@
     });
   }
 
+  // Bars that dance while a station is heard (.eq in styles.css), in groups: a layer for each bar is too much for a TV.
+  function bars(count, groups, gap, height) {
+    var eq = el('div', 'eq'), i, b;
+    for (i = 0; i < groups; i++) eq.appendChild(el('b'));
+    for (i = 0; i < count; i++) {
+      b = eq.children[i * 7 % groups].appendChild(el('i'));
+      b.style.left = i * gap + 3 + 'px';
+      b.style.height = height(i, b) + 'px';
+    }
+    return eq;
+  }
+
   // A clock's text. "9:05 PM": the PM is small.
   function time(box, date, h12) {
     var parts = App.Format.clock(date, h12).split(' ');
@@ -487,7 +512,7 @@
 
   App.UI = {
     time: time, el: el, icon: icon, label: label, favBadge: favBadge, channelTile: channelTile, countryTile: countryTile, categoryTile: categoryTile,
-    flagArt: flagArt, iconArt: iconArt, roundTile: roundTile,
-    actionTile: actionTile, plate: plate, stationPlate: stationPlate, disc: disc, waves: waves, where: where, flag: flag, title: title, spinner: spinner, loadbar: loadbar, flagUrl: flagUrl, logoSrc: logoSrc, initials: initials, Rows: Rows, VirtualGrid: VirtualGrid, leave: leave, toast: toast, hints: hints
+    flagArt: flagArt, iconArt: iconArt, roundTile: roundTile, artTile: artTile,
+    actionTile: actionTile, plate: plate, stationPlate: stationPlate, disc: disc, waves: waves, bars: bars, where: where, flag: flag, title: title, spinner: spinner, loadbar: loadbar, flagUrl: flagUrl, logoSrc: logoSrc, initials: initials, Rows: Rows, VirtualGrid: VirtualGrid, leave: leave, toast: toast, hints: hints
   };
 })(window.App = window.App || {});

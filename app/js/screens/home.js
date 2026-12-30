@@ -35,12 +35,13 @@
 
   // Items: { id, make(), ok(), fav(), yellow: what fav does, for the hint bar }.
   Home.prototype.channelItems = function (list, showCountry) {
-    var ctx = this.ctx, self = this, big = !!this.look;   // the full picture names the channel itself, with its flag
+    var ctx = this.ctx, self = this;
+    if (this.look) return list;   // the row over the picture draws them itself (js/shelf.js)
     return list.map(function (ch, i) {
       return {
         id: ch.id, ch: ch, yellow: ctx.store.isFav(ch.id) ? 'Remove favorite' : 'Favorite',
         make: function () {
-          return UI.channelTile(ch, ctx.store, { bare: big, showCountry: showCountry && !big, country: ctx.catalog.countryByCode[ch.c], card: true, mark: true });
+          return UI.channelTile(ch, ctx.store, { showCountry: showCountry, country: ctx.catalog.countryByCode[ch.c], card: true, mark: true });
         },
         ok: function () { self.play(list, i); },
         fav: function () { ctx.toggleFav(ch); }
@@ -59,37 +60,28 @@
     return { key: 'start', title: ctx.catalog.titleFor('country', code), cls: 'channels', fixed: true, items: items };
   };
 
+  // A door: a circle with its name, or a card in the row over the picture (which says the name and sub in large letters).
+  Home.prototype.door = function (id, name, art, ok, cls, sub) {
+    var big = !!this.look;
+    return { id: id, name: name, sub: sub, fav: nothing, ok: ok, make: function () { return big ? UI.artTile(name, art()) : UI.roundTile(name, art(), cls); } };
+  };
+
   Home.prototype.browseRow = function () {
-    var ctx = this.ctx, cat = ctx.catalog;
+    var ctx = this.ctx, cat = ctx.catalog, self = this;
+    function icon(id) { return function () { return UI.iconArt(id); }; }
     var items = ctx.store.pins().filter(function (p) {   // a pinned country can leave the channel list
       return p.type === 'country' ? cat.countryByCode[p.id] : cat.categoryById[p.id];
     }).map(function (p) {
-      return {
-        id: p.type + ':' + p.id, yellow: 'Unpin',
-        make: function () {
-          return UI.roundTile(cat.titleFor(p.type, p.id), p.type === 'country' ? UI.flagArt(cat.countryByCode[p.id]) : UI.iconArt(p.id));
-        },
-        ok: function () { ctx.openList(p.type, p.id); },
-        fav: function () { ctx.togglePin(p.type, p.id); }
-      };
+      var land = p.type === 'country' && cat.countryByCode[p.id];
+      var d = self.door(p.type + ':' + p.id, cat.titleFor(p.type, p.id), land ? function () { return UI.flagArt(land); } : icon(p.id),
+        function () { ctx.openList(p.type, p.id); }, '', App.Format.channels((land || cat.categoryById[p.id]).count));
+      d.yellow = 'Unpin';
+      d.fav = function () { ctx.togglePin(p.type, p.id); };
+      return d;
     });
-    var pinned = items.length;
-    items.push({
-      id: 'countries',
-      make: function () { return UI.roundTile('All countries', UI.iconArt('countries'), pinned ? 'apart' : ''); },
-      ok: function () { ctx.openCountries(); },
-      fav: nothing
-    }, {
-      id: 'categories',
-      make: function () { return UI.roundTile('All categories', UI.iconArt('categories')); },
-      ok: function () { ctx.openCategories(); },
-      fav: nothing
-    }, {
-      id: 'radio',
-      make: function () { return UI.roundTile('Radio', UI.iconArt('radio')); },
-      ok: function () { ctx.goSection('radio'); },
-      fav: nothing
-    });
+    items.push(this.door('countries', 'All countries', icon('countries'), function () { ctx.openCountries(); }, items.length ? 'apart' : '', cat.data.countries.length + ' countries'),
+      this.door('categories', 'All categories', icon('categories'), function () { ctx.openCategories(); }, '', cat.data.categories.length + ' categories'),
+      this.door('radio', 'Radio', icon('radio'), function () { ctx.goSection('radio'); }, '', 'Stations from every country'));
     return { key: 'browse', title: 'Browse', cls: 'browse', items: items };
   };
 
@@ -98,22 +90,25 @@
     var favorites = cat.listFor('favorites'), recent = cat.homeRecent(RECENT_SHOWN);
     var byKey = {
       favorites: { key: 'favorites', title: 'Favorites', cls: 'channels favorites', items: this.channelItems(favorites, true) },
-      recent: { key: 'recent', title: 'Recent', cls: 'channels recent', items: this.channelItems(recent, true) },
-      browse: this.browseRow()
+      recent: { key: 'recent', title: 'Recent', cls: 'channels recent', items: this.channelItems(recent, true) }
     };
+    var code = ctx.localCountry, land = cat.countryByCode[code];
+    if (this.look && land) byKey.country = { key: 'country', code: code, title: land.name, load: function () { return ctx.catalog.listFor('country', code); } };
+    byKey.browse = this.browseRow();
     // The person's layout: their order (empty rows included, so they keep their place), minus hidden.
     this.allKeys = App.Nav.arrangeRows(Object.keys(byKey), store.homeOrder());
     var rows = this.allKeys.map(function (k) { return byKey[k]; })
-      .filter(function (row) { return row.items.length && !store.isHidden(row.key); });
+      .filter(function (row) { return (row.load || row.items.length) && !store.isHidden(row.key); });
 
     var channelsHidden = store.isHidden('favorites') && store.isHidden('recent');
-    if (!favorites.length && !recent.length && !channelsHidden) {
+    if (!favorites.length && !recent.length && !channelsHidden && !this.look) {
       var start = this.startRow();
       if (start.items.length) rows.unshift(start);
     }
     if (!rows.length) {  // every row hidden: one tile brings them back (no hunting through Settings)
       rows.push({ key: 'empty', title: 'Home is empty', fixed: true, items: [{
-        make: function () { return UI.actionTile('Show all rows', 'Bring back every Home row', 'all'); },
+        name: 'Show all rows', sub: 'Bring back every Home row',
+        make: function () { return UI.actionTile(this.name, this.sub, 'all'); },
         ok: function () { store.resetHome(); self.onShow(); },
         fav: nothing
       }] });
@@ -125,20 +120,21 @@
     this.pendingFocus = was ? { key: this.rows.rows[was.r].key, c: was.c, id: this.rows.current().id }
       : { key: rows[0].key, c: 0, id: last && last.id };
     if (this.rows) this.el.removeChild(this.rows.el);
-    this.rows = new UI.Rows(rows, function (item) { self.onFocus(item); });
+    this.rows = this.makeRows(rows);
     this.el.appendChild(this.rows.el);   // focus needs layout (offsets): onShow does it, once attached
     this.tick();
   };
 
-  // Focus the tile with this id. False: no such tile.
-  Home.prototype.focusId = function (id) {
-    var rows = this.rows.rows;
-    for (var r = 0; id && r < rows.length; r++) {
-      for (var c = 0; c < rows[r].items.length; c++) {
-        if (rows[r].items[c].id === id) { this.rows.focus({ r: r, c: c }); return true; }
-      }
-    }
-    return false;
+  Home.prototype.makeRows = function (rows) {
+    var self = this;
+    return new UI.Rows(rows, function (item) { self.onFocus(item); });
+  };
+
+  // Focus the tile with this id, in the row with this key if it is there. False: no such tile.
+  Home.prototype.focusId = function (id, key) {
+    var at = this.rows.find(id, this.rows.rows.map(function (row) { return row.key; }).indexOf(key));
+    if (at) this.rows.focus(at);
+    return !!at;
   };
 
   // Resting on a channel checks its stream in the background, so OK starts on one that works.
@@ -182,13 +178,14 @@
       this.builtSig = sig;
       this.builtFrom = cat;
       var p = this.pendingFocus;
-      if (!this.focusId(p.id)) this.rows.restore(p.key, p.c);
+      if (!this.focusId(p.id, p.key)) this.rows.restore(p.key, p.c);
     } else this.tick();
     if (this.follow) {
       var last = cat.listFor('recent')[0];
       if (last) this.focusId(last.id);
       this.follow = false;
     }
+    if (this.back) this.focusId(this.back.id, this.back.key);
     this.showEditing();
   };
 
@@ -200,13 +197,19 @@
     this.showHints();
   };
 
+  // What the yellow button does here.
+  Home.prototype.yellow = function () {
+    var item = this.rows.current();
+    return item.make ? item.yellow : this.ctx.store.isFav(item.id) ? 'Remove favorite' : 'Favorite';
+  };
+
   // What the hint bar depends on: drawn again only when this changes, not on every move.
   Home.prototype.hintKey = function () {
-    return [this.editing, this.row().key, this.rows.current().yellow].join();
+    return [this.editing, this.row().key, this.yellow()].join();
   };
 
   Home.prototype.showHints = function () {
-    var row = this.row(), yellow = this.rows.current().yellow, list;
+    var row = this.row(), yellow = this.yellow(), list;
     this.hintsFor = this.hintKey();
     if (this.editing) {
       list = [['updown', 'Move row'], ['', 'Hide row', 'yellow'], ['OK', 'Done']];
@@ -243,10 +246,11 @@
   };
 
   Home.prototype.onAction = function (a) {
+    var on = this.rows.current();
     if (this.editing) return this.onEdit(a);
     if (a === 'blue') { if (!this.row().fixed) { this.editing = true; this.showEditing(); } return true; }
-    if (a === 'ok') { this.rows.current().ok(); return true; }
-    if (a === 'fav') { this.rows.current().fav(); this.onShow(); return true; }
+    if (a === 'ok') { if (this.look) this.ok(); else on.ok(); return true; }
+    if (a === 'fav') { if (on.make) on.fav(); else this.ctx.toggleFav(on); this.onShow(); return true; }
     if (a === 'left' || a === 'right' || a === 'up' || a === 'down') return this.rows.move(a) || (a !== 'left' && a !== 'up');
     return false;
   };

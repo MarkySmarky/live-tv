@@ -17,16 +17,19 @@ updating needs something from you, **minor** for something new, **patch** for fi
   address. After this update the TV asks to allow "Live TV" once more.
 
 **On the TV**
-- A new Home, like TV: the channel you're on plays across the whole screen, silent, with its name and programme, your
-  channels below and the next row peeking in. Left opens the menu and the green button turns the sound on. In Settings: the
+- A new Home, like TV: the channel you're on plays across the whole screen, silent, with its name and programme and your
+  channels below. Left opens the menu and the green button turns the sound on. In Settings: the
   picture moving or still, its sound, the size of the name, the programme, the radio player, the menu always shown, or the
   Home with rows as before. A TV that gets slow with the picture moving gets a still one by itself.
   While a channel loads, light runs through its name.
-- On Home the show that is on is the headline, with the channel above it and what is next below. Rows move by whole cards.
-- The channel list over a full-screen channel looks like Home: its cards, with the name above them. The programmes before and
-  after show as picture cards by themselves, and the picture stays visible behind.
-- The channels of a country or a category, and Favorites, stand over the whole screen too: the channel you're on plays behind
-  them, each has its logo and what is on now, and the name and the programme are low on the right.
+- On Home the show that is on is the headline, with the channel above it and what is next below.
+- While a station plays, Home shows the theme's light and large bars that dance, instead of words on black. The red button stops
+  the radio and brings the picture back.
+- One way through channels, everywhere: the same row in the same place on Home, in a country or a category, in Favorites and over
+  the channel you watch. Left and Right change the channel, and the chosen one always stands on the left. Up and Down change the
+  list: a country's categories, a category's countries, or your other rows on Home. The picture stays visible behind.
+- CH+ and CH− from Favorites go on through Favorites, and from Recent through the channel's own country. In a list they move a
+  page, and Blue pins the country or category to Home.
 - Every shape of screen: on one wider or taller than a TV (a car's, a projector), Home's picture fills it, the app stands in the
   middle, and the menu and the hints go on to the edges.
 - A new top on Home: the greeting, the weather, the time and the date in one size, instead of a huge clock. Settings chooses

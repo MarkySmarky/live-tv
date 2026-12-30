@@ -89,7 +89,8 @@ to send one back here for everyone.
 |---|---|
 | Arrows + **OK** | Move and open. Resting on a channel in a list plays it behind the list. |
 | **◀ Left** at the edge | Open the side menu (Home, Search, Favorites, Countries, Categories, Radio, Settings). |
-| **▶ Right** in a channel list | In a country, its categories; in a category, its countries. |
+| **◀ ▶** in a row of channels | The channel before or after. The chosen one stands on the left. The row is the same on Home, in a country, in Favorites and over a channel. |
+| **▲ ▼** in a row of channels | Another list: on Home its rows, in a country its categories, in a category its countries. |
 | **OK** on a previewed channel | Full screen, without re-tuning. |
 | **◀ ▶** on the radio dial | Tune through the stations. **▲** reaches the genres. |
 | **OK** on the radio dial | Play or stop the station under the needle. |
@@ -98,7 +99,7 @@ to send one back here for everyone.
 | **Blue** on Home | Edit the focused row: **▲/▼** move it, **◀/▶** move the focused favorite, **Yellow** hides the row, **OK** or **Back** finishes. Settings → *Reset home rows* brings hidden rows back. |
 | **CH+ / CH-** while watching | Next or previous channel. |
 | **▲** above the first row of Home or Radio | Reach the radio player, while a station plays. |
-| **Arrows** or **OK** while watching | Show the channel bar: logos along the bottom, with what's on now and next where there's a guide. **◀/▶** pick, **OK** plays. |
+| **Arrows** or **OK** while watching | Show the row of the list you came from, with what's on now and next where there's a guide. **OK** plays the chosen channel. |
 | **Number buttons** while watching | Go to that channel number (1 then 1 = channel 11). |
 | **Blue** while watching | Back to the channel you watched before. |
 | **CH+ / CH-** in a list | Page up or down. On Countries, jump to the next or previous letter. |
