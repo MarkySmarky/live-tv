@@ -21,6 +21,8 @@ updating needs something from you, **minor** for something new, **patch** for fi
   Home with rows as before. A TV that gets slow with the picture moving gets a still one by itself.
   While a channel loads, light runs through its name.
 - On Home the show that is on is the headline, with the channel above it and what is next below. Rows move by whole cards.
+- While a station plays, Home shows the theme's light and large bars that dance, instead of words on black. The red button stops
+  the radio and brings the picture back.
 - The channel list over a full-screen channel looks like Home: its cards, with the name above them. The programmes before and
   after show as picture cards by themselves, and the picture stays visible behind.
 - The channels of a country or a category, and Favorites, stand over the whole screen too: the channel you're on plays behind

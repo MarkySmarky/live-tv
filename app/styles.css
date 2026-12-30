@@ -365,9 +365,10 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
   display: inline-block; min-width: 40px; padding: 3px 10px; margin-right: 10px; border-radius: 6px;
   background: rgba(var(--ink), 0.16); color: var(--text); font-weight: 700; text-align: center; font-size: 18px;
 }
-.hint .key.yellow { background: var(--yellow); min-width: 22px; width: 22px; height: 22px; border-radius: 50%; padding: 0; }
-.hint .key.green { background: var(--green); min-width: 22px; width: 22px; height: 22px; border-radius: 50%; padding: 0; }
-.hint .key.blue { background: var(--blue); min-width: 22px; width: 22px; height: 22px; border-radius: 50%; padding: 0; }
+.hint .key.yellow, .hint .key.green, .hint .key.blue, .hint .key.red { min-width: 22px; width: 22px; height: 22px; border-radius: 50%; padding: 0; background: var(--yellow); }
+.hint .key.green { background: var(--green); }
+.hint .key.blue { background: var(--blue); }
+.hint .key.red { background: var(--live); }
 #toast {
   position: absolute; left: 50%; top: 60px; transform: translate(-50%, -30px);
   background: var(--focus); color: var(--on-focus); font-size: 28px; font-weight: 700;
@@ -882,6 +883,20 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .menu-open .full .rows, .menu-open .home .full-info, .menu-open .wide .header, .menu-open .wide .guide-list { visibility: hidden; }
 .menu.away:not(.open) { width: 30px; opacity: 0; }
 .menu.away:not(.open) .mi { pointer-events: none; }
+/* A station plays, so there is no picture: the theme's light, and the dial's bars, large. They go in steps, all at the same moments,
+   as the light in the name does. */
+.radio-on.named .pstate, .radio-on .pstate .plate, .radio-on .note, .full > .eq { display: none; }
+.radio-on .curtain::after { background: radial-gradient(1300px 700px at 90% 55%, rgba(var(--light), 0.34), rgba(var(--light), 0.08) 60%, rgba(var(--light), 0) 90%); }
+.radio-on > .eq { display: block; position: absolute; left: 960px; top: 200px; width: 960px; height: 400px; }
+.radio-on .full-info { width: 840px; }  /* its words end where the bars begin */
+.radio-on.beside .full-info { width: 770px; }
+.radio-on > .eq b { height: 100%; }
+.radio-on > .eq i { width: 20px; border-radius: 6px; }
+.radio-on.heard > .eq b { animation: beat 0.8s step-end infinite; }
+.radio-on.heard > .eq b:nth-child(2) { animation-delay: -0.2s; }
+.radio-on.heard > .eq b:nth-child(3) { animation-delay: -0.4s; }
+.radio-on.heard > .eq b:nth-child(4) { animation-delay: -0.6s; }
+@keyframes beat { from { transform: scaleY(0.7); } 25% { transform: scaleY(1); } 50% { transform: scaleY(0.6); } 75% { transform: scaleY(0.85); } to { transform: scaleY(0.7); } }
 /* The time and the weather end where the hints end. */
 #top.full { right: 90px; }
 #top.full ~ #hints { padding: 0 90px; justify-content: flex-end; background: none; border: 0; }

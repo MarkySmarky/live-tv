@@ -1,6 +1,7 @@
 // Home as a TV: the focused channel plays across the whole screen, its name and programme over it, and one row of
 // channels low on the screen. The rows are Home's (home.js), the live picture is GuidePanel's (list.js), over the whole screen. Settings > Home
-// can keep the picture still, and a TV that answers slowly while it plays gets a still one by itself.
+// can keep the picture still, and a TV that answers slowly while it plays gets a still one by itself. While a station plays there
+// is no picture (a TV cannot play both): the theme's light then, and large bars that dance.
 (function (App) {
   'use strict';
   var UI = App.UI, Home = App.Screens.Home, Panel = App.Screens.WidePanel;
@@ -22,10 +23,10 @@
 
   P.still = function () {
     var store = this.ctx.store, how = store.choice('homePicture');
-    return how === 'still' || (how === 'auto' && !!store.setting('slowPicture'));
+    return this.ctx.bar.on || how === 'still' || (how === 'auto' && !!store.setting('slowPicture'));
   };
   // The clock and the hints stand over the picture too: dark around it in every theme.
-  P.look = function () { return ' full' + (this.still() ? ' calm' : ' over') + (this.ctx.store.choice('sideMenu') === 'shown' ? ' beside' : ''); };
+  P.look = function () { this.calm = this.still(); return ' full' + (this.calm ? ' calm' : ' over') + (this.ctx.store.choice('sideMenu') === 'shown' ? ' beside' : ''); };
 
   P.how = function (ch) { return ch.r || this.still() ? 'off' : this.ctx.store.choice('homeSound') === 'on' ? 'sound' : 'silent'; };
 
@@ -65,6 +66,7 @@
   // The green button: Home's sound.
   P.extra = function (list) {
     if (this.rows.rows.length > 1) list.splice(1, 0, ['updown', 'More rows']);
+    if (this.ctx.bar.on) list.push(['', 'Stop radio', 'red']);
     if (!this.still()) list.push(['', this.ctx.store.choice('homeSound') === 'on' ? 'Sound off' : 'Sound on', 'green']);
   };
   P.sound = function () {
@@ -93,6 +95,7 @@
     var back = this.follow, store = this.ctx.store, ch;
     this.el.className = 'screen home' + this.look() + ' name-' + store.choice('homeName') + (store.choice('homeShow') === 'off' ? ' noshow' : '') +
       (this.el.classList.contains('live') ? ' live' : '');
+    this.station();
     this.spot = App.cover;
     this.showing = true;               // one change, however often the focus moves meanwhile
     Home.prototype.onShow.call(this);
@@ -108,10 +111,34 @@
     clearTimeout(this.timer);
     this.keep = false;
     this.previewing = null;
+    this.calm = null;
   };
   P.destroy = P.onHide;
   P.onVisibility = function (hidden) { if (hidden) this.stopPreview(); else this.focusChanged(); };
-  P.onRadio = function () { if (this.rows) this.radioChanged(); };
+
+  // The radio started or stopped: Home with or without a picture. The player keeps the focus.
+  P.onRadio = function () {
+    var bar = this.ctx.bar, at = bar.at, still = this.still(), was = this.calm;
+    if (!this.rows) return;
+    if (was === null || was === still) { this.station(); this.radioChanged(); return; }
+    this.calm = still;                 // drawing Home again asks here once more
+    this.ctx.refresh(this);
+    if (at >= 0) bar.focus(at);
+  };
+
+  // The bars, which rise when the station is heard. Its name is in the player, or in words where Settings hides that.
+  P.station = function () {
+    var bar = this.ctx.bar, c = this.el.classList;
+    if (bar.on && !this.bars) {
+      this.bars = this.el.insertBefore(UI.bars(32, 4, 30, function (i, b) {
+        b.style.opacity = i / 42;                        // faint beside the words
+        return 190 + 75 * Math.sin(i * 0.42) + 65 * Math.sin(i * 1.7) + 45 * Math.sin(i * 3.1);
+      }), this.info);
+    }
+    c.toggle('radio-on', bar.on);
+    c.toggle('named', bar.shown());
+    c.toggle('heard', bar.on && bar.st.type === 'playing');
+  };
 
   P.onAction = function (a) {
     if (a === 'red') return this.stopRadio();

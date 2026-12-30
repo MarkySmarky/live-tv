@@ -194,7 +194,7 @@ test('a row moves by whole cards, so that one always stands on the edge', async 
   }
 });
 
-test('while a station plays there is no picture: Home says which one, and red stops it', async ({ page }) => {
+test('while a station plays there is no picture: the player says which one, bars dance, and red stops it', async ({ page }) => {
   await radioBrowser(page, (url) => url.endsWith('/servers') ? [{ name: 'a1.api.radio-browser.info' }] : url.includes('countrycode=IL') ? [station('Alef'), station('Bet')] : []);
   await open(page);
   await expect(state(page)).toHaveClass(/playing/);
@@ -204,12 +204,47 @@ test('while a station plays there is no picture: Home says which one, and red st
   await expect(page.locator('.dial')).toHaveClass(/onair/);
   await press(page, 'Escape', 'Escape');
   await expect(page.locator('#radiobar')).toHaveClass(/playing/);
-  await expect(state(page)).toContainText('Radio is playing: Alef');
+  await expect(page.locator('#radiobar .rb-name')).toContainText('Alef');
+  await expect(state(page)).toBeHidden();                       // the player says it all: no words in the middle, no shade
+  await expect(page.locator('#hints')).toContainText('Stop radio');
+  await expect(page.locator('#hints')).not.toContainText('Sound');
+  await expect(page.locator('.full.heard .eq')).toBeVisible();
   expect(await src(page)).toContain('Alef');
   expect(await muted(page)).toBe(false);
   await press(page, 'r');
   await expect.poll(() => src(page)).toContain('br-ok');
   expect(await muted(page)).toBe(true);
+  await expect(page.locator('.full .eq')).toBeHidden();
+  await expect(page.locator('#hints')).not.toContainText('Stop radio');
+  await expect(page.locator('#top')).toHaveClass(/over/);
+});
+
+test('the radio on Home: the player keeps the focus as it stops and starts, the bars wait for the sound, and words end before them', async ({ page }) => {
+  await radioBrowser(page, (url) => url.endsWith('/servers') ? [{ name: 'a1.api.radio-browser.info' }] : url.includes('countrycode=IL') ? [station('Alef'), station('Bet')] : []);
+  await open(page);
+  await page.evaluate(() => { App.Theme.apply('daylight'); App.ctx.goSection('radio'); });
+  await expect(focused(page)).toContainText('Alef');
+  await press(page, 'Enter');
+  await expect(page.locator('.dial')).toHaveClass(/onair/);
+  await press(page, 'Escape', 'Escape');
+  await expect(page.locator('#top')).toHaveClass(/calm/);       // no picture, so Daylight is light
+  const ends = await page.evaluate(() => [document.querySelector('.full-info').getBoundingClientRect().right, document.querySelector('.full .eq').getBoundingClientRect().left]);
+  expect(ends[0]).toBeLessThanOrEqual(ends[1]);
+  const inSteps = await page.locator('.full .eq b').evaluateAll((all) => all.map((b) => getComputedStyle(b).animationTimingFunction));
+  for (const how of inSteps) expect(how).toMatch(/step/);        // a bar that moves on every frame slows a TV
+  await page.evaluate(() => App.ctx.bar.focus(2));
+  await press(page, 'Enter');
+  await expect(page.locator('#top')).toHaveClass(/over/);
+  await expect(page.locator('#radiobar .rb-play')).toHaveClass(/focused/);
+  await expect(page.locator('.full .rows .focused')).toHaveCount(0);
+  await expect.poll(() => src(page)).toContain('br-ok');         // the picture is back
+  await press(page, 'Enter');
+  await expect(page.locator('.full.heard .eq')).toBeVisible();
+  await expect(page.locator('#radiobar .rb-play')).toHaveClass(/focused/);
+  expect(await src(page)).toContain('Alef');
+  await page.evaluate(() => { const b = App.ctx.bar; b.onState({ type: 'buffering' }); });
+  await expect(page.locator('.full .eq')).toBeVisible();
+  await expect(page.locator('.full.heard')).toHaveCount(0);
 });
 
 test('Settings: the picture still, with sound, the menu always there, and the Home with rows', async ({ page }) => {

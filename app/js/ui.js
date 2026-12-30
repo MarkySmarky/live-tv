@@ -478,6 +478,18 @@
     });
   }
 
+  // Bars that dance while a station is heard (.eq in styles.css), in groups: a layer for each bar is too much for a TV.
+  function bars(count, groups, gap, height) {
+    var eq = el('div', 'eq'), i, b;
+    for (i = 0; i < groups; i++) eq.appendChild(el('b'));
+    for (i = 0; i < count; i++) {
+      b = eq.children[i * 7 % groups].appendChild(el('i'));
+      b.style.left = i * gap + 3 + 'px';
+      b.style.height = height(i, b) + 'px';
+    }
+    return eq;
+  }
+
   // A clock's text. "9:05 PM": the PM is small.
   function time(box, date, h12) {
     var parts = App.Format.clock(date, h12).split(' ');
@@ -488,6 +500,6 @@
   App.UI = {
     time: time, el: el, icon: icon, label: label, favBadge: favBadge, channelTile: channelTile, countryTile: countryTile, categoryTile: categoryTile,
     flagArt: flagArt, iconArt: iconArt, roundTile: roundTile,
-    actionTile: actionTile, plate: plate, stationPlate: stationPlate, disc: disc, waves: waves, where: where, flag: flag, title: title, spinner: spinner, loadbar: loadbar, flagUrl: flagUrl, logoSrc: logoSrc, initials: initials, Rows: Rows, VirtualGrid: VirtualGrid, leave: leave, toast: toast, hints: hints
+    actionTile: actionTile, plate: plate, stationPlate: stationPlate, disc: disc, waves: waves, bars: bars, where: where, flag: flag, title: title, spinner: spinner, loadbar: loadbar, flagUrl: flagUrl, logoSrc: logoSrc, initials: initials, Rows: Rows, VirtualGrid: VirtualGrid, leave: leave, toast: toast, hints: hints
   };
 })(window.App = window.App || {});
