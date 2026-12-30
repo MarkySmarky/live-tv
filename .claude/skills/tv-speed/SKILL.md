@@ -40,6 +40,8 @@ npm run tv -- speed <brand> --tv <ip> --baseline origin/main --json
 3. **Find the cause** on the computer: `node tools/speed/trace.mjs` counts layouts, paints and pieces drawn for each action,
    for `origin/main` and this folder. Try a CSS idea before you write it: `--css '.menu { transition: none }'` (not for the
    start). Trust the counts; its times are the computer's. For a slow start, time the steps (read, parse, draw) apart.
+   When the counts don't explain it, let the TV say: `npm run tv -- speed <brand> --tv <ip> --try ideas.json --part list` tries
+   CSS and JavaScript ideas there without a build for each. Hide one thing at a time ([how](../../../tools/speed/README.md)).
 4. **Write the failing check first**, in `e2e/performance.spec.mjs`: a count (layouts for each press) is steadier than a time.
 5. **Fix that one thing.** Then the checks in AGENTS.md under "Before you say it's done", e2e and perf one after the other.
 6. **Measure again.** Better by more than chance: commit. The same or worse: undo it, and go back to step 3.
@@ -57,7 +59,7 @@ slow. If it can't fit, ask the person.
 | Start | Reading and parsing the whole channel list before the first screen; opening animations; waiting for pictures |
 | A press | Layout read after a write (`getBoundingClientRect`, `offsetWidth` in a loop); rebuilding a list where moving the focus is enough |
 | Frames a second | Anything that animates other than `transform` and `opacity`; large shadows; many layers; something that never stops moving |
-| A long stop | One long piece of work: split it, or do it after the picture |
+| A long stop | One long piece of work: split it, or do it after the picture; a huge logo being decoded; work on every press that could wait until the focus rests |
 
 ## Never
 
