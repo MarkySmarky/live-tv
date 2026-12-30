@@ -86,7 +86,7 @@
       this.choiceItem('Home', 'homePicture', 'Picture on Home', { auto: 'Automatic' + (store.setting('slowPicture') ? ' (still on this TV)' : ''), live: 'Moving', still: 'Still' }),
       this.choiceItem('Home', 'homeSound', 'Sound on Home', { off: 'Off', on: 'On' }),
       this.choiceItem('Home', 'homeShow', 'What is on now', { on: 'Shown', off: 'Hidden' }),
-      this.choiceItem('Home', 'homeName', 'Channel name on Home', { medium: 'Medium', small: 'Small', large: 'Large' }),
+      this.choiceItem('Home', 'homeName', 'Size of the channel name', { medium: 'Medium', small: 'Small', large: 'Large' }),
       this.choiceItem('Home', 'homeRadio', 'Radio player on Home', { on: 'Shown', off: 'Hidden' }),
       this.choiceItem('Home', 'sideMenu', 'Side menu on Home and lists', { hidden: 'Hidden until Left', shown: 'Always shown' }));
   };

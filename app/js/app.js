@@ -103,6 +103,26 @@
     if (t.onShow) t.onShow();
   }
 
+  // A TV channel in full screen, with the lists of the screen it came from, less what is no TV channel in them.
+  function watch(ch, rows, r, onReturn, home) {
+    var lists = rows.map(function (row, k) {
+      return { key: row.key, code: row.code, title: row.title, from: k, load: function () {
+        return (row.items || (row.items = row.load())).filter(function (x) { return x.s && !x.r; });
+      } };
+    }).filter(function (row) { return row.key !== 'browse'; });
+    if (home && !lists.some(function (row) { return row.code === ch.c; })) {   // from Home, its own country is always there
+      lists.push({ code: ch.c, title: ctx.catalog.titleFor('country', ch.c), load: function () { return ctx.catalog.listFor('country', ch.c, null, ch.id); } });
+    }
+    var at = lists.map(function (row) { return row.from; }).indexOf(r);
+    if (at < 0) at = 0;
+    lists[at].items = lists[at].load();
+    var i = lists[at].items.indexOf(ch);
+    if (i < 0) { lists[at].items.unshift(ch); i = 0; }
+    push(new S.Player(ctx, lists, at, i, onReturn && function (row, end) {
+      onReturn(row.from === undefined ? -1 : rows[row.from].items.indexOf(end), row.from, end.id);
+    }, home));
+  }
+
   function exitApp() {
     if (Date.now() - lastBack < 2500) { App.Platform.exit(window); return; }
     lastBack = Date.now();
@@ -240,7 +260,7 @@
       var same = data.updated === old.data.updated;
       if (same) data.channels = data.channels.map(function (ch) { return old.byId[ch.id] || ch; });
       setCatalog(data);
-      if (same && was === count()) top().builtFrom = ctx.catalog; else top().onShow();
+      if (same && was === count() && !(top().settled && !top().settled())) top().builtFrom = ctx.catalog; else top().onShow();
     }
     early = false;
     held.splice(0).forEach(function (f) { f(); });
@@ -327,22 +347,22 @@
         ctx.localCountry = ctx.catalog.local = localCountry();
         pinLocalCountry();
       },
-      // onReturn(index): called when the player closes, so a guide list can keep the stream going.
-      // place: the country that title names, if it does.
-      play: function (list, i, onReturn, title, place) {
-        // From Home rows / resume (no title): zap through the channel's own country, in its order, or your stations.
+      // onReturn(index, r, id): called when the player closes, so the list can keep the stream going. r: the list it ended in.
+      // place: the country that title names, if it does. rows, r: the screen's lists, and which of them list is (js/shelf.js).
+      play: function (list, i, onReturn, title, place, rows, r) {
+        // No title, as on Home: CH+/CH- go on through the channel's own country, in its order, or your stations.
         // Favorites hold both kinds: CH+/CH- stay with the one that plays.
         var ch = list[i], from = list, same = function (x) { return !x.r === !ch.r; };
-        if (!title) list = ch.r ? App.yourStations(ctx) : ctx.catalog.listFor('country', ch.c, null, ch.id);
+        if (!ch.r) {
+          bar.leave();                       // the player has the sound now; a TV channel ends the radio for good
+          watch(ch, rows || (title ? [{ title: title, items: list }] : []), r || 0, onReturn, !title || title === 'Home');
+          return;
+        }
+        if (!title) list = App.yourStations(ctx);
         else if (!list.every(same)) list = list.filter(same);
         i = list.indexOf(ch);
         if (i < 0) { list = [ch].concat(list); i = 0; }
         var back = onReturn && function (end) { onReturn(from.indexOf(list[end])); };
-        if (!ch.r) {
-          bar.leave();                       // the player has the sound now; a TV channel ends the radio for good
-          push(new S.Player(ctx, list, i, back, !title || title === 'Home'));
-          return;
-        }
         // A station plays on the dial. The one that already plays is not started again.
         if (bar.on && bar.channel().id === ch.id) { bar.list = list; bar.index = i; } else bar.take(list, i, true);
         push(new S.Dial(ctx, { list: list, index: i, title: title, place: place, onReturn: back }));
@@ -351,7 +371,8 @@
       openRadio: function () {
         var t = top();
         if (t instanceof S.Dial && t.current() && t.current().id === bar.channel().id) return;
-        if (top().panel) top().panel.stopPreview();
+        var on = top().panel || top();
+        if (on.stopPreview) on.stopPreview();
         ctx.play(bar.list, bar.index, null, 'Radio');
       },
       show: push,
@@ -365,9 +386,9 @@
         root.removeChild(old.el);
         push(screen);
       },
-      openList: function (type, id, country, from) { push(new S.ChannelList(ctx, type, id, country, from)); },
-      openCountries: function (onPick, category) { push(new S.Countries(ctx, onPick, category)); },
-      openCategories: function (country) { push(new S.Categories(ctx, country)); },
+      openList: function (type, id, country) { push(new S.ChannelList(ctx, type, id, country)); },
+      openCountries: function (onPick) { push(new S.Countries(ctx, onPick)); },
+      openCategories: function () { push(new S.Categories(ctx)); },
       goSection: function (name) { goSection(name); },
       tick: tick,
       back: function () { if (stack.length > 1) pop(); },

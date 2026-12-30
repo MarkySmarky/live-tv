@@ -8,7 +8,7 @@ test('a list that names addresses on the TV\'s own network: none is contacted, o
   page.on('request', (r) => { if (LOCAL.test(r.url())) asked.push(r.url()); });
   await page.route('**/data/catalog.json', (r) => r.fulfill({ json: bad }));
   await page.goto('/');
-  await expect(page.locator('.row h2').first()).toBeVisible({ timeout: 10000 });
+  await expect(page.locator('.home h2').first()).toBeVisible({ timeout: 10000 });
   await page.evaluate(() => App.ctx.openList('country', 'IL'));
   await expect(page.locator('.screen:visible')).toContainText('i24 News');
   await page.waitForTimeout(600);   // the preview and the checks of the channels around it
@@ -35,7 +35,7 @@ test('the page runs no script from outside, and nothing the app itself needs is 
   const refused = [];
   page.on('console', (m) => { if (/Content Security Policy/.test(m.text())) refused.push(m.text()); });
   await page.goto('/');
-  await expect(page.locator('.row h2').first()).toBeVisible({ timeout: 10000 });
+  await expect(page.locator('.home h2').first()).toBeVisible({ timeout: 10000 });
   expect(refused).toEqual([]);
   const ran = await page.evaluate(async () => {
     window.__ran = [];

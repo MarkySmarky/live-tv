@@ -85,8 +85,12 @@ test('played and favorite stations come first, the focus stays, and Recent on Ho
   await expect(names(page, 'Your stations')).toHaveText(['Bet', 'Gimel']);
   await expect(row(page, 'Israel').locator('.focused')).toContainText('Gimel');
   await press(page, 'Escape');
-  await expect(row(page, 'Recent').locator('.tile .initials')).toHaveText(['i24 News']);
-  await expect(row(page, 'Favorites').locator('.tile .initials')).toHaveText(['Bet']);
+  const cards = page.locator('.home .shelf .tile .initials'), label = page.locator('.home .shelf h2');
+  await expect(label).toHaveText('Recent 1 of 1');
+  await expect(cards).toHaveText(['i24 News']);
+  await press(page, 'ArrowUp');
+  await expect(label).toHaveText('Favorites 1 of 1');
+  await expect(cards).toHaveText(['Bet']);
 });
 
 const needle = now;
@@ -227,7 +231,8 @@ test('a flag fills its circle or its card edge to edge: on Home, on Radio, in Co
   await page.evaluate(() => { App.ctx.store.togglePin('country', 'FR'); App.ctx.goSection('countries'); });
   await fills('.tile.country', '8px');
   await page.evaluate(() => App.ctx.goSection('home'));
-  await fills('.tile.round', '50%');
+  await press(page, 'ArrowDown');
+  await fills('.tile.door', '24px');
   await toRadio(page);
   await fills('.tile.round', '50%');
   await page.evaluate(() => App.ctx.goSection('search'));
@@ -249,11 +254,7 @@ test('page titles show a country as its flag, and its name only when the flag ca
   await expect(title(page)).toHaveText('Israel');
   await expect(flag).toHaveCount(0);
   await page.evaluate(() => App.ctx.openList('category', 'news', 'FR'));
-  await is('News', 'France');
-  const word = await title(page).locator('span').boundingBox(), box = await flag.boundingBox();
-  expect(box.x - word.x - word.width).toBe(24);
-  await flag.evaluate((f) => f.onerror());
-  await expect(title(page)).toHaveText('News · France');
+  await is('', 'France');                                  // that country's page, on its News
   await press(page, 'Escape', 'Escape');
 
   await page.evaluate(() => App.ctx.show(new App.Screens.Stations(App.ctx, App.ctx.catalog.countryByCode.FR)));
@@ -276,7 +277,7 @@ test('a page with a flag in its title does not repeat that flag below it', async
   await page.evaluate(() => App.ctx.openList('country', 'IL'));
   await expect(page.locator('.list .full-info .title')).toHaveText('Kan 11');
   await once('Israel');
-  await press(page, 'ArrowDown');
+  await press(page, 'ArrowRight');
   await expect(page.locator('.list .full-info .title')).toHaveText('i24 News');
   await once('Israel');
   await title(page).locator('img').evaluate((f) => f.onerror());   // in words, it is not repeated either
@@ -374,7 +375,7 @@ test('CH+ and CH- stay in one kind: from a list with both, TV goes to TV and rad
   const start = async (name) => {
     await page.evaluate(() => App.ctx.goSection('favorites'));
     await expect(focused(page)).toHaveCount(1);
-    await press(page, ...Array(order.indexOf(name)).fill('ArrowDown'), 'Enter');
+    await press(page, ...Array(order.indexOf(name)).fill('ArrowRight'), 'Enter');
   };
   await start('Alef');
   await hearing(page, 'Alef');
@@ -522,7 +523,7 @@ test('white logos show: every station logo sits on the grey that shows white and
   await behind('.dlogo.p0');
   await press(page, 'y');
   await page.evaluate(() => App.ctx.goSection('favorites'));
-  await behind('.grow.focused');
+  await behind('.list .tile.focused');
 });
 
 const toSearch = async (page, text) => {

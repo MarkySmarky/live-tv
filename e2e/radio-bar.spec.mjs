@@ -153,7 +153,7 @@ test('a TV preview says that the radio plays; red stops it and the preview start
   await page.evaluate(() => App.ctx.openList('country', 'IL'));
   await expect(page.locator('.list .pstate')).toContainText('Radio is playing: Alef');
   await expect(page.locator('.list .stop-radio')).toHaveText('Stop radio');
-  await expect(page.locator('.list .radio-on.heard > .eq')).toBeVisible();         // Home's light and bars, no black
+  await expect(page.locator('.list.radio-on.heard > .eq')).toBeVisible();         // Home's light and bars, no black
   await page.evaluate(() => App.ctx.bar.onState({ type: 'buffering' }));           // a radio hiccup: the box keeps its words
   await expect(page.locator('.list .stop-radio')).toHaveCount(1);
   expect(await sound(page)).toBe(radio);

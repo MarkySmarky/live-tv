@@ -110,7 +110,7 @@ async function capture(browser, dir) {
   await start('sunset', 'sailing');
   await page.evaluate(() => App.ctx.openList('country', 'DE'));
   await page.locator('.screen:visible .pstate.playing').waitFor({ state: 'attached' });
-  while (!/Kestrel Sport/.test(await focused.textContent())) await press('ArrowDown');
+  while (!/Kestrel Sport/.test(await focused.textContent())) await press('ArrowRight');
   await page.locator('.screen:visible .pstate.playing').waitFor({ state: 'attached' });
   await shot('list');
   await start('daylight', null, 8);

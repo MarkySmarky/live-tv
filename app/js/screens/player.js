@@ -3,34 +3,41 @@
 (function (App) {
   'use strict';
   var UI = App.UI;
-  var REST = 80;    // the focus rests this long before the name follows, as on Home: drawing it for every channel passed is slow
-  var CARDS = 250;  // and this long before its programmes do: five pictures
-  var STEP = 290;   // a card with its gap (.stile); the row shows six
+  var REST = 120;   // the focus rests this long before the words follow, as on Home: drawing them for every channel passed is slow
   var ZAP_MS = 300; // CH+/CH- pressed again within this: skip along, tune where it stops
 
-  function Player(ctx, list, index, onReturn, home) {
+  // rows: the lists of the screen below (js/shelf.js); the channel is number index of list r.
+  function Player(ctx, rows, r, index, onReturn, home) {
     var self = this;
     this.ctx = ctx;
-    this.list = list;
-    this.index = index;
+    this.rows = new App.Shelf(rows, { store: ctx.store, onFocus: function (item) { self.onFocus(item); }, ok: function () { self.stripAction('ok'); } });
+    this.set(r, index);
     this.onReturn = onReturn || null;   // set when the screen below takes the stream back
     this.home = home;                   // Home is below it, not a list
     this.fullscreen = true;             // no side menu here
     this.unit = 'channel';
     this.st = { type: 'idle' };
     this.btn = 0;
-    this.lastIndex = null;              // the channel before this one (Blue flips back)
+    this.last = null;                   // the channel before this one, { r, c } (Blue flips back)
     this.el = UI.el('div', 'screen player');
     this.state = UI.el('div', 'state');
     this.el.appendChild(this.state);
-    this.strip = null; // the channel bar, opened with OK or an arrow
+    this.strip = null; // the row of channels, opened with OK or an arrow
     this.el.addEventListener('click', function (e) { if (e.target === self.state && !self.strip) self.openStrip(); });
   }
 
+  Player.prototype.set = function (r, i) { this.r = r; this.list = this.rows.items(r); this.index = i; };
   Player.prototype.channel = function () { return this.list[this.index]; };
+  // Where CH+/CH- go: round the list. What was watched lately is no line-up: on through the channel's own country.
+  Player.prototype.next = function (d) {
+    var r = this.r, i = this.index, k = this.lineup(), n;
+    if (this.rows.rows[r].key === 'recent' && k >= 0) { i = this.rows.items(k).indexOf(this.channel()); r = k; }
+    n = this.rows.items(r).length;
+    return n > 1 ? { r: r, c: (i + d + n) % n } : null;
+  };
   Player.prototype.neighbour = function (d) {
-    var n = this.list.length;
-    return n > 1 ? this.list[(this.index + d + n) % n] : null;
+    var to = this.next(d);
+    return to && this.rows.items(to.r)[to.c];
   };
 
   Player.prototype.onShow = function () { this.start(); };
@@ -48,7 +55,7 @@
     this.st = st;
     if (st.type === 'offair' && this.strip) this.closeStrip(); // its buttons need the screen
     this.render();
-    if (this.strip) this.drawStrip();
+    if (this.strip) this.opening();
     if (st.type === 'playing') {
       store.clearFailed(ch.id);
       store.addRecent(ch);
@@ -118,25 +125,30 @@
   };
 
   Player.prototype.zap = function (delta) {
-    var n = this.list.length;
-    if (n < 2) return;
-    // The strip stays up while the next channel tunes in, instead of a full-screen loader.
+    var self = this, to = this.next(delta), skipping = !!this.zapTimer;
+    if (!to) return;
+    // The row stays up while the next channel tunes in, instead of a full-screen loader.
     if (!this.strip) this.openStrip();
-    var self = this, to = (this.index + delta + n) % n, skipping = !!this.zapTimer;
     if (skipping) {                            // loading a stream stalls the TV: not for one skipped past
-      if (to === this.lastIndex) this.lastIndex = this.index;
-      this.index = to;
+      if (this.last && this.last.r === to.r && this.last.c === to.c) this.last = { r: this.r, c: this.index };
+      this.set(to.r, to.c);
       this.ctx.tuner.hush();
       this.st = { type: 'tuning', channel: this.channel(), source: 1, total: 1 };
       this.render();
-    } else this.goTo(to);
+    } else this.goTo(to.r, to.c);
     this.endZap();
     this.zapTimer = setTimeout(function () {
       self.zapTimer = null;
       if (skipping) self.start();
     }, ZAP_MS);
-    this.strip.at = this.index;
-    this.moveStrip(0);
+    this.rows.now = this.channel();
+    this.rows.focus(to);
+  };
+
+  // The list with every channel of this one's country, or -1.
+  Player.prototype.lineup = function () {
+    var c = this.channel().c;
+    return this.rows.rows.map(function (row) { return row.code; }).indexOf(c);
   };
 
   // CH+ goes on through the list, or back when Settings says so; CH- does the opposite.
@@ -146,10 +158,11 @@
 
   Player.prototype.endZap = function () { clearTimeout(this.zapTimer); this.zapTimer = null; };
 
-  Player.prototype.goTo = function (i) {
-    if (i === this.index) return;
-    this.lastIndex = this.index;
-    this.index = i;
+  Player.prototype.goTo = function (r, i) {
+    var was = this.channel(), from = { r: this.r, c: this.index };
+    this.set(r, i);
+    if (this.channel() === was) return;
+    this.last = from;
     this.start();
   };
 
@@ -158,27 +171,39 @@
     if (hidden) { this.endZap(); this.ctx.tuner.stop(); } else this.start();
   };
 
-  // The channel bar: Home's row over the picture, in list order, with the focused channel's name and its programmes as
-  // picture cards above it (Home draws the name: full.js). Left/Right look along it while the channel keeps playing, OK
-  // switches, CH+/CH- switch at once. Back or a quiet moment hides it. The time stands on its top right.
+  // The row of channels: the one of the screen below, in the same place, on the channel that plays, with the same words above
+  // it. The arrows look around while the channel keeps playing, OK switches, CH+/CH- switch at once. Back or a quiet moment
+  // hides it. It is made once and stays: opening it again loads no logo.
   Player.prototype.openStrip = function () {
-    var el = UI.el('div', 'strip full');
-    this.strip = { el: el, at: this.index, tiles: {} };   // tiles: list position -> element
-    this.strip.cards = el.appendChild(UI.el('div', 'scards'));
-    this.info = el.appendChild(UI.el('div', 'full-info'));
-    this.strip.clock = el.appendChild(UI.el('div', 'sclock'));
-    this.el.appendChild(el);
-    this.render();                             // the full-screen loader makes way: the bar has its own
-    this.moveStrip(0);
+    if (!this.box) {
+      this.box = UI.el('div', 'strip full' + App.Screens.Wide.prototype.words.call({ ctx: this.ctx }));
+      this.info = this.box.appendChild(UI.el('div', 'full-info hero'));
+      this.box.appendChild(this.rows.el);
+    }
+    this.strip = this.el.appendChild(this.box);
+    document.getElementById('top').className = 'full over';   // the time, where Home has it
+    this.render();                             // the full-screen loader makes way: the row has its own
+    this.rows.now = this.channel();
+    this.named = null;                         // the words come at once
+    this.rows.focus({ r: this.r, c: this.index });
     this.renderHints();
   };
 
-  Player.prototype.moveStrip = function (d) {
-    var st = this.strip, n = this.list.length;
-    st.at = Math.max(0, Math.min(n - 1, st.at + d)); // stops at the ends, like every other list
-    this.drawStrip();
-    this.drawName();
+  // The focused channel's words, once the focus rests.
+  Player.prototype.onFocus = function (ch) {
+    var self = this, first = !this.named;
     this.keepStrip();
+    this.opening();
+    clearTimeout(this.nameTimer);
+    if (this.named === ch) return;
+    this.named = ch;
+    if (first) this.showInfo(ch);
+    else this.nameTimer = setTimeout(function () { self.showInfo(ch); }, REST);
+  };
+  ['showInfo', 'arrange'].forEach(function (k) { Player.prototype[k] = App.Screens.Wide.prototype[k]; });
+
+  Player.prototype.opening = function () {
+    this.box.classList.toggle('opening', this.rows.current() === this.channel() && this.st.type === 'tuning');
   };
 
   Player.prototype.keepStrip = function () {
@@ -187,124 +212,33 @@
     this.stripTimer = setTimeout(function () { self.closeStrip(); }, this.ctx.store.choice('barSeconds') * 1000);
   };
 
-  Player.prototype.drawStrip = function () {
-    var st = this.strip, n = this.list.length, i, kept = false;
-    UI.time(st.clock, new Date(), this.ctx.store.setting('h12'));
-    // The row moves as on Home. Only the tiles in view and one on each side exist; those still in view are kept: making
-    // them again reloads their logos, which froze the TV on every press.
-    var x = Math.max(0, Math.min(st.at - 1, n - 6)) * STEP,   // whole cards: one always stands on the edge
-      from = Math.max(0, Math.floor(x / STEP) - 1), to = Math.min(n - 1, from + 8);
-    for (i in st.tiles) if (i >= from && i <= to) kept = true;
-    if (!kept) {                               // just opened, or round the list's end: nothing to slide
-      if (st.list) st.el.removeChild(st.list);
-      st.tiles = {};
-      st.list = UI.el('div', 'slist row channels');
-    }
-    for (i in st.tiles) if (i < from || i > to) { st.list.removeChild(st.tiles[i]); delete st.tiles[i]; }
-    for (i = to; i >= from; i--) {
-      if (!st.tiles[i]) st.tiles[i] = st.list.insertBefore(this.stripTile(i), st.tiles[i + 1] || null);
-      this.updateTile(st.tiles[i], i);
-    }
-    st.list.style.transform = 'translateX(' + -x + 'px)';
-    if (!kept) st.el.appendChild(st.list);
-    st.el.classList.toggle('opening', st.at === this.index && this.st.type === 'tuning');
-  };
-
-  Player.prototype.stripTile = function (i) {
-    var ch = this.list[i], t = UI.channelTile(ch, this.ctx.store, { card: true, bare: true }), cap = UI.el('div', 'scap'), self = this;
-    t.classList.add('stile');
-    t.style.left = i * STEP + 'px';
-    t.addEventListener('click', function () { self.strip.at = i; self.stripAction('ok'); });
-    cap.appendChild(UI.el('i', 'dot'));        // the channel playing now
-    if (ch.o) cap.appendChild(UI.el('span', 'snum', String(ch.o)));
-    t.appendChild(cap);
-    return t;
-  };
-
-  Player.prototype.updateTile = function (t, i) {
-    t.classList.toggle('focused', i === this.strip.at);
-    t.classList.toggle('current', i === this.index);
-  };
-
-  // The focused channel's name, and its programmes once the focus rests.
-  Player.prototype.drawName = function () {
-    var st = this.strip, ch = this.list[st.at], opening = !st.named, self = this;
-    if (st.named === ch.id) return;
-    st.named = ch.id;
-    st.cards.innerHTML = '';                   // empty hides the programmes
-    st.el.classList.toggle('guided', !!App.Epg.ids[ch.id]);
-    clearTimeout(this.nameTimer);
-    clearTimeout(this.cardsTimer);
-    function draw() { App.Screens.Full.prototype.showInfo.call(self, ch); }
-    if (opening) { draw(); this.drawCards(); return; }
-    this.nameTimer = setTimeout(draw, REST);
-    this.cardsTimer = setTimeout(function () { self.drawCards(); }, CARDS);
-  };
-
-  // The show on now in the middle, two before and two after it.
-  Player.prototype.drawCards = function () {
-    var st = this.strip, ch = this.list[st.at];
-    App.Epg.lookup(ch.id, function (r) {
-      if (!r || st.named !== ch.id || st.cards.firstChild) return;   // the focus has moved on
-      for (var i = r.at - 2; i <= r.at + 2; i++) {
-        st.cards.appendChild(r.list[i] ? programmeCard(r.list[i], i === r.at ? r.progress : null) : UI.el('div', 'scard empty'));
-      }
-    });
-  };
-
-  // progress: 0..1 for the show on now, null for the others.
-  function programmeCard(p, progress) {
-    var on = progress !== null, c = UI.el('div', 'scard' + (on ? ' now' : '')), src = App.Epg.picture(p, 360, 202);
-    if (App.isPublicUrl(src)) {
-      var img = new Image();
-      img.onload = function () { c.classList.add('has-pic'); };
-      img.onerror = function () { c.removeChild(img); };
-      img.src = src;
-      c.appendChild(img);
-    }
-    var show = UI.el('div', 'show', p.title);
-    show.dir = 'auto';
-    c.appendChild(show);
-    var times = UI.el('div', 'stimes');
-    if (on) times.appendChild(UI.el('b', null, 'NOW'));
-    times.appendChild(document.createTextNode(App.Epg.clock(p.since) + (on ? ' – ' + App.Epg.clock(p.till) : '')));
-    c.appendChild(times);
-    if (on) {
-      var bar = UI.el('i', 'prog'), fill = UI.el('i');
-      fill.style.width = Math.round(100 * progress) + '%';
-      bar.appendChild(fill);
-      c.appendChild(bar);
-    }
-    return c;
-  }
-
   Player.prototype.closeStrip = function () {
     if (!this.strip) return;
     clearTimeout(this.stripTimer);
     clearTimeout(this.nameTimer);
-    clearTimeout(this.cardsTimer);
-    this.el.removeChild(this.strip.el);
+    this.el.removeChild(this.box);
+    document.getElementById('top').className = 'off';
     this.strip = null;
     this.render();       // still tuning: the full-screen loader takes over
     this.renderHints();
   };
 
   Player.prototype.stripAction = function (a) {
-    if (a === 'left' || a === 'right') { this.moveStrip(a === 'left' ? -1 : 1); return true; }
+    var pos = this.rows.pos;
+    if (a === 'left' || a === 'right' || a === 'up' || a === 'down') { this.keepStrip(); this.rows.move(a); return true; }
     if (a === 'chup' || a === 'chdown') { this.zapKey(a); return true; }
-    if (a === 'up' || a === 'down') { this.keepStrip(); return true; }
-    var at = this.strip.at;
+    if (a === 'fav') { this.ctx.toggleFav(this.rows.current()); this.keepStrip(); this.rows.refresh(); return true; }
     this.closeStrip();
-    if (a === 'ok') { this.goTo(at); return true; }
+    if (a === 'ok') { this.goTo(pos.r, pos.c); return true; }
     if (a === 'back') return true;
-    return this.onAction(a); // CH+/CH-, numbers, colours act as usual
+    return this.onAction(a); // numbers and colours act as usual
   };
 
   Player.prototype.onAction = function (a) {
     if (this.strip) return this.stripAction(a);
     var off = this.st.type === 'offair';
     if (/^digit/.test(a)) { this.typeDigit(a.slice(5)); return true; }
-    if (a === 'blue') { if (this.lastIndex !== null) this.goTo(this.lastIndex); return true; }
+    if (a === 'blue') { if (this.last) this.goTo(this.last.r, this.last.c); return true; }
     if (a === 'chup' || a === 'chdown') { this.zapKey(a); return true; }
     if (a === 'up' || a === 'down') { this.openStrip(); return true; }
     if (off && (a === 'left' || a === 'right')) { this.focusButton(this.btn + (a === 'left' ? -1 : 1)); return true; }
@@ -323,9 +257,9 @@
     this.typed = (this.typed || '') + d;
     clearTimeout(this.typeTimer);
     this.typeTimer = setTimeout(function () {
-      var n = Number(self.typed);
+      var n = Number(self.typed), rows = self.rows, k = [self.r, self.lineup()], i, j;
       self.typed = '';
-      for (var i = 0; i < self.list.length; i++) if (self.list[i].o === n) { self.goTo(i); return; }
+      for (j = 0; j < 2; j++) for (i = 0; k[j] >= 0 && i < rows.items(k[j]).length; i++) if (rows.items(k[j])[i].o === n) { self.goTo(k[j], i); return; }
       var catalog = self.ctx.catalog;
       var same = (catalog.byCountry[self.channel().c] || []).filter(function (ch) { return ch.o === n; });
       UI.toast(same.length && !catalog.shown(same).length
@@ -337,10 +271,9 @@
   Player.prototype.destroy = function () {
     clearTimeout(this.stripTimer);
     clearTimeout(this.nameTimer);
-    clearTimeout(this.cardsTimer);
     clearTimeout(this.typeTimer);
     this.endZap();
-    if (this.onReturn) this.onReturn(this.index); // the guide list takes the stream back
+    if (this.onReturn) this.onReturn(this.rows.rows[this.r], this.channel()); // the guide list takes the stream back
     else this.ctx.tuner.stop();
   };
 
