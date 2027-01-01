@@ -238,3 +238,28 @@ test('an app set to start on the last channel, or on a theme with another Home, 
   list.release();
   await expect(page.locator('.screen.list')).toBeVisible();
 });
+
+for (const theme of ['sunset', 'signal']) {
+  test.describe(`Home with a picture, ${theme}`, () => {
+    test.use({ home: '' });
+    test('a list that arrives while the app is out of sight starts no picture until the person is back', async ({ page }) => {
+      await iptvOrg(page);
+      let arrive;
+      const wait = new Promise((r) => { arrive = r; });
+      await page.route('https://iptv-org.github.io/api/*.json', async (r) => { await wait; await r.fallback(); });
+      await page.addInitScript((d) => localStorage.setItem('livetv.v1', JSON.stringify(d)),
+        { recent: ['kan.il'], pins: [{ type: 'country', id: 'IL' }], settings: { theme, autoPinned: 'IL' } });
+      await page.goto('/');
+      const video = page.locator('#video');
+      await expect(video).toHaveAttribute('src', /kan-ok/);
+      await setHidden(page, true);
+      await expect(video).not.toHaveAttribute('src', /.+/);
+      arrive();
+      await expect.poll(async () => !!(await cached(page)), { timeout: 10000 }).toBe(true);
+      await page.waitForTimeout(1500);                       // longer than a preview waits
+      await expect(video).not.toHaveAttribute('src', /.+/);
+      await setHidden(page, false);
+      await expect(video).toHaveAttribute('src', /fresh-ok/);
+    });
+  });
+}

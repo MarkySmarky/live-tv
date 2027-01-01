@@ -56,6 +56,23 @@ test('motion: transitions and keyframes change only transform and opacity', () =
     'is slow to animate on a TV. Move it with transform or fade it with opacity'));
 });
 
+// Without it, opening the menu drew that shade again: a 1.4 s stop on a 2021 TV. Counting pieces on a computer doesn't show it.
+test("the shade over Home's picture keeps its own layer", () => {
+  assert.match(read('app/styles.css'), /\.full\.over \.pstate::before \{[^}]*will-change: transform;/);
+});
+
+// As .dial::before it was drawn again with every station, and radial gradients took 50 times as long as linear ones: 3 s stops on a 2021 TV.
+test("the dial's glow is an element of its own, on its own layer", () => {
+  const css = read('app/styles.css') + read('app/themes.css');
+  assert.doesNotMatch(css, /\.dial::before/);
+  assert.match(css, /\.dial \.glow \{[^}]*will-change: transform;/);
+  assert.doesNotMatch(css, /\.dial \.glow \{[^}]*radial-gradient/);
+});
+
+test("the dial's logos have no soft shadow: they are drawn again with every station", () => {
+  assert.match(read('app/styles.css'), /\.dial \.dlogo \.plate\.lit \{ box-shadow: inset 0 0 0 1px rgba\(var\(--ink\), 0\.06\); \}/);
+});
+
 test('no blur, and filters only where the document allows them', () => {
   const bad = `.a { filter: blur(4px); } .b { -webkit-backdrop-filter: saturate(2); } .c { --f: blur(2px); } .d { filter: none; }
     .e { box-shadow: 0 0 4px var(--focus); }`;

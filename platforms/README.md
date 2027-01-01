@@ -57,6 +57,7 @@ nothing touches a real TV.
 | `remote` | `(ctx, keys) → Promise<void>` | Optional: press remote buttons over the network. |
 | `inspect` | `(ctx, port) → Promise<{ base, match, stop() }>` | Optional, for `tv speed`: the TV browser's DevTools on this computer's `port`, without opening or closing the app. `base` is its address, `match` a part of the app page's address. |
 | `safety` | `{ shared, after }` | Optional texts, in plain words. `shared`: what the person should know before installing on a TV in an office or another shared place. `after`: what to close on the TV after an install, or what to leave as it is. |
+| `apk` | `true` | Optional: the package is an APK, so `--apk` (install a ready one) and `--package-only` (only build it) work. |
 | `reopen` | `(ctx) → Promise<void>` | Optional, for `tv speed`: close the app and open it again. |
 
 - `ctx = { tv, distDir, stateDir, run, net, log, opts }`. `stateDir` is `~/.livetv/<brand>/` for

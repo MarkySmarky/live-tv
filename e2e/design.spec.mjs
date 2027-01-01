@@ -339,6 +339,13 @@ test('self-test: a layer that a theme hides is not counted, and a faded ::before
   expect(about(lines, 'tinted')).toEqual([]);
 });
 
+test('self-test: a fade from top to bottom counts where the text stands on it', async ({ page }) => {
+  const lines = await spoil(page, addHtml, `<div style="position: relative; width: 300px; height: 400px; color: #ffffff; background: linear-gradient(#000000, #000000 50%, #ffffff)">
+    <b id="dark" style="position: absolute; top: 20px">on dark</b><b id="pale" style="position: absolute; bottom: 20px">on pale</b></div>`);
+  expect(about(lines, '#dark')).toEqual([]);
+  expect(about(lines, '#pale').length).toBe(7);
+});
+
 test('self-test: a coloured rule and a screen that no state shows are reported, with what to do', async ({ page }) => {
   const lines = await spoil(page, () => {
     const styles = Array.from(document.styleSheets).find((s) => /styles\.css$/.test(s.href));

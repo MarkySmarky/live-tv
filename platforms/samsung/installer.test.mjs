@@ -55,9 +55,20 @@ test('detect: anything else is not a Samsung', async () => {
 
 test('checks: all good', async () => {
   const w = world();
+  mkdirSync(w.ctx.stateDir, { recursive: true });
+  writeFileSync(join(w.ctx.stateDir, 'author.p12'), 'p12');
   const list = await checks(w.ctx);
   assert.equal(failed(list), undefined, JSON.stringify(list));
   assert.deepEqual(list.map((c) => c.id), ['container-tool', 'container-running', 'amd64', 'tv-reachable', 'developer-mode', 'host-pc-ip', 'certificate']);
+});
+
+// Samsung's authority in the tools image ended on 1 January 2027: a new certificate can't be made.
+test('checks: no signing certificate → ask the person for one, before anything is downloaded', async () => {
+  const f = failed(await checks(world().ctx));
+  assert.equal(f.id, 'certificate');
+  assert.equal(f.who, 'human');
+  assert.match(f.fix, /author\.p12/);
+  assert.match(f.fix, /platforms\/samsung\/AGENTS\.md/);
 });
 
 test('checks: no container tool → the agent installs Colima', async () => {
@@ -87,6 +98,16 @@ test('checks: Developer Mode off → the person turns it on, with this computer\
   assert.match(f.fix, /1 2 3 4 5/);
   assert.ok(f.fix.includes(ME));
   assert.match(f.fix, /npm run tv -- remote samsung/);
+});
+
+// Seen on a 2021 TV with Hebrew menus: typed from the left, 192.0.2.70 was kept as 70.2.0.192.
+test('checks: on a right-to-left menu the address is entered in reverse order, and the fix says how it must look', async () => {
+  for (const tv of [api(), api({ developerMode: '1', developerIP: '70.2.0.192' })]) {
+    const f = failed(await checks(world({ tv }).ctx));
+    assert.match(f.fix, /right-to-left/);
+    assert.ok(f.fix.includes('70 · 2 · 0 · 192'), f.fix);
+    assert.doesNotMatch(f.fix, /swapped/);
+  }
 });
 
 test('checks: the TV trusts another computer → say both addresses', async () => {
@@ -215,6 +236,28 @@ test('remote: the connection knows the certificate before it sends anything', as
     assert.equal(s.certificate, shown);
     assert.match(asked, /^GET \/chosen HTTP/);
   } finally { server.close(); }
+});
+
+test('remote: a TV that goes silent or hangs up → ask the person, never wait for ever', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'livetv-cert-'));
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=test',
+    '-keyout', join(dir, 'key'), '-out', join(dir, 'cert')], { stdio: 'ignore' });
+  for (const [how, error] of [['silent', /Allow/], ['hangs up', /Allow/], ['hangs up at once', /closed the connection/]]) {
+    const server = tls.createServer({ key: readFileSync(join(dir, 'key')), cert: readFileSync(join(dir, 'cert')) }, (s) => {
+      s.on('error', () => {});
+      s.once('data', () => {
+        if (how !== 'hangs up at once') s.write('HTTP/1.1 101 Switching Protocols\r\n\r\n');
+        if (how !== 'silent') setTimeout(() => s.end(), 50);
+      });
+    });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    try {
+      const w = world();
+      w.ctx.net.samsungRemote = ({ path }) => wsConnect({ host: '127.0.0.1', port: server.address().port, path, timeout: 400 });
+      const late = new Promise((r) => { setTimeout(r, 3000, 'still waiting').unref(); });
+      await assert.rejects(Promise.race([remote(w.ctx, ['KEY_1']), late]), error, how);
+    } finally { server.close(); }
+  }
 });
 
 test('remote: refuses names that are not remote keys', async () => {

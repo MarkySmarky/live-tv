@@ -56,22 +56,27 @@ export async function checks(ctx) {
       'Turn the TV on and make sure it is on the same network as this computer. (npm run tv -- find lists the TVs it can see.)', 'human'))) return list;
 
   const me = await net.localAddressFor(tv);
+  const rtl = `If the TV's menus are in a right-to-left language, the boxes may count from the right: if this check then shows the ` +
+    `address backwards, enter it so that it reads ${me.split('.').reverse().join(' · ')} from left to right.`;
   const devSteps = `On the TV: open Apps, then type 1 2 3 4 5 with the remote. In the Developer Mode window switch it On, ` +
     `enter ${me} as Host PC IP, press OK, then restart the TV (hold Power until it turns off and on). ` +
-    `No number buttons? The agent can press them: npm run tv -- remote samsung --tv ${tv} KEY_1 KEY_2 KEY_3 KEY_4 KEY_5. ` +
-    `On a right-to-left menu language Left and Right are swapped in the address boxes.`;
+    `No number buttons? The agent can press them: npm run tv -- remote samsung --tv ${tv} KEY_1 KEY_2 KEY_3 KEY_4 KEY_5. ` + rtl;
   if (!add(info.notes.developerMode
     ? check('developer-mode', true, 'on')
     : check('developer-mode', false, 'Developer Mode is off.', devSteps, 'human'))) return list;
   if (!add(info.notes.developerIP === me
     ? check('host-pc-ip', true, `the TV trusts ${me} (this computer)`)
     : check('host-pc-ip', false, `The TV trusts ${info.notes.developerIP}, but this computer is ${me}.`,
-      `On the TV: open Apps, type 1 2 3 4 5, change Host PC IP from ${info.notes.developerIP} to ${me}, press OK, then restart the TV. ` +
+      `On the TV: open Apps, type 1 2 3 4 5, change Host PC IP from ${info.notes.developerIP} to ${me}, press OK, then restart the TV (hold Power until it turns off and on: ` +
+      `the new address shows only after that). ${rtl} ` +
       `(If the router keeps changing this computer's address, reserve it in the router.)`, 'human'))) return list;
 
-  add(check('certificate', true, existsSync(join(ctx.stateDir, 'author.p12'))
-    ? 'signing certificate found (updates keep the TV\'s favorites)'
-    : 'a signing certificate will be created on the first install'));
+  // Samsung's authority in the tools image ended on 1 January 2027, so container.sh can't make a certificate any more.
+  add(existsSync(join(ctx.stateDir, 'author.p12'))
+    ? check('certificate', true, 'signing certificate found (updates keep the TV\'s favorites)')
+    : check('certificate', false, `There is no signing certificate in ${ctx.stateDir}, and Samsung's tools can't make one since 1 January 2027.`,
+      'Do you have a Samsung certificate made before that day, for instance in Tizen Studio? It goes in that folder as author.p12, with ' +
+      'its password in author.pwd. What else can work: platforms/samsung/AGENTS.md, "If there is no signing certificate".', 'human'));
   return list;
 }
 
@@ -85,8 +90,7 @@ export async function install(ctx) {
     writeFileSync(pwd, randomBytes(16).toString('hex') + '\n', { mode: 0o600 });
   }
   copyFileSync(ICON, join(distDir, 'tizen-icon.png'));
-  const env = ['-e', `APP_ID=${APP_ID}`];
-  if (ctx.opts && ctx.opts.packageOnly) env.push('-e', 'PACKAGE_ONLY=1'); else env.push('-e', `TV=${tv}`);
+  const env = ['-e', `APP_ID=${APP_ID}`, '-e', `TV=${tv}`];
   log('Running Samsung\'s tools in a container (the first run downloads about 1 GB)…');
   const r = await run('docker', ['run', '--rm', '--platform', 'linux/amd64',
     '-v', `${distDir}:/app:ro`, '-v', `${stateDir}:/state`, '-v', `${SCRIPT}:/livetv/container.sh:ro`,

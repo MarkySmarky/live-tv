@@ -20,6 +20,8 @@
   ['current', 'focusChanged', 'rested', 'held', 'startPreview', 'stopPreview', 'hushPreview', 'onState', 'stopButton',
     'stopRadio', 'radioChanged', 'showStation', 'showInfo', 'showState'].forEach(function (k) { P[k] = Panel.prototype[k]; });
 
+  P.spot = 'cover';
+
   P.still = function () {
     var store = this.ctx.store, how = store.choice('homePicture');
     return how === 'still' || (how === 'auto' && !!store.setting('slowPicture'));
@@ -93,7 +95,6 @@
     var back = this.follow, store = this.ctx.store, ch;
     this.el.className = 'screen home' + this.look() + ' name-' + store.choice('homeName') + (store.choice('homeShow') === 'off' ? ' noshow' : '') +
       (this.el.classList.contains('live') ? ' live' : '');
-    this.spot = App.cover;
     this.showing = true;               // one change, however often the focus moves meanwhile
     Home.prototype.onShow.call(this);
     this.showing = this.shown = false; // and the name comes at once

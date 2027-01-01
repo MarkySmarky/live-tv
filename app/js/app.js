@@ -390,7 +390,7 @@
     App.Epg.h12 = store.setting('h12');
     tick();
     setInterval(tick, 10000);
-    App.ctx = ctx; // handy for debugging with ares-inspect
+    App.ctx = ctx; // main.js tells its tuner about the screen; handy for debugging too
     menu = new App.SideMenu(document.getElementById('menu'), goSection);
     bar = ctx.bar = new App.RadioBar(ctx, document.getElementById('radiobar'), document.getElementById('video-layer'), radioChanged);
     weather = ctx.weather = new App.Weather({ load: App.loadJson, store: store, storage: window.localStorage, el: document.getElementById('weather') });

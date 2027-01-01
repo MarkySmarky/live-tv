@@ -37,17 +37,20 @@ export function probe() {
   const inside = (gradient) => split(gradient.slice(gradient.indexOf('(') + 1, -1));
   const stops = (gradient) => inside(gradient).filter((p) => /^rgb/.test(p));
 
-  // A round light has a place: its colour at x, y. (A straight gradient counts as its worst stop.)
+  // A round light has a place: its colour at x, y. (So has a fade from top to bottom. Other straight gradients count as their worst stop.)
   function radial(gradient, box, x, y) {
     const at = /^(?:(circle)|([\d.]+)px ([\d.]+)px) at (-?[\d.]+)(%|px) (-?[\d.]+)(%|px)/.exec(inside(gradient)[0]);
     if (!at) return stops(gradient).map(rgba);
     const cx = at[5] === '%' ? box.width * at[4] / 100 : +at[4], cy = at[7] === '%' ? box.height * at[6] / 100 : +at[6];
     const far = Math.hypot(Math.max(cx, box.width - cx), Math.max(cy, box.height - cy));
     const rx = at[1] ? far : +at[2], ry = at[1] ? far : +at[3];
-    const t = Math.hypot((x - box.left - cx) / rx, (y - box.top - cy) / ry);
+    return [along(gradient, Math.hypot((x - box.left - cx) / rx, (y - box.top - cy) / ry), rx)];
+  }
+  // The colour at t (0 to 1) of a gradient that is so many pixels long.
+  function along(gradient, t, length) {
     const list = stops(gradient).map((s) => {
       const p = /\)\s+(-?[\d.]+)(%|px)/.exec(s);
-      return { c: rgba(s), t: p ? p[1] / (p[2] === '%' ? 100 : rx) : null };
+      return { c: rgba(s), t: p ? p[1] / (p[2] === '%' ? 100 : length) : null };
     });
     if (list[0].t === null) list[0].t = 0;
     if (list[list.length - 1].t === null) list[list.length - 1].t = 1;
@@ -57,10 +60,10 @@ export function probe() {
       s.t = list[i - 1].t + (list[n].t - list[i - 1].t) / (n - i + 1);
     });
     const n = list.findIndex((s) => s.t >= t);
-    if (n === 0) return [list[0].c];
-    if (n === -1) return [list[list.length - 1].c];
+    if (n === 0) return list[0].c;
+    if (n === -1) return list[list.length - 1].c;
     const a = list[n - 1], b = list[n], f = (t - a.t) / (b.t - a.t || 1), alpha = a.c[3] * (1 - f) + b.c[3] * f;
-    return [alpha ? [0, 1, 2].map((i) => (a.c[i] * a.c[3] * (1 - f) + b.c[i] * b.c[3] * f) / alpha).concat(alpha) : [0, 0, 0, 0]];
+    return alpha ? [0, 1, 2].map((i) => (a.c[i] * a.c[3] * (1 - f) + b.c[i] * b.c[3] * f) / alpha).concat(alpha) : [0, 0, 0, 0];
   }
 
   // ----- layers -----
@@ -79,7 +82,8 @@ export function probe() {
     if (colour[3]) out.push([colour]);
     for (const image of split(style.backgroundImage).reverse()) {
       if (image === 'none') continue;
-      out.push(/^radial/.test(image) ? radial(image, box, x, y) : /^linear/.test(image) ? ends(stops(image).map(rgba)) : PICTURE);
+      out.push(/^radial/.test(image) ? radial(image, box, x, y)
+        : /^linear-gradient\(rgb/.test(image) && !/[^auto, ]/.test(style.backgroundSize) ? [along(image, (y - box.top) / box.height, box.height)] : /^linear/.test(image) ? ends(stops(image).map(rgba)) : PICTURE);
     }
     return out;
   }

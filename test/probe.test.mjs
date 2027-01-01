@@ -266,6 +266,15 @@ test('audio: the first bytes of a station prove it works, and the connection is 
   assert.equal(probe.known('https://r.tv/live').kind, 'alive');
 });
 
+test('audio: a station that leads to an address on the TV\'s own network is refused', async () => {
+  const net = fakeNet(), probe = new Probe(net.factory, net.now);
+  const done = probe.check('https://r.tv/live', 4000, true);
+  net.reqs[0].responseURL = 'http://192.168.0.1/live';
+  net.reqs[0].flow(200, SOUND);
+  assert.equal(net.reqs[0].aborted, true);
+  assert.equal((await done).kind, 'dead');
+});
+
 test('audio: a station with a playlist is read to the end, like a TV channel', async () => {
   const net = fakeNet(), probe = new Probe(net.factory, net.now);
   const done = probe.check('https://r.tv/live.m3u8', 4000, true);
