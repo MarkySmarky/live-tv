@@ -197,7 +197,11 @@
     if (note) this.emit({ type: 'buffering', channel: ch, note: note });
     else this.emit({ type: 'tuning', channel: ch, source: this.idx + 1, total: this.order.length });
     this.timer = this.timers.set(function () {
-      if (my === self.attempt) self.advance();
+      if (my !== self.attempt) return;
+      // Nothing else to try and the server is alive: a 2021 Samsung needs up to 12 s for its first picture.
+      if (!ch.r && self.idx === self.order.length - 1 && self.order[self.idx].kind === 'alive') {
+        self.timer = self.timers.set(function () { if (my === self.attempt) self.advance(); }, self.opt('stuckMs'));
+      } else self.advance();
     }, ch.r ? this.opt('radioStartMs')               // an LG takes 10.6 s to start an endless MP3
       : note ? this.opt('stuckMs') : src.kind === 'alive' ? this.opt('probedStartMs') : this.opt('startTimeout'));
   };

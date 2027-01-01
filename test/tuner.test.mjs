@@ -496,6 +496,25 @@ test('fast start: a probe that never answers changes nothing: <video> tries in c
   assert.deepEqual(t.played, ['https://t.tv/1.m3u8', 'https://t.tv/2.m3u8']);
 });
 
+test('fast start: the last URL gets 10 s more when its server is alive: a 2021 Samsung needs 12 s', async () => {
+  const one = { id: 'one', n: 'One', s: [{ u: 'https://t.tv/1.m3u8' }] };
+  const t = probed();
+  t.tuner.tune(one, t.listener);
+  t.probe.calls[0].answer(['alive']);
+  await tick();
+  t.clock.tick(21900);
+  assert.equal(t.states.at(-1), 'tuning:1/1', 'still waiting');
+  t.clock.tick(200);
+  assert.equal(t.states.at(-1), 'offair:down', 'but not for ever');
+
+  const d = probed();
+  d.tuner.tune(one, d.listener);
+  d.probe.calls[0].answer(['transient']);
+  await tick();
+  d.clock.tick(12100);
+  assert.equal(d.states.at(-1), 'offair:down', 'a server that does not answer gets no more time');
+});
+
 test('fast start: answers already known (warmed neighbours) pick the first URL before loading', () => {
   const video = fakeVideo(), states = [], played = [];
   const load = video.load;
