@@ -43,6 +43,7 @@
     this.driftWait = 0;        // ms until the next drift correction is allowed
     this.stillMs = 0;          // how long the picture has not moved
     var self = this;
+    video.addEventListener('loadedmetadata', function () { self.startBack(); });
     video.addEventListener('playing', function () { self.onPlaying(); });
     video.addEventListener('error', function () { self.onError(); });
     video.addEventListener('ended', function () { self.onError(); });
@@ -273,6 +274,14 @@
     var target = Math.max(w[0] + 1, w[1] - this.offset(w));
     if (Math.abs(this.video.currentTime - target) < 1) return;
     this.seekTo(target);
+  };
+
+  // A 2021 Samsung starts about three pieces behind live and shows nothing until it has more: with 2 s pieces that
+  // took 10 s. From 16 s behind it takes 2.5 s (12 s behind: 4 to 5). Only for a brand that asks: see cushionOnce.
+  // Not liveWindow: that TV gives a live channel a length that grows. The check finds a piece length only in live ones.
+  Tuner.prototype.startBack = function () {
+    var s = this.video.seekable, back = this.opts.startBehind, piece = (this.order[this.idx] || {}).target;
+    if (back && piece && piece <= 2 && this.active() && s.length) this.seekTo(Math.max(s.start(0) + 1, s.end(0) - back));
   };
 
   // A seek we make: the jump itself is not progress of the picture.

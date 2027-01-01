@@ -22,6 +22,7 @@ updating needs something from you, **minor** for something new, **patch** for fi
   picture moving or still, its sound, the size of the name, the programme, the radio player, the menu always shown, or the
   Home with rows as before. A TV that gets slow with the picture moving gets a still one by itself.
   While a channel loads, light runs through its name.
+- Samsung: channels that come in 2-second pieces start in about 3 seconds, not 10. They play about 16 seconds behind live.
 - A channel that is slow to start is no longer called off air too early: when its server is alive and it has no other address,
   it gets 10 more seconds. On a 2021 Samsung some channels need 12 seconds for their first picture.
 - On Home the show that is on is the headline, with the channel above it and what is next below. Rows move by whole cards.

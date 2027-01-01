@@ -43,6 +43,7 @@ Runs on the TV, so: ES2016, a classic script (no modules), no network, no inline
 | `registerKeys(win)` | function | Ask the TV for buttons it only sends on request (Samsung). Must not throw on any `win`. |
 | `exit(win)` | function | Leave the app. |
 | `onResume(win, fn)` | function | Call `fn` when the TV brings the running app back to the front (LG `webOSRelaunch`). May do nothing. |
+| `startBehind` | number, optional | Start a live channel that comes in pieces of 2 s or less this many seconds behind live. For a TV that otherwise waits long for its first picture (Samsung: 10 s became 2.5). Left out, the TV chooses: on an LG the jump makes the start slower. |
 
 ## The installer (installer.mjs)
 

@@ -705,6 +705,31 @@ test('watchdog: nothing is checked once stopped or off-air', () => {
   assert.equal(video.currentTime, 5, 'no nudges after stop');
 });
 
+// ----- a brand whose TV waits for more pieces near live starts further back -----
+async function atMetadata(startBehind, target, win) {
+  const t = probed();
+  if (startBehind) t.tuner.opts.startBehind = startBehind;
+  t.tuner.tune(ONE, t.listener);
+  if (target !== undefined) { t.probe.calls[0].answer(['alive'], [{ target }]); await tick(); }
+  t.video.duration = 32;                     // a 2021 Samsung: a live channel is a video that grows, never Infinity
+  t.video.window = win;
+  t.video.fire('loadedmetadata');
+  return t.video.currentTime;
+}
+
+test('start behind live: 2 s pieces start where the brand says, inside the window', async () => {
+  assert.equal(await atMetadata(16, 2, [0, 32]), 16);
+  assert.equal(await atMetadata(16, 2, [100, 110]), 101, 'a short window: never before its start');
+});
+
+test('start behind live: nothing jumps for longer pieces, unknown ones, or a brand that does not ask', async () => {
+  assert.equal(await atMetadata(16, 4, [0, 32]), 0);
+  assert.equal(await atMetadata(16, undefined, [0, 32]), 0, 'the check has not answered');
+  assert.equal(await atMetadata(16, null, [0, 32]), 0, 'it answered without a length');
+  assert.equal(await atMetadata(0, 2, [0, 32]), 0, 'an LG starts slower after a jump');
+  assert.equal(await atMetadata(16, 2, null), 0, 'no live window yet');
+});
+
 // ----- the cushion follows the stream's own segment length -----
 async function playingProbed(extra, win, steady) {
   const t = probed();

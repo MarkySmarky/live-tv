@@ -306,7 +306,7 @@
     ctx = {
       // The tuner checks a channel's URLs first (probe), remembers which one works (store) and
       // logs what it decided (diag; read it in the web inspector with App.ctx.diag.dump()).
-      tuner: new App.Tuner(document.getElementById('video'), { probe: probe, memory: store, log: function (e) { diag.log(e); } }),
+      tuner: new App.Tuner(document.getElementById('video'), { probe: probe, memory: store, startBehind: App.Platform.startBehind, log: function (e) { diag.log(e); } }),
       store: store,
       probe: probe,
       diag: diag,

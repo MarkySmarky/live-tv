@@ -8,6 +8,8 @@
   App.Platform = {
     id: 'samsung',
     keys: { 10009: 'back', 427: 'chup', 428: 'chdown', 405: 'fav', 403: 'red', 404: 'green', 406: 'blue' },
+    // Seconds. Close to live, a 2021 TV waits about 8 s for more of a channel that comes in 2 s pieces.
+    startBehind: 16,
     registerKeys: function (win) {
       var t = win.tizen;
       if (!t || !t.tvinputdevice) return;
