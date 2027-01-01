@@ -14,6 +14,7 @@
     if (other) root.setAttribute('data-shape', ''); else root.removeAttribute('data-shape');
     // Home's picture covers all of it (Tuner.place). null: an ordinary TV.
     App.cover = other ? { left: -side, top: -above, width: 1920 + 2 * side, height: 1080 + 2 * above, fit: 'cover' } : null;
+    if (App.ctx) App.ctx.tuner.reshape();
   }
   fitScreen();
   window.addEventListener('resize', fitScreen);  // Android hides its bars a moment after the start

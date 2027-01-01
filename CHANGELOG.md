@@ -22,6 +22,9 @@ updating needs something from you, **minor** for something new, **patch** for fi
   picture moving or still, its sound, the size of the name, the programme, the radio player, the menu always shown, or the
   Home with rows as before. A TV that gets slow with the picture moving gets a still one by itself.
   While a channel loads, light runs through its name.
+- Samsung: channels that come in 2-second pieces start in about 3 seconds, not 10. They play about 16 seconds behind live.
+- A channel that is slow to start is no longer called off air too early: when its server is alive and it has no other address,
+  it gets 10 more seconds. On a 2021 Samsung some channels need 12 seconds for their first picture.
 - On Home the show that is on is the headline, with the channel above it and what is next below. Rows move by whole cards.
 - The channel list over a full-screen channel looks like Home: its cards, with the name above them. The programmes before and
   after show as picture cards by themselves, and the picture stays visible behind.
@@ -34,10 +37,20 @@ updating needs something from you, **minor** for something new, **patch** for fi
 - Settings has a group for the clock and the weather: 12 or 24 hours, with the date, only the time, or no clock.
 - Moving through Home, channel lists and Countries is lighter work for the TV, most of all on older ones.
 - Holding Down in a long channel list no longer freezes, and the picture follows when you stop on a channel.
+- Opening the menu on Home and turning the radio dial no longer freeze TVs that are slow to draw.
+- On newer Samsung TVs the app's icon shows its picture again, and the channel list is prepared in the background, as on other TVs.
+- Home's picture keeps filling the screen when the screen's shape changes while it plays, as when a car's Android hides its bars.
+- A channel list that arrives while you are in another app no longer starts a picture behind it.
+- A channel that only didn't answer loses its "May be off-air" mark after half an hour, not three days.
+- A radio station that leads to an address on the TV's own network is refused, as a channel is.
 
 **For people who build it**
 - The package a TV gets has no comment lines or indents, so there is less to read at every start. The size limit went down with it.
 - `npm run tv -- speed lg --tv <ip> --try <ideas.json>` tries CSS and JavaScript ideas on the TV without a build for each.
+- `npm run tv` refuses an option it doesn't know, and `--apk` and `--package-only` for a TV that isn't Android.
+  `--package-only` no longer says that the app is on the TV.
+- Samsung: `doctor` says at once when the signing certificate is missing, which Samsung's tools can't make since 1 January 2027.
+  The network remote no longer hangs when the TV doesn't answer.
 
 ## 1.1.0
 

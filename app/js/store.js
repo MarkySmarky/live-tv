@@ -138,12 +138,8 @@
   };
   Store.prototype.isFailed = function (id) {
     var f = this.d.failed[id];
-    return !!f && this.now() - (f.at || f) < FAILED_TTL;
-  };
-  // Worth leaving out of a list: not answering may be the TV's own network, so that passes sooner.
-  Store.prototype.isGone = function (id) {
-    var f = this.d.failed[id];
-    return this.isFailed(id) && !(f.why === 'down' && this.now() - f.at > URL_TTL.transient);
+    // Not answering may be the TV's own network, so that passes sooner.
+    return !!f && this.now() - (f.at || f) < (f.why === 'down' ? URL_TTL.transient : FAILED_TTL);
   };
 
   // ----- which stream URL works, per channel -----

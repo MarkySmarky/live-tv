@@ -183,7 +183,7 @@
 
   GuidePanel.prototype.startPreview = function () {
     var ch = this.current(), self = this, tuner = this.ctx.tuner, how;
-    if (!ch || this.held()) return;
+    if (!ch || document.hidden || this.held()) return;   // out of sight: onVisibility starts it when the person is back
     how = this.how(ch);
     clearTimeout(this.timer);
     if (how === 'off') { this.previewing = null; tuner.stop(); this.showState({ type: 'idle', channel: ch }); return; }  // back from the player: its sound ends here
@@ -315,7 +315,6 @@
   // ----- The same over the whole screen: the picture everywhere, the list on the left, the channel's name low on the right -----
   function WidePanel(ctx, opts) {
     GuidePanel.call(this, ctx, opts);
-    this.spot = App.cover;
     this.el.removeChild(this.box);
     this.info.className = 'full-info';
     this.el.insertBefore(this.pstate, this.grid.el);
@@ -323,6 +322,7 @@
   }
   var W = WidePanel.prototype = Object.create(GuidePanel.prototype);
   W.wide = true;
+  W.spot = 'cover';
   W.still = function () { return this.ctx.store.choice('preview') === 'off'; };
 
   // The copies of the name that light up while the channel loads (.run in styles.css).

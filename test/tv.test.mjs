@@ -8,7 +8,7 @@ import { plain } from '../scripts/plain.mjs';
 import { runVerb, parseArgs } from '../scripts/tv-lib.mjs';
 
 // Fake installer + deps; nothing touches the network or runs a command.
-function setup({ checks = [], detect = null, measurable = false, safety } = {}) {
+function setup({ checks = [], detect = null, measurable = false, safety, apk } = {}) {
   const out = [], calls = [];
   const installer = {
     detect: async (ip) => (detect && ip === detect.ip ? detect : null),
@@ -16,6 +16,7 @@ function setup({ checks = [], detect = null, measurable = false, safety } = {}) 
     install: async (ctx) => { calls.push(['install', ctx.tv]); },
   };
   if (safety) installer.safety = safety;
+  if (apk) installer.apk = apk;
   if (measurable) Object.assign(installer, { inspect: async () => {}, reopen: async () => {} });
   const deps = {
     stdout: { write: (s) => out.push(s) },
@@ -80,7 +81,7 @@ test('install with all checks passing: catalog, build, install, exit 0', async (
 });
 
 test('install --apk skips the catalog refresh and the build', async () => {
-  const s = setup({ checks: [ok('a')] });
+  const s = setup({ checks: [ok('a')], apk: true });
   assert.equal(await runVerb(['install', 'fake', '--tv', '10.0.0.5', '--apk', 'latest', '--json'], s.deps), 0);
   assert.deepEqual(s.calls.map((c) => c[0]), ['install']);
 });
@@ -160,10 +161,30 @@ test('parseArgs reads --package-only', () => {
   assert.equal(parseArgs(['install', 'android']).opts.packageOnly, false);
 });
 
-test('install --package-only needs no --tv', async () => {
-  const s = setup({ checks: [ok('x')] });
+test('install --package-only needs no --tv, and never says that the app is on a TV', async () => {
+  const s = setup({ checks: [ok('x')], apk: true });
   assert.equal(await runVerb(['install', 'fake', '--package-only', '--skip-catalog', '--json'], s.deps), 0);
   assert.deepEqual(s.calls.map((c) => c[0]), ['build', 'install']);
+  assert.equal(s.json().installed, false);
+  const plainly = setup({ checks: [ok('x')], apk: true });
+  await runVerb(['install', 'fake', '--package-only', '--skip-catalog'], plainly.deps);
+  assert.doesNotMatch(plainly.out.join(''), /on the TV/);
+});
+
+test('--apk and --package-only are refused for a brand that has no APK, before anything happens', async () => {
+  for (const flag of [['--apk', 'latest'], ['--package-only']]) {
+    const s = setup({ checks: [ok('x')] });
+    assert.equal(await runVerb(['install', 'fake', '--tv', '10.0.0.5', ...flag, '--json'], s.deps), 1);
+    assert.match(s.json().error, new RegExp(flag[0]));
+    assert.deepEqual(s.calls, []);
+  }
+});
+
+test('a mistyped option is refused, never ignored', async () => {
+  const s = setup({ checks: [ok('x')] });
+  assert.equal(await runVerb(['install', 'fake', '--tv', '10.0.0.5', '--package-onyl', '--json'], s.deps), 1);
+  assert.match(s.json().error, /--package-onyl/);
+  assert.deepEqual(s.calls, []);
 });
 
 test('install --package-only with --apk is rejected', async () => {

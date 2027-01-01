@@ -100,6 +100,15 @@ test('check: an alive master also reads its first variant for the timing', async
   assert.equal(r.target, 4);
 });
 
+test('check: a recording gives no piece length, so the player never jumps near its end', async () => {
+  const net = fakeNet(), p = new Probe(net.factory, net.now);
+  const answer = p.check('https://a.tv/m.m3u8', 4000);
+  net.reqs[0].respond(200, MASTER);
+  await tick();
+  net.reqs[1].respond(200, LIVE + '#EXT-X-ENDLIST\n');
+  assert.equal((await answer).target, null);
+});
+
 test('check: a master whose variant cannot be read is still alive, timing unknown', async () => {
   const net = fakeNet();
   const probe = new Probe(net.factory, net.now);
@@ -264,6 +273,15 @@ test('audio: the first bytes of a station prove it works, and the connection is 
   assert.equal(r.stream, true);
   assert.equal(r.ms, 300);
   assert.equal(probe.known('https://r.tv/live').kind, 'alive');
+});
+
+test('audio: a station that leads to an address on the TV\'s own network is refused', async () => {
+  const net = fakeNet(), probe = new Probe(net.factory, net.now);
+  const done = probe.check('https://r.tv/live', 4000, true);
+  net.reqs[0].responseURL = 'http://192.168.0.1/live';
+  net.reqs[0].flow(200, SOUND);
+  assert.equal(net.reqs[0].aborted, true);
+  assert.equal((await done).kind, 'dead');
 });
 
 test('audio: a station with a playlist is read to the end, like a TV channel', async () => {

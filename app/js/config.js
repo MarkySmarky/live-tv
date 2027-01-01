@@ -24,12 +24,16 @@
     homeCountry: '',
     // Playback timings (ms): source start timeout, guide preview delay, stall badge delay, stuck limit.
     startTimeout: 12000,
-    previewDelay: 250,   // short enough to feel instant, long enough that holding ▲▼ doesn't tune every row
-    openDelay: 700,      // the radio dial just opened: a slow TV draws and loads its logos first, then the sound starts
-    turnDelay: 500,      // the dial turned: longer than between two presses, so stations passed on the way aren't tuned
+    // short enough to feel instant, long enough that holding ▲▼ doesn't tune every row
+    previewDelay: 250,
+    // the radio dial just opened: a slow TV draws and loads its logos first, then the sound starts
+    openDelay: 700,
+    // the dial turned: longer than between two presses, so stations passed on the way aren't tuned
+    turnDelay: 500,
     stallDelay: 600,
     stuckMs: 10000,
-    slowPress: 100,     // ms from a press to its frame: a TV that takes longer while the picture plays gets a still one on Home
+    // ms from a press to its frame: a TV that takes longer while the picture plays gets a still one on Home
+    slowPress: 100,
     restAfter: 120000,  // now playing on radio: how long without a button before the screen rests
     liveOffset: 16    // seconds behind live: room for the TV to buffer ahead
   };

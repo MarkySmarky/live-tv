@@ -35,6 +35,8 @@ export async function detect(ip, net) {
   };
 }
 
+export const apk = true;
+
 export const safety = {
   shared: 'Installing needs network debugging, which gives a computer the TV approved full control of it. It has to be turned off again ' +
     'right after every install.',

@@ -496,6 +496,25 @@ test('fast start: a probe that never answers changes nothing: <video> tries in c
   assert.deepEqual(t.played, ['https://t.tv/1.m3u8', 'https://t.tv/2.m3u8']);
 });
 
+test('fast start: the last URL gets 10 s more when its server is alive: a 2021 Samsung needs 12 s', async () => {
+  const one = { id: 'one', n: 'One', s: [{ u: 'https://t.tv/1.m3u8' }] };
+  const t = probed();
+  t.tuner.tune(one, t.listener);
+  t.probe.calls[0].answer(['alive']);
+  await tick();
+  t.clock.tick(21900);
+  assert.equal(t.states.at(-1), 'tuning:1/1', 'still waiting');
+  t.clock.tick(200);
+  assert.equal(t.states.at(-1), 'offair:down', 'but not for ever');
+
+  const d = probed();
+  d.tuner.tune(one, d.listener);
+  d.probe.calls[0].answer(['transient']);
+  await tick();
+  d.clock.tick(12100);
+  assert.equal(d.states.at(-1), 'offair:down', 'a server that does not answer gets no more time');
+});
+
 test('fast start: answers already known (warmed neighbours) pick the first URL before loading', () => {
   const video = fakeVideo(), states = [], played = [];
   const load = video.load;
@@ -684,6 +703,31 @@ test('watchdog: nothing is checked once stopped or off-air', () => {
   video.ranges = [[0, 20]];
   clock.tick(30000);
   assert.equal(video.currentTime, 5, 'no nudges after stop');
+});
+
+// ----- a brand whose TV waits for more pieces near live starts further back -----
+async function atMetadata(startBehind, target, win) {
+  const t = probed();
+  if (startBehind) t.tuner.opts.startBehind = startBehind;
+  t.tuner.tune(ONE, t.listener);
+  if (target !== undefined) { t.probe.calls[0].answer(['alive'], [{ target }]); await tick(); }
+  t.video.duration = 32;                     // a 2021 Samsung: a live channel is a video that grows, never Infinity
+  t.video.window = win;
+  t.video.fire('loadedmetadata');
+  return t.video.currentTime;
+}
+
+test('start behind live: 2 s pieces start where the brand says, inside the window', async () => {
+  assert.equal(await atMetadata(16, 2, [0, 32]), 16);
+  assert.equal(await atMetadata(16, 2, [100, 110]), 101, 'a short window: never before its start');
+});
+
+test('start behind live: nothing jumps for longer pieces, unknown ones, or a brand that does not ask', async () => {
+  assert.equal(await atMetadata(16, 4, [0, 32]), 0);
+  assert.equal(await atMetadata(16, undefined, [0, 32]), 0, 'the check has not answered');
+  assert.equal(await atMetadata(16, null, [0, 32]), 0, 'it answered without a length');
+  assert.equal(await atMetadata(0, 2, [0, 32]), 0, 'an LG starts slower after a jump');
+  assert.equal(await atMetadata(16, 2, null), 0, 'no live window yet');
 });
 
 // ----- the cushion follows the stream's own segment length -----

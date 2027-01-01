@@ -24,6 +24,7 @@ const USAGE = 'usage: tv find | doctor <brand> --tv <ip> | install <brand> --tv 
 export function parseArgs(argv) {
   const opts = { json: false, place: '', skipCatalog: false, speed: false, baseline: '', try: '', part: '', anyway: false, tv: '', passphrase: '', apk: '', packageOnly: false, port: '', pairPort: '' };
   const rest = [];
+  let unknown = '';
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') opts.json = true;
@@ -40,9 +41,10 @@ export function parseArgs(argv) {
     else if (a === '--apk') opts.apk = argv[++i] || '';
     else if (a === '--port') opts.port = argv[++i] || '';
     else if (a === '--pair-port') opts.pairPort = argv[++i] || '';
+    else if (a.startsWith('--')) unknown = unknown || a;
     else rest.push(a);
   }
-  return { verb: rest[0] || '', brand: rest[1] || '', args: rest.slice(2), opts };
+  return { verb: rest[0] || '', brand: rest[1] || '', args: rest.slice(2), opts, unknown };
 }
 
 // Where the TV stands, asked once and remembered for each TV: a shared one, such as in an office, has other people's network
@@ -79,7 +81,7 @@ function printChecks(log, checks) {
 }
 
 export async function runVerb(argv, deps) {
-  const { verb, brand, args, opts } = parseArgs(argv);
+  const { verb, brand, args, opts, unknown } = parseArgs(argv);
   const say = (s) => (opts.json ? deps.log(s) : deps.stdout.write(s + '\n'));
   const finish = (code, result) => {
     if (opts.json) deps.stdout.write(JSON.stringify(result) + '\n');
@@ -87,6 +89,7 @@ export async function runVerb(argv, deps) {
     return code;
   };
   try {
+    if (unknown) throw new Error(`${unknown} is not an option; ${USAGE}`);
     if (verb === 'find') {
       const tvs = [];
       const hosts = opts.tv ? [{ ip: opts.tv }] : await deps.net.ssdp(3000);
@@ -111,6 +114,7 @@ export async function runVerb(argv, deps) {
     for (const [flag, v] of [['--port', opts.port], ['--pair-port', opts.pairPort]]) if (v && !/^\d{1,5}$/.test(v)) throw new Error(`${flag} takes a number`);
     if (opts.place && !['home', 'shared'].includes(opts.place)) throw new Error('--place takes home or shared');
     const inst = await deps.loadInstaller(brand);
+    if (!inst.apk && (opts.apk || opts.packageOnly)) throw new Error(`${opts.apk ? '--apk' : '--package-only'} is only for Android: ${brand} has no APK`);
     if (!opts.tv && brand !== 'lg' && !opts.packageOnly) throw new Error(`--tv <ip> is required (find it with: npm run tv -- find)`);
     const ctx = {
       tv: opts.tv, distDir: join(REPO, 'dist', brand), stateDir: join(deps.stateRoot, brand),
@@ -143,12 +147,12 @@ export async function runVerb(argv, deps) {
       say('Building…');
       ctx.distDir = deps.build(brand, { speed: opts.speed });
     }
-    say('Installing…');
+    say(opts.packageOnly ? 'Packaging…' : 'Installing…');
     await inst.install(ctx);
-    say('Done: Live TV is on the TV.');
+    say(opts.packageOnly ? 'Done: the APK is built. Nothing was installed.' : 'Done: Live TV is on the TV.');
     const after = inst.safety && !opts.packageOnly ? inst.safety.after : '';
     if (after) say(`One thing left, for the person at the TV: ${after}`);
-    return finish(0, { ok: true, brand, tv: opts.tv, installed: true, ...(after && { after }) });
+    return finish(0, { ok: true, brand, tv: opts.tv, installed: !opts.packageOnly, ...(after && { after }) });
   } catch (e) {
     // who: 'human' — the person at the TV has to act (e.g. Allow on a TV prompt): exit 2, like a check.
     if (e.who === 'human') return finish(2, { ok: false, error: e.message, who: 'human' });

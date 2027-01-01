@@ -234,10 +234,13 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 
 /* A country's stations as a dial. The middle is at 1025px: halfway between the menu and the right edge. */
 .screen.dial { background: var(--night) var(--base); }
-.dial::before { content: ''; position: absolute; left: 130px; top: 0; width: 1790px; height: 1016px;
-  background: radial-gradient(900px 620px at 50% 42%, rgba(var(--light), 0.3), rgba(var(--light), 0)),
-    radial-gradient(1500px 1000px at 50% 42%, rgba(var(--deep), 0.45), rgba(var(--deep), 0)); }
-.sky-plain .dial::before { display: none; }
+/* An element, not ::before: a TV drew that again with every change of the dial's own classes. Two fades across each other,
+   not a radial gradient: that takes a TV without a graphics chip for drawing 50 times as long. */
+.dial .glow { position: absolute; left: 130px; top: 0; width: 1790px; height: 1016px; will-change: transform;
+  background: linear-gradient(rgba(var(--light), 0.1), rgba(var(--light), 0.2) 18%, rgba(var(--light), 0.28) 32%, rgba(var(--light), 0.3) 42%, rgba(var(--light), 0.28) 52%, rgba(var(--light), 0.18) 68%, rgba(var(--light), 0.03)),
+    linear-gradient(rgba(var(--deep), 0.3), rgba(var(--deep), 0.45) 42%, rgba(var(--deep), 0.2));
+  -webkit-mask-image: linear-gradient(90deg, rgba(var(--ink), 0.3), rgba(var(--ink), 0.6) 18%, rgba(var(--ink), 0.92) 36%, rgba(var(--ink), 1) 50%, rgba(var(--ink), 0.92) 64%, rgba(var(--ink), 0.6) 82%, rgba(var(--ink), 0.3)); }
+.theme-black .dial .glow, .sky-plain .dial .glow { display: none; }
 .dial .header, .bandbox, .deck, .dname, .dsub, .scale { position: absolute; }
 .dial .header { left: 200px; right: 90px; top: 50px; }
 .bandbox { left: 160px; top: 144px; width: 1730px; overflow: hidden; }
@@ -250,6 +253,7 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .dlogo { position: absolute; left: -250px; top: -250px; width: 500px; height: 500px; display: flex; align-items: center; justify-content: center;
   transition: transform var(--move), opacity var(--move); will-change: transform; }  /* kept drawn while the dial turns */
 .dlogo .plate { width: 300px; height: 300px; border-radius: 38px; }
+.dial .dlogo .plate.lit { box-shadow: inset 0 0 0 1px rgba(var(--ink), 0.06); }   /* no soft shadow: slow TVs draw it again with every station */
 .dlogo .ring { opacity: 0; }
 .dlogo.p0 .ring { opacity: 1; }
 .dlogo.p0 .ring.r2 { opacity: 0.5; }
@@ -815,7 +819,7 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
 .full.over .pstate .mid { top: 230px; }
 .full .buffer-badge { right: 90px; top: 190px; }
 .full.over .pstate .plate.mini { display: none; }  /* the channel's own card shows its logo */
-.full.over .pstate::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--fade); }  /* over the picture, so that every word on it can be read */
+.full.over .pstate::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--fade); will-change: transform; }  /* over the picture, so that every word on it can be read. Its own layer: the menu does not draw it again */
 .full-info { position: absolute; left: 90px; bottom: 484px; width: 1660px; }
 .home > .full-info { position: absolute; }
 .full-info .title { display: flex; align-items: center; font-size: 60px; font-weight: 800; letter-spacing: -1.5px; line-height: 72px; }
@@ -941,7 +945,7 @@ body { position: relative; width: 1920px; height: 1080px; margin: 0 auto; }  /* 
   border: solid transparent; border-width: 0 var(--side) var(--above); }
 [data-shape] #hints { height: calc(64px + var(--above)); }
 [data-shape] #top.full ~ #hints { left: 0; bottom: 0; width: 1920px; height: 64px; }
-[data-shape] .dial::before { width: calc(1790px + var(--side)); }
+[data-shape] .dial .glow { width: calc(1790px + var(--side)); }
 [data-shape] .full .rows { left: calc(-1 * var(--side)); width: calc(1920px + 2 * var(--side)); padding-left: var(--side); }
 [data-shape] .full .pstate .mid { top: calc(150px + var(--above)); }
 [data-shape] .full.over .pstate .mid { top: calc(230px + var(--above)); }

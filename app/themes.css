@@ -133,7 +133,7 @@
   --icon-top: #1c1c1c; --icon-bottom: #000000; --icon-glow: 0, 0, 0; --icon-glow-2: 0, 0, 0; --icon-from: #ffffff; --icon-to: #ffffff; --icon-screen: #000000;
 }
 .theme-black, .theme-black body { --light: 110, 110, 110; --deep: 0, 0, 0; }
-.theme-black .home::before, .theme-black .dial::before, .theme-black #splash::before { display: none; }
+.theme-black .home::before, .theme-black #splash::before { display: none; }
 
 /* Daylight: paper and terracotta, for a bright room. The focus is dark, as everything else is light. */
 .theme-daylight {

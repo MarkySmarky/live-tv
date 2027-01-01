@@ -43,6 +43,7 @@ Runs on the TV, so: ES2016, a classic script (no modules), no network, no inline
 | `registerKeys(win)` | function | Ask the TV for buttons it only sends on request (Samsung). Must not throw on any `win`. |
 | `exit(win)` | function | Leave the app. |
 | `onResume(win, fn)` | function | Call `fn` when the TV brings the running app back to the front (LG `webOSRelaunch`). May do nothing. |
+| `startBehind` | number, optional | Start a live channel that comes in pieces of 2 s or less this many seconds behind live. For a TV that otherwise waits long for its first picture (Samsung: 10 s became 2.5). Left out, the TV chooses: on an LG the jump makes the start slower. |
 
 ## The installer (installer.mjs)
 
@@ -57,6 +58,7 @@ nothing touches a real TV.
 | `remote` | `(ctx, keys) → Promise<void>` | Optional: press remote buttons over the network. |
 | `inspect` | `(ctx, port) → Promise<{ base, match, stop() }>` | Optional, for `tv speed`: the TV browser's DevTools on this computer's `port`, without opening or closing the app. `base` is its address, `match` a part of the app page's address. |
 | `safety` | `{ shared, after }` | Optional texts, in plain words. `shared`: what the person should know before installing on a TV in an office or another shared place. `after`: what to close on the TV after an install, or what to leave as it is. |
+| `apk` | `true` | Optional: the package is an APK, so `--apk` (install a ready one) and `--package-only` (only build it) work. |
 | `reopen` | `(ctx) → Promise<void>` | Optional, for `tv speed`: close the app and open it again. |
 
 - `ctx = { tv, distDir, stateDir, run, net, log, opts }`. `stateDir` is `~/.livetv/<brand>/` for

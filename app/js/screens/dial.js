@@ -21,6 +21,7 @@
     this.country = country;
     this.section = 'radio';
     this.el = UI.el('div', 'screen list dial');
+    this.el.appendChild(UI.el('i', 'glow'));
     this.place = country ? cat.countryByCode[country] : opts.place;   // the title's flag; not shown again beside the station
     var header = UI.el('div', 'header');
     header.appendChild(UI.title(country ? cat.titleFor('country', country) : opts.title || 'Radio', this.place));

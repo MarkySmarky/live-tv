@@ -306,7 +306,7 @@
     ctx = {
       // The tuner checks a channel's URLs first (probe), remembers which one works (store) and
       // logs what it decided (diag; read it in the web inspector with App.ctx.diag.dump()).
-      tuner: new App.Tuner(document.getElementById('video'), { probe: probe, memory: store, log: function (e) { diag.log(e); } }),
+      tuner: new App.Tuner(document.getElementById('video'), { probe: probe, memory: store, startBehind: App.Platform.startBehind, log: function (e) { diag.log(e); } }),
       store: store,
       probe: probe,
       diag: diag,
@@ -390,7 +390,7 @@
     App.Epg.h12 = store.setting('h12');
     tick();
     setInterval(tick, 10000);
-    App.ctx = ctx; // handy for debugging with ares-inspect
+    App.ctx = ctx; // main.js tells its tuner about the screen; handy for debugging too
     menu = new App.SideMenu(document.getElementById('menu'), goSection);
     bar = ctx.bar = new App.RadioBar(ctx, document.getElementById('radiobar'), document.getElementById('video-layer'), radioChanged);
     weather = ctx.weather = new App.Weather({ load: App.loadJson, store: store, storage: window.localStorage, el: document.getElementById('weather') });

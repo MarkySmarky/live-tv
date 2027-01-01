@@ -100,6 +100,15 @@ A list that scrolls keeps its layer (`will-change: transform`), and a tile that 
 (`UI.leave`, `.tile.left`). Without these, one press made webOS 4's engine repaint up to 12 times as much of the screen.
 On a 2020 LG (webOS 5) the two together took Countries from 40 to 57 frames a second; either one alone did little.
 
+Some TVs draw with their processor, not the graphics chip: on a 2021 Samsung (Tizen 6.0) a piece of a screen with large gradients
+took about 80 ms. A full-screen gradient there needs its own layer, so that what changes above it doesn't draw it again: that
+took opening the menu over Home's picture from a 1.4 s stop to 0.1 s. Make it an element, not the `::before` of something whose
+classes change: the radio dial's glow was drawn again with every station, its own layer or not.
+A radial gradient took that TV 50 times as long as a linear one. The dial's glow is therefore linear, with a linear mask across it:
+opening the dial went from a 2.5 s stop to about 0.3 s.
+No soft shadow on what changes size with each press: without one under the dial's logos, the longest stop there went from 0.6 s
+to under 0.3 s.
+
 What stands beside a list follows the focus only when it rests (`REST` in `list.js`), and a logo breathes only while its
 channel connects: redrawing that box for every row passed took the same TV from 59 frames a second to 20. Logos are decoded
 beside the drawing (`decoding = 'async'`), as a single one that is far too large froze it for half a second.

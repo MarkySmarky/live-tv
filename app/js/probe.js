@@ -91,7 +91,7 @@
       if (audio) xhr.onreadystatechange = function () {
         if (xhr.readyState !== 3 || xhr.status < 200 || xhr.status > 299) return;
         if (!/^\s*[^\s#<]/.test(xhr.responseText)) return;   // nothing yet, a playlist or a web page: read on
-        done({ status: xhr.status, stream: true });
+        done(xhr.responseURL && !App.isPublicUrl(xhr.responseURL) ? LOCAL : { status: xhr.status, stream: true });
         xhr.abort();
       };
       xhr.onload = function () { finish(xhr.status); };

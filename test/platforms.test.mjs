@@ -16,7 +16,8 @@ const ACTIONS = ['back', 'chup', 'chdown', 'fav', 'red', 'green', 'blue'];
 const REQUIRED_ACTIONS = ['back', 'chup', 'chdown', 'fav'];
 const SHARED_CODES = ['13', '37', '38', '39', '40'];
 const PLATFORM_MEMBERS = ['exit', 'id', 'keys', 'onResume', 'registerKeys'];
-const INSTALLER_EXPORTS = ['checks', 'detect', 'inspect', 'install', 'remote', 'reopen', 'safety'];
+const PLATFORM_OPTIONAL = ['startBehind'];
+const INSTALLER_EXPORTS = ['apk', 'checks', 'detect', 'inspect', 'install', 'remote', 'reopen', 'safety'];
 const INSTALLER_REQUIRED = ['checks', 'detect', 'install'];
 
 // A window where every property exists and every call is recorded: exit() must do *something*.
@@ -46,8 +47,9 @@ for (const id of brands()) {
       assert.doesNotThrow(() => parse(src, { ecmaVersion: 2016, sourceType: 'script' }), `${id}: platform.js must be ES2016`);
       const P = loadApp([], { platform: id }).Platform;
       assert.ok(P, `${id}: platform.js must set App.Platform`);
-      assert.deepEqual(Object.keys(P).sort(), PLATFORM_MEMBERS, `${id}: App.Platform members (add a new one through platforms/README.md first)`);
+      assert.deepEqual(Object.keys(P).filter((k) => !PLATFORM_OPTIONAL.includes(k)).sort(), PLATFORM_MEMBERS, `${id}: App.Platform members (add a new one through platforms/README.md first)`);
       assert.equal(P.id, id, `${id}: App.Platform.id must equal the folder name`);
+      if ('startBehind' in P) assert.ok(P.startBehind > 0, `${id}: startBehind is seconds`);
       for (const f of ['registerKeys', 'exit', 'onResume']) assert.equal(typeof P[f], 'function', `${id}: ${f}`);
     });
 
@@ -101,4 +103,9 @@ test('a brand folder without brand.json is reported by name', () => {
   mkdirSync(join(root, 'platforms', 'newtv'), { recursive: true });
   assert.deepEqual(brands({ root }), ['newtv']);
   assert.throws(() => readBrand('newtv', { root }), /platforms\/newtv\/brand\.json: missing/);
+});
+
+test('only Samsung starts behind live: on an LG the jump makes the start slower', () => {
+  const asks = brands().filter((id) => loadApp([], { platform: id }).Platform.startBehind);
+  assert.deepEqual(asks, ['samsung']);
 });

@@ -74,10 +74,14 @@ Docker Desktop or [Colima](https://github.com/abiosoft/colima) (`brew install co
    this computer's address as **Host PC IP** (`doctor` shows it), then restart the TV.
    - No number buttons? `npm run tv -- remote samsung --tv <ip> KEY_1 KEY_2 KEY_3 KEY_4 KEY_5`
      presses them over the network (the TV asks once to allow it). A USB keyboard works too.
-   - If the TV's menus are in a right-to-left language, Left and Right are swapped in the address boxes.
+   - If the TV's menus are in Hebrew or Arabic, the address boxes may count from the right. If `doctor` then shows your address
+     backwards, enter it the other way round: 192.0.2.70 has to read **70 · 2 · 0 · 192** from left to right.
+   - Restart means holding **Power** until the TV turns off and on. `doctor` shows the new address only after that.
 2. `npm run tv -- install samsung --tv <ip>`. The first run downloads Samsung's tools (about 1 GB)
-   and creates a signing certificate in `~/.livetv/samsung/`. **Keep that folder:** Samsung only
+   and signs the app with the certificate in `~/.livetv/samsung/`. **Keep that folder:** Samsung only
    accepts updates signed by the same certificate.
+   **Since 1 January 2027 a first install stops here**, because Samsung's own authority in those tools has ended. What can
+   still work: [Samsung's guide for agents](../platforms/samsung/AGENTS.md#if-there-is-no-signing-certificate).
 
 Developer Mode only accepts the computer at the Host PC IP. If your router gives the computer a new
 address, `doctor` says so; update it on the TV, or reserve the address in the router.

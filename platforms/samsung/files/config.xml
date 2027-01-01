@@ -11,6 +11,8 @@
   <!-- Streams and the channel catalog come from anywhere on the internet, over http and https. -->
   <access origin="*" subdomains="true"/>
   <tizen:allow-navigation>*</tizen:allow-navigation>
+  <!-- The page's own rule (app/index.html). Without it the TV adds one that blocks the channel list's worker and the icon. -->
+  <tizen:content-security-policy>default-src 'none'; script-src 'self' file:; worker-src 'self' blob:; child-src blob:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: http: https:; media-src 'self' file: blob: http: https:; connect-src 'self' file: http: https:; font-src 'self' file:; base-uri 'none'; form-action 'none'</tizen:content-security-policy>
   <tizen:privilege name="http://tizen.org/privilege/internet"/>
   <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
   <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable"

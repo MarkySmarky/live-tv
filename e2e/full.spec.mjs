@@ -328,6 +328,21 @@ for (const [w, h] of [[3840, 2160], [1280, 720], [2560, 1080], [1920, 720], [128
   });
 }
 
+// Android hides its bars a moment after the start: the picture may already play by then.
+test('the picture fills the screen when its shape changes while it plays, and full screen keeps the whole picture', async ({ page }) => {
+  const size = () => page.evaluate(() => { const r = document.getElementById('video').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.height)]; });
+  await open(page);
+  await expect(state(page)).toHaveClass(/playing/);
+  await page.setViewportSize({ width: 2560, height: 1080 });
+  await expect.poll(size).toEqual([0, 2560, 1080]);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expect.poll(size).toEqual([0, 1920, 1080]);
+  await press(page, 'Enter');
+  await expect(page.locator('.player')).toBeVisible();
+  await page.setViewportSize({ width: 2560, height: 1080 });
+  await expect.poll(size).toEqual([320, 1920, 1080]);
+});
+
 test('it is plain that there are more rows: the next one peeks in, fainter, and the hints say so', async ({ page }) => {
   await open(page);
   const rows = page.locator('.full .row'), hints = page.locator('#hints');

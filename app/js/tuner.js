@@ -43,6 +43,7 @@
     this.driftWait = 0;        // ms until the next drift correction is allowed
     this.stillMs = 0;          // how long the picture has not moved
     var self = this;
+    video.addEventListener('loadedmetadata', function () { self.startBack(); });
     video.addEventListener('playing', function () { self.onPlaying(); });
     video.addEventListener('error', function () { self.onError(); });
     video.addEventListener('ended', function () { self.onError(); });
@@ -197,7 +198,11 @@
     if (note) this.emit({ type: 'buffering', channel: ch, note: note });
     else this.emit({ type: 'tuning', channel: ch, source: this.idx + 1, total: this.order.length });
     this.timer = this.timers.set(function () {
-      if (my === self.attempt) self.advance();
+      if (my !== self.attempt) return;
+      // Nothing else to try and the server is alive: a 2021 Samsung needs up to 12 s for its first picture.
+      if (!ch.r && self.idx === self.order.length - 1 && self.order[self.idx].kind === 'alive') {
+        self.timer = self.timers.set(function () { if (my === self.attempt) self.advance(); }, self.opt('stuckMs'));
+      } else self.advance();
     }, ch.r ? this.opt('radioStartMs')               // an LG takes 10.6 s to start an endless MP3
       : note ? this.opt('stuckMs') : src.kind === 'alive' ? this.opt('probedStartMs') : this.opt('startTimeout'));
   };
@@ -269,6 +274,14 @@
     var target = Math.max(w[0] + 1, w[1] - this.offset(w));
     if (Math.abs(this.video.currentTime - target) < 1) return;
     this.seekTo(target);
+  };
+
+  // A 2021 Samsung starts about three pieces behind live and shows nothing until it has more: with 2 s pieces that
+  // took 10 s. From 16 s behind it takes 2.5 s (12 s behind: 4 to 5). Only for a brand that asks: see cushionOnce.
+  // Not liveWindow: that TV gives a live channel a length that grows. The check finds a piece length only in live ones.
+  Tuner.prototype.startBack = function () {
+    var s = this.video.seekable, back = this.opts.startBehind, piece = (this.order[this.idx] || {}).target;
+    if (back && piece && piece <= 2 && this.active() && s.length) this.seekTo(Math.max(s.start(0) + 1, s.end(0) - back));
   };
 
   // A seek we make: the jump itself is not progress of the picture.
@@ -479,15 +492,20 @@
 
   Tuner.prototype.setMuted = function (on) { this.video.muted = !!on; };
 
-  // rect {left, top, width, height} in px, or null for full screen. fit: 'cover' cuts the picture to the rect's shape.
+  // rect {left, top, width, height} in px, null for full screen, or 'cover': all of the screen, whatever its shape (App.cover).
+  // fit: 'cover' cuts the picture to the rect's shape.
   Tuner.prototype.place = function (rect) {
-    var r = rect || { left: 0, top: 0, width: 1920, height: 1080 }, s = this.video.style;
+    this.covers = rect === 'cover';
+    var r = (this.covers ? App.cover : rect) || { left: 0, top: 0, width: 1920, height: 1080 }, s = this.video.style;
     s.left = r.left + 'px';
     s.top = r.top + 'px';
     s.width = r.width + 'px';
     s.height = r.height + 'px';
     s.objectFit = r.fit || '';
   };
+
+  // The screen's shape changed (main.js).
+  Tuner.prototype.reshape = function () { if (this.covers) this.place('cover'); };
 
   App.Tuner = Tuner;
 })(window.App = window.App || {});
